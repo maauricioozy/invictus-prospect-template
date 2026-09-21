@@ -141,6 +141,8 @@ da sua máquina e do seu Supabase.
 > opcional é usada, também contém os rascunhos. Não publique um CRM real em
 > URL pública. Use controle de acesso e nunca versione `leads_final.json`,
 > `outreach_campaign.json`, `outreach_drafts.json`, `.env` ou `index.html`.
+> Consulte a [política de segurança](SECURITY.md) para reportar vulnerabilidades
+> sem expor credenciais, dados pessoais ou detalhes de exploração.
 
 ## Stack
 
