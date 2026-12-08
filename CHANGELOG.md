@@ -36,6 +36,11 @@ operacional dentro do próprio CRM. A implementação passou mais tempo em
 uso real antes de voltar ao template público, para que a cadência fosse
 publicada com comportamento previsível e migração sem perda do histórico.
 
+### Complemento local de 08/12/2026 (sem publicação)
+
+- Grok opcional para rascunhos, com seleção de provedor por CLI ou ambiente.
+- CRM de demonstração com seis empresas fictícias, resumo em inglês e código de conduta.
+
 ### Adicionado
 - Cadência sugerida de sete dias, com follow-ups em D+1, D+3 e D+5.
 - Agenda editável de próximo passo por lead.
