@@ -1,5 +1,7 @@
 # Invictus Prospect Template
 
+[English summary](README.en.md)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Powered by Claude Code](https://img.shields.io/badge/powered%20by-Claude%20Code-D97757)](https://claude.ai/code)
@@ -25,6 +27,16 @@ caro e travam você no formato delas.
 Este template é o caminho do meio: você roda no Claude Code, em qualquer
 nicho, com seus próprios dados, e fica dono de tudo. Sem mensalidade,
 sem trava, sem multi-tenancy. Open source MIT.
+
+## Demonstração com seis empresas fictícias
+
+Na raiz do clone, gere o CRM de exemplo com Python:
+
+```bash
+python build_html_v2.py --demo
+```
+
+Abra `examples/index.html` no navegador. O comando lê apenas [os leads fictícios](examples/leads_demo.json) e o template. Os telefones têm DDD inválido e a demonstração usa armazenamento local.
 
 ## Quickstart
 
@@ -79,18 +91,26 @@ condução autônoma de conversa.
 
 ```bash
 cp outreach_campaign.example.json outreach_campaign.json
-# personalize a campanha e configure OPENAI_API_KEY no .env
+# personalize a campanha e configure a chave do provedor escolhido no .env
 python generate_outreach.py --dry-run
 python generate_outreach.py --limit 10
 python build_html_v2.py
 ```
 
-Por padrão, o adapter usa `gpt-5.6-luna`, adequado a uma etapa repetitiva
-e sensível a custo. Troque `OPENAI_MODEL` no `.env` para usar outro modelo
-compatível com [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
-Consulte o [catálogo de modelos](https://developers.openai.com/api/docs/models)
-antes de fixar o modelo em produção. Contextos inalterados são preservados;
-use `--force` somente quando quiser regenerar tudo.
+### Escolha do provedor
+
+| Provedor | Chave no ambiente ou no `.env` | Modelo padrão | Variável do modelo |
+| --- | --- | --- | --- |
+| `openai` (padrão) | `OPENAI_API_KEY` | `gpt-5.6-luna` | `OPENAI_MODEL` |
+| `xai` (Grok) | `XAI_API_KEY` | `grok-4.7` | `XAI_MODEL` |
+
+Defina `OUTREACH_PROVIDER=xai` para usar o Grok por padrão. A opção `--provider` prevalece sobre essa configuração e `--model` substitui o modelo do provedor apenas naquela execução.
+
+```bash
+python generate_outreach.py --provider xai --model grok-4.7 --dry-run
+```
+
+O modo `--dry-run` valida os arquivos sem chave nem consumo de créditos. Para gerar rascunhos, retire essa opção. Contextos inalterados preservam os rascunhos anteriores mesmo ao trocar de provedor. Use `--force` para regenerá-los. Os dois provedores recebem as mesmas evidências e devolvem o mesmo formato de rascunho. [Saídas estruturadas da xAI](https://docs.x.ai/developers/model-capabilities/text/structured-outputs)
 
 No CRM, cada rascunho mostra as evidências, bloqueios e estado de revisão.
 O botão do WhatsApp só é liberado depois da aprovação humana. Abrir o link

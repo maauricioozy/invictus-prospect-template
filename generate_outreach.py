@@ -15,12 +15,17 @@ from dotenv import load_dotenv
 from outreach.context import context_hash
 from outreach.generator import generate_for_lead
 from outreach.models import CampaignConfig
+from outreach.openai_adapter import OpenAIResponsesAdapter
+from outreach.xai_adapter import XAIResponsesAdapter
 
 
-if sys.platform == "win32":
+if __name__ == "__main__" and sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
 BASE = Path(__file__).parent
+
+
+PROVIDERS = {"openai": OpenAIResponsesAdapter, "xai": XAIResponsesAdapter}
 
 
 def parse_args() -> argparse.Namespace:
@@ -28,11 +33,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--leads", type=Path, default=BASE / "leads_final.json")
     parser.add_argument("--campaign", type=Path, default=BASE / "outreach_campaign.json")
     parser.add_argument("--output", type=Path, default=BASE / "outreach_drafts.json")
-    parser.add_argument("--model", default=None, help="Sobrescreve OPENAI_MODEL")
+    parser.add_argument("--provider", choices=PROVIDERS, default=os.getenv("OUTREACH_PROVIDER", "openai"))
+    parser.add_argument("--model", help="Sobrescreve o modelo do provedor escolhido")
     parser.add_argument("--limit", type=int, default=None, help="Limita a quantidade de leads")
     parser.add_argument("--force", action="store_true", help="Regenera contextos inalterados")
     parser.add_argument("--dry-run", action="store_true", help="Valida arquivos sem chamar a API")
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.provider not in PROVIDERS:
+        parser.error("OUTREACH_PROVIDER deve ser openai ou xai.")
+    return args
 
 
 def read_json(path: Path) -> dict:
@@ -48,8 +57,8 @@ def load_existing(path: Path) -> dict[object, dict]:
 
 
 def main() -> int:
-    args = parse_args()
     load_dotenv(BASE / ".env")
+    args = parse_args()
     if not args.leads.exists():
         print(f"[erro] arquivo de leads não encontrado: {args.leads}")
         return 1
@@ -76,13 +85,12 @@ def main() -> int:
     if args.dry_run:
         print("Dry-run concluído. Nenhuma chamada de API foi feita.")
         return 0
-    if not os.getenv("OPENAI_API_KEY"):
-        print("[erro] OPENAI_API_KEY não configurada no .env ou no ambiente.")
+    try:
+        adapter = PROVIDERS[args.provider](args.model)
+    except ValueError as exc:
+        print(f"[erro] {exc}")
         return 1
 
-    from outreach.openai_adapter import OpenAIResponsesAdapter
-
-    adapter = OpenAIResponsesAdapter(args.model)
     results: list[dict] = []
     for index, lead in enumerate(leads, start=1):
         previous = existing.get(lead.get("id"))

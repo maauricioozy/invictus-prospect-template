@@ -1,0 +1,46 @@
+{
+  "leads": [
+    {
+      "id": 1,
+      "nome": "Oficina Brumazul (fictícia)",
+      "cidade": "Vila Inventada",
+      "whatsapp_numero": "(00) 00000-0001",
+      "whatsapp_ativo": false
+    },
+    {
+      "id": 2,
+      "nome": "Livraria Papeluna (fictícia)",
+      "cidade": "Vila Inventada",
+      "whatsapp_numero": "(00) 00000-0002",
+      "whatsapp_ativo": false
+    },
+    {
+      "id": 3,
+      "nome": "Ateliê Dobranuvem (fictícia)",
+      "cidade": "Vila Inventada",
+      "whatsapp_numero": "(00) 00000-0003",
+      "whatsapp_ativo": false
+    },
+    {
+      "id": 4,
+      "nome": "Padaria Trigalume (fictícia)",
+      "cidade": "Vila Inventada",
+      "whatsapp_numero": "(00) 00000-0004",
+      "whatsapp_ativo": false
+    },
+    {
+      "id": 5,
+      "nome": "Floricultura Folhastro (fictícia)",
+      "cidade": "Vila Inventada",
+      "whatsapp_numero": "(00) 00000-0005",
+      "whatsapp_ativo": false
+    },
+    {
+      "id": 6,
+      "nome": "Cerâmica Barroluz (fictícia)",
+      "cidade": "Vila Inventada",
+      "whatsapp_numero": "(00) 00000-0006",
+      "whatsapp_ativo": false
+    }
+  ]
+}

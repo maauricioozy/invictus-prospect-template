@@ -4,6 +4,16 @@ Todas as mudanças notáveis deste projeto são registradas aqui. O formato
 segue [Keep a Changelog](https://keepachangelog.com/) e o projeto adere
 ao [SemVer](https://semver.org/).
 
+## [1.3.0] - 2026-12-08
+
+### Adicionado
+- Grok (xAI) como provedor opcional de rascunhos, com `--provider xai` ou `OUTREACH_PROVIDER=xai`.
+- CRM de demonstração com seis empresas fictícias (`python build_html_v2.py --demo`).
+- Resumo em inglês (`README.en.md`) e código de conduta.
+
+### Alterado
+- Adapters de OpenAI e xAI compartilham a mesma base; o padrão continua sendo OpenAI.
+
 ## [1.2.1] — 2026-09-17
 
 ### Corrigido
