@@ -19,6 +19,7 @@ o CRM sincroniza estado com a nuvem e habilita filtros incrementais
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import os
@@ -73,23 +74,28 @@ def carregar_env() -> dict:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Gera o CRM estático.")
+    parser.add_argument("--demo", action="store_true", help="Usa apenas os dados fictícios em examples")
+    demo = parser.parse_args().demo
+    leads_path = BASE / "examples/leads_demo.json" if demo else LEADS_JSON
+    output = BASE / "examples/index.html" if demo else OUT
     if not TEMPLATE.exists():
         print(f"[erro] template não encontrado: {TEMPLATE}")
         return 1
-    if not LEADS_JSON.exists():
-        print(f"[erro] leads_final.json não encontrado: {LEADS_JSON}")
+    if not leads_path.exists():
+        print(f"[erro] arquivo de leads não encontrado: {leads_path}")
         return 1
 
     tpl = TEMPLATE.read_text(encoding="utf-8")
-    with LEADS_JSON.open("r", encoding="utf-8") as fh:
+    with leads_path.open("r", encoding="utf-8") as fh:
         data = json.load(fh)
 
-    env = carregar_env()
+    env = {} if demo else carregar_env()
     outreach_path = Path(env.get("OUTREACH_DRAFTS") or os.getenv("OUTREACH_DRAFTS") or OUTREACH_JSON)
     if not outreach_path.is_absolute():
         outreach_path = BASE / outreach_path
     outreach = None
-    if outreach_path.exists():
+    if not demo and outreach_path.exists():
         with outreach_path.open("r", encoding="utf-8") as fh:
             outreach = json.load(fh)
     outreach_qtd = merge_outreach(data, outreach)
@@ -110,11 +116,11 @@ def main() -> int:
     html = html.replace("__AGENCIA__", agencia.replace("'", "\\'"))
     html = html.replace("__SEGMENTO__", segmento.replace("'", "\\'"))
 
-    OUT.write_text(html, encoding="utf-8")
-    kb = OUT.stat().st_size / 1024
+    output.write_text(html, encoding="utf-8")
+    kb = output.stat().st_size / 1024
     leads_qtd = len(data.get("leads", []))
 
-    print(f"HTML gerado: {OUT}")
+    print(f"HTML gerado: {output}")
     print(f"Tamanho: {kb:.1f} KB")
     print(f"Leads embebidos: {leads_qtd}")
     print(f"Leads com rascunhos: {outreach_qtd}")
