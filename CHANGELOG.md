@@ -4,6 +4,16 @@ Todas as mudanças notáveis deste projeto são registradas aqui. O formato
 segue [Keep a Changelog](https://keepachangelog.com/) e o projeto adere
 ao [SemVer](https://semver.org/).
 
+## [1.3.0] - 2026-12-08
+
+### Adicionado
+- Grok (xAI) como provedor opcional de rascunhos, com `--provider xai` ou `OUTREACH_PROVIDER=xai`.
+- CRM de demonstração com seis empresas fictícias (`python build_html_v2.py --demo`).
+- Resumo em inglês (`README.en.md`) e código de conduta.
+
+### Alterado
+- Adapters de OpenAI e xAI compartilham a mesma base; o padrão continua sendo OpenAI.
+
 ## [1.2.1] — 2026-09-17
 
 ### Corrigido
@@ -35,11 +45,6 @@ Esta versão transforma o acompanhamento pós-abordagem em um fluxo
 operacional dentro do próprio CRM. A implementação passou mais tempo em
 uso real antes de voltar ao template público, para que a cadência fosse
 publicada com comportamento previsível e migração sem perda do histórico.
-
-### Complemento local de 08/12/2026 (sem publicação)
-
-- Grok opcional para rascunhos, com seleção de provedor por CLI ou ambiente.
-- CRM de demonstração com seis empresas fictícias, resumo em inglês e código de conduta.
 
 ### Adicionado
 - Cadência sugerida de sete dias, com follow-ups em D+1, D+3 e D+5.

@@ -1,4 +1,4 @@
-"""Configuração do provedor XAI para rascunhos."""
+"""Configuração do provedor xAI para rascunhos."""
 
 import os
 
