@@ -43,6 +43,16 @@ OUT = BASE / "leads_final.json"
 # Modo LOCAL — comportamento histórico do CMD-3
 # ---------------------------------------------------------------------
 
+def cidade_e_bairro(endereco: str) -> tuple[str, str]:
+    """Lê "Rua, número - Bairro, Cidade - UF, CEP, Brasil", o formato do Google. Vazio se não achar."""
+    achado = re.match(r"(?:(.*),)?([^,]+) - [A-Z]{2}\b", endereco)
+    if not achado:
+        return "", ""
+    antes, cidade = achado[1] or "", achado[2]
+    bairro = antes.rsplit(" - ", 1)[1] if " - " in antes else ""
+    return cidade.strip(), bairro.strip()
+
+
 def consolidar_local() -> tuple[list, dict]:
     leads_by_id = {}
     csv_path = BASE / "leads_bh_merged.csv"
@@ -107,13 +117,8 @@ def consolidar_local() -> tuple[list, dict]:
 
         nome = base.get("nome", "")
         endereco = base.get("endereco", "")
-        cidade_match = re.search(r"-\s*([^,-]+)\s*-\s*MG", endereco)
-        cidade = cidade_match.group(1).strip() if cidade_match else "Belo Horizonte"
-        bairro_match = re.search(
-            r",\s*([^-]+?)\s*-\s*(?:Belo Horizonte|Contagem|Betim|Nova Lima|Ibirité|Santa Luzia|Sabará)",
-            endereco,
-        )
-        bairro = bairro_match.group(1).strip() if bairro_match else v2.get("bairro_atuacao", "")
+        cidade, bairro = cidade_e_bairro(endereco)
+        bairro = bairro or v2.get("bairro_atuacao", "")
 
         try:
             gmn_score = float(base.get("score") or 0)
@@ -149,7 +154,7 @@ def consolidar_local() -> tuple[list, dict]:
             "bairro": bairro,
             "telefone": base.get("telefone"),
             "whatsapp_numero": wa_numero,
-            "whatsapp_ativo": wa.get("wa_ativo", False),
+            "whatsapp_ativo": wa.get("wa_ativo"),  # None: ainda não verificado
             "whatsapp_wa_me": f"https://wa.me/{wa_numero}" if wa_numero else None,
             "whatsapp_perfil_nome": wa.get("wa_name"),
             "site": (base.get("site") or "").strip() or None,
@@ -282,7 +287,7 @@ def consolidar_supabase() -> tuple[list, dict]:
             "bairro": r.get("bairro"),
             "telefone": r.get("telefone"),
             "whatsapp_numero": wa,
-            "whatsapp_ativo": r.get("whatsapp_ativo", False),
+            "whatsapp_ativo": r.get("whatsapp_ativo"),
             "whatsapp_wa_me": f"https://wa.me/{wa}" if wa else None,
             "site": r.get("site"),
             "maps_url": r.get("maps_url"),

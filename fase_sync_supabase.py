@@ -214,7 +214,7 @@ def montar_payload_insert(lead: dict, agencia: str, segmento: str, cidade: str |
         "bairro": lead.get("bairro"),
         "telefone": lead.get("telefone"),
         "whatsapp_numero": lead.get("whatsapp_numero") or None,
-        "whatsapp_ativo": bool(lead.get("whatsapp_ativo")),
+        "whatsapp_ativo": lead.get("whatsapp_ativo"),
         "site": lead.get("site"),
         "maps_url": lead.get("maps_url"),
         "socios_cnpj": lead.get("socios_cnpj") or [],

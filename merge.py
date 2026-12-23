@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Merge + dedup dos CSVs do extrator GMN para prospecção BH."""
-import csv, glob, os, sys, io
+import csv, glob, os, re, sys, io
 
 from pasta_trabalho import pasta_trabalho
 
@@ -10,16 +10,21 @@ if sys.platform == "win32":
 
 OUT_DIR = pasta_trabalho()
 SRC = os.path.join(OUT_DIR, "prospects")
-DATE = "2026-04-22"
+# Data dos CSVs a juntar. Vazia, usa a mais recente. Aceita só o começo: "2026-12" junta o mês todo.
+DATE = ""
 
-pattern = os.path.join(glob.escape(SRC), f"{DATE}_*.csv")
-files = [f for f in glob.glob(pattern) if "_agente" not in os.path.basename(f)]
+csvs = [f for f in glob.glob(os.path.join(glob.escape(SRC), "*.csv"))
+        if re.match(r"\d{4}-\d{2}-\d{2}_", os.path.basename(f))]
+DATE = DATE or max((os.path.basename(f)[:10] for f in csvs), default="")
+files = [f for f in csvs if os.path.basename(f).startswith(DATE)]
 print(f"Lendo {len(files)} CSVs:")
 for f in files:
     print(f"  {os.path.basename(f)}")
+if len(files) < len(csvs):
+    print(f"[aviso] {len(csvs) - len(files)} CSVs de outras datas ficaram de fora. Para juntar mais dias, preencha DATE neste script.")
 if not files:
-    print(f"[erro] nenhum arquivo {DATE}_*.csv em {SRC}")
-    print("       Confira a data em DATE, no topo deste script, e a pasta dos CSVs do extrator.")
+    print(f"[erro] nenhum arquivo {DATE or 'AAAA-MM-DD_'}*.csv em {SRC}")
+    print("       Rode antes o extrator.py. Se você preencheu DATE no topo deste script, confira a data.")
     sys.exit(1)
 
 all_rows = []
@@ -27,8 +32,8 @@ seen_phone = set()
 seen_name = set()
 dup_count = 0
 
-for f in sorted(files):
-    origem = os.path.basename(f).replace(f"{DATE}_", "").replace(".csv", "")
+for f in sorted(files, reverse=True):  # em empresa repetida, vale o dado mais novo
+    origem = os.path.basename(f)[11:-4]  # sem a data e a extensão
     with open(f, "r", encoding="utf-8-sig") as fh:
         reader = csv.DictReader(fh)
         for row in reader:
@@ -72,22 +77,23 @@ NICHE_TERMS = [
     "ar ", "criptocert", "ac3r", "soluti", "certisign",
     "safeweb", "valid", "serasa", "comprovei", "crea-se",
 ]
-MG_DDDS = {"31", "32", "33", "34", "35", "37", "38"}
+# Estado alvo: a sigla e os DDDs
+UF = "MG"
+DDDS = {"31", "32", "33", "34", "35", "37", "38"}
 def is_valid(row):
     nome = (row.get("nome") or "").lower()
     cat = (row.get("categoria") or "").lower()
-    endereco = (row.get("endereco") or "").upper()
+    endereco = row.get("endereco") or ""
     telefone = row.get("telefone") or ""
     for term in BLACKLIST_TERMS:
         if term in nome or term in cat:
             return False
-    # Exige endereco em MG
-    if " MG" not in endereco and "MINAS GERAIS" not in endereco:
+    # Exige endereço no estado. O Google escreve "Bairro, Cidade - MG, CEP, Brasil"
+    if not re.search(rf"[-,] {UF}\b", endereco):
         return False
-    # Se tem telefone, DDD deve ser de MG (ou numero 0800/sem DDD claro)
-    import re
+    # Se tem telefone, DDD deve ser do estado (ou numero 0800/sem DDD claro)
     ddd_match = re.search(r"\((\d{2})\)", telefone)
-    if ddd_match and ddd_match.group(1) not in MG_DDDS:
+    if ddd_match and ddd_match.group(1) not in DDDS:
         return False
     return any(t in nome for t in NICHE_TERMS)
 
@@ -95,6 +101,10 @@ def is_valid(row):
 candidatos = [r for r in all_rows if (r.get("celular") or "").strip().lower() == "sim" or (r.get("site") or "").strip()]
 filtrados = [r for r in candidatos if is_valid(r)]
 print(f"Apos filtro de nicho: {len(filtrados)}")
+if not filtrados:
+    print("[erro] nenhuma empresa passou no filtro, então nada foi gravado.")
+    print("       Ajuste NICHE_TERMS, BLACKLIST_TERMS, UF e DDDS neste script ao seu segmento e estado.")
+    sys.exit(1)
 
 # Ranquear: priorizar score desc + menor NRL (menor NRL = mais dor, mais oportunidade)
 def rank_key(row):
@@ -127,4 +137,4 @@ if selecionados:
     print(f"\nCSV merged salvo: {out_csv}")
     print(f"Selecionados (top {len(selecionados)} de {len(filtrados)}):")
     for i, r in enumerate(selecionados[:60], 1):
-        print(f"  {i:2d}. {r['nome'][:55]:55s} | score {r.get('score'):>3} | NRL {r.get('nrl'):>4} | {r.get('whatsapp_status')}")
+        print(f"  {i:2d}. {r['nome'][:55]:55s} | score {r.get('score'):>3} | NRL {r.get('nrl'):>4} | {r.get('celular')}")

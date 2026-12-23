@@ -898,7 +898,7 @@
         <span class="info-v flex items-center gap-2">
           <span class="mono">${esc(wa || '—')}</span>
           ${wa ? `<button class="copy-btn text-[10px] px-2 py-0.5 bg-panel border border-line rounded text-ink-dim hover:text-ink hover:border-line-hover" data-copy="${esc(wa)}">copiar</button>` : ''}
-          ${l.whatsapp_ativo ? '<span class="badge st-ganhou ml-1">validado</span>' : '<span class="badge st-novo">não ativo</span>'}
+          ${l.whatsapp_ativo ? '<span class="badge st-ganhou ml-1">validado</span>' : `<span class="badge st-novo">${l.whatsapp_ativo === false ? 'não ativo' : 'não verificado'}</span>`}
           ${l.whatsapp_perfil_nome ? `<span class="text-[11px] text-ink-dim">"${esc(l.whatsapp_perfil_nome)}"</span>` : ''}
         </span>
       </div>
@@ -1447,7 +1447,7 @@
         (l.bairro || '').split(',')[0],
         l.telefone || '',
         l.whatsapp_numero || '',
-        l.whatsapp_ativo ? 'sim' : 'nao',
+        l.whatsapp_ativo ? 'sim' : l.whatsapp_ativo === false ? 'nao' : 'nao_verificado',
         (l.instagram && l.instagram.url) || '',
         l.site || '',
         STATUSES.find(st => st.id === s.status)?.label || 'Novo',

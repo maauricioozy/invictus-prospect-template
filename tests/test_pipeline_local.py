@@ -1,7 +1,8 @@
 """Roda as fases em uma pasta limpa, com empresas fictícias e serviços simulados.
 
 Nenhuma chamada sai do computador: os sites e a Evolution API são servidores
-locais; a BrasilAPI e o Playwright são substituídos dentro de cada processo.
+locais; o Google, a BrasilAPI e o Playwright são substituídos dentro de cada
+processo.
 """
 
 from __future__ import annotations
@@ -24,12 +25,28 @@ RAIZ = Path(__file__).resolve().parents[1]
 # Dígitos verificadores inválidos de propósito: nenhum dos dois CNPJs existe.
 CNPJ_AURORA = "12345678000100"
 CNPJ_HORIZONTE = "98765432000100"
-WA_AURORA, WA_HORIZONTE, WA_SERRA = "5531000000001", "5531000000002", "5531000000003"
+WA_AURORA, WA_HORIZONTE, WA_SERRA = "5531900000001", "5531900000002", "5531900000003"
 
 VARIAVEIS_DO_PROJETO = (
-    "PASTA_TRABALHO", "EVOLUTION_API_URL", "EVOLUTION_API_KEY", "EVOLUTION_INSTANCE",
+    "PASTA_TRABALHO", "GOOGLE_PLACES_API_KEY", "EVOLUTION_API_URL", "EVOLUTION_API_KEY", "EVOLUTION_INSTANCE",
     "OUTREACH_DRAFTS", "SUPABASE_URL", "SUPABASE_ANON_KEY", "AGENCIA", "SEGMENTO",
 )
+
+GOOGLE_SIMULADO = """
+import json as leitor, requests
+
+RESPOSTAS = leitor.loads({respostas!r})
+
+def post(url, headers, json, timeout):
+    assert url == "https://places.googleapis.com/v1/places:searchText", url
+    assert headers["X-Goog-Api-Key"] == "teste"
+    resposta = requests.Response()
+    resposta.status_code = 200
+    resposta._content = leitor.dumps({{"places": RESPOSTAS[json["textQuery"]]}}).encode()
+    return resposta
+
+requests.post = post
+"""
 
 BRASILAPI_SIMULADA = """
 import requests, time
@@ -139,15 +156,15 @@ class PipelineLocalTests(unittest.TestCase):
         servidor.url = f"http://127.0.0.1:{servidor.server_port}"
         return servidor
 
-    def rodar(self, script, *, simulado="", codigo=0, **variaveis):
+    def rodar(self, script, *argumentos, simulado="", codigo=0, **variaveis):
         ambiente = {k: v for k, v in os.environ.items() if k not in VARIAVEIS_DO_PROJETO}
         ambiente.update(PYTHONUTF8="1", NO_PROXY="*", **variaveis)
         alvo = str(self.projeto / script)
-        comando = [sys.executable, alvo]
+        comando = [sys.executable, alvo, *argumentos]
         if simulado:
             comando = [sys.executable, "-c", (
                 f"{simulado}\nimport runpy\nsys = __import__('sys')\n"
-                f"sys.argv = [{alvo!r}]\nsys.path.insert(0, {str(self.projeto)!r})\n"
+                f"sys.argv = {[alvo, *argumentos]!r}\nsys.path.insert(0, {str(self.projeto)!r})\n"
                 f"runpy.run_path({alvo!r}, run_name='__main__')\n"
             )]
         r = subprocess.run(comando, cwd=self.outra_pasta, env=ambiente, capture_output=True,
@@ -155,32 +172,43 @@ class PipelineLocalTests(unittest.TestCase):
         self.assertEqual(r.returncode, codigo, f"{script}\n{r.stdout}\n{r.stderr}")
         return r.stdout
 
-    def gravar_csvs(self, pasta, site_aurora="", site_horizonte=""):
-        def empresa(nome, whatsapp, score, **outros):
-            return {"nome": nome, "telefone": "", "whatsapp": whatsapp, "celular": "Sim", "site": "",
-                    "endereco": "Rua das Flores, 10 - Centro - Belo Horizonte - MG", "categoria": "Certificadora",
-                    "score": score, "nrl": "3", "avaliacoes": "12", "nota": "4.8", "recencia_dias": "20",
-                    "fotos": "5", "maps": "", "whatsapp_status": "provavel", **outros}
+    def extrair(self, site_aurora="", site_horizonte="", **variaveis):
+        """Fase 01: duas buscas, com o Google simulado."""
+        def lugar(numero, nome, endereco, ddd=31, **outros):
+            telefone = f"90000-000{numero}"
+            return {"id": f"lugar-{numero}", "displayName": {"text": nome}, "formattedAddress": endereco,
+                    "nationalPhoneNumber": f"({ddd}) {telefone}",
+                    "internationalPhoneNumber": f"+55 {ddd} {telefone}", **outros}
 
-        aurora = empresa("Aurora Certificado Digital", WA_AURORA, "90", site=site_aurora)
-        rodadas = {
-            "2026-04-22_certificado_digital.csv": [
-                empresa("Serra Certificação Digital", WA_SERRA, "70"),
-                aurora,
-                empresa("Prefeitura Digital", "5531000000004", "99"),
-            ],
-            "2026-04-22_ecnpj.csv": [
-                aurora,
-                empresa("Horizonte Digital", WA_HORIZONTE, "80", site=site_horizonte),
-                empresa("Litoral Digital", "5531000000005", "95", endereco="Avenida Um, 1 - Santos - SP"),
-            ],
+        aurora = lugar(1, "Aurora Certificado Digital",
+                       "Rua Um, 10 - Sala 2 - Centro, Belo Horizonte - MG, 30000-000, Brasil", websiteUri=site_aurora)
+        horizonte = lugar(2, "Horizonte Digital", "Rua Dois, 20 - Industrial, Contagem - MG, 32000-000, Brasil",
+                          websiteUri=site_horizonte, rating=4.8, userRatingCount=12, photos=[{}] * 5)
+        serra = lugar(3, "Serra Certificação Digital", "Rua Três, 30, Nova Lima - MG, 34000-000, Brasil",
+                      rating=4.9, userRatingCount=300, photos=[{}] * 10)
+        prefeitura = lugar(4, "Prefeitura Digital", "Rua Quatro, 40 - Centro, Betim - MG, 32600-000, Brasil")
+        litoral = lugar(5, "Litoral Digital", "Rua Cinco, 50 - Centro, Santos - SP, 11000-000, Brasil", ddd=13)
+        # "agente" no nome da busca já fez o merge.py ignorar o CSV.
+        buscas = {
+            "certificado digital Belo Horizonte": [serra, aurora, prefeitura],
+            "agente de registro Contagem": [aurora, horizonte, litoral],
         }
-        pasta.mkdir(parents=True)
-        for nome, linhas in rodadas.items():
-            with (pasta / nome).open("w", encoding="utf-8-sig", newline="") as fh:
-                writer = csv.DictWriter(fh, fieldnames=list(linhas[0]))
-                writer.writeheader()
-                writer.writerows(linhas)
+        for busca in buscas:
+            self.rodar("extrator.py", busca, simulado=GOOGLE_SIMULADO.format(respostas=json.dumps(buscas)),
+                       GOOGLE_PLACES_API_KEY="teste", **variaveis)
+
+    def ajustar_merge(self, **valores):
+        """Edita as configurações do merge.py, como o guia manda fazer."""
+        merge = self.projeto / "merge.py"
+        texto = merge.read_text(encoding="utf-8")
+        for nome, valor in valores.items():
+            texto, trocas = re.subn(rf"(?m)^{nome} = .*$", f"{nome} = {valor!r}", texto, count=1)
+            self.assertEqual(trocas, 1, nome)
+        merge.write_text(texto, encoding="utf-8")
+
+    def nomes_do_merge(self, pasta):
+        with (pasta / "leads_bh_merged.csv").open(encoding="utf-8-sig", newline="") as fh:
+            return [linha["nome"] for linha in csv.DictReader(fh)]
 
     def rodada_completa(self, pasta):
         """Executa as fases na ordem do COMO_RODAR.md e confere o que cada uma grava em `pasta`."""
@@ -190,12 +218,13 @@ class PipelineLocalTests(unittest.TestCase):
         aurora = self.servidor({"/": f"<footer>CNPJ {CNPJ_AURORA}</footer>"})
         horizonte = self.servidor({"/": "<p>Bem-vindo</p>", "/contato": f"<p>CNPJ {CNPJ_HORIZONTE}</p>"})
         evolution = self.servidor()
-        self.gravar_csvs(pasta / "prospects", aurora.url, horizonte.url)
+
+        self.extrair(aurora.url, horizonte.url)
+        self.assertEqual(len(list((pasta / "prospects").glob("*.csv"))), 2)
 
         self.rodar("merge.py")
-        with (pasta / "leads_bh_merged.csv").open(encoding="utf-8-sig", newline="") as fh:
-            nomes = [linha["nome"] for linha in csv.DictReader(fh)]
-        self.assertEqual(nomes, ["Aurora Certificado Digital", "Horizonte Digital", "Serra Certificação Digital"])
+        self.assertEqual(self.nomes_do_merge(pasta),
+                         ["Aurora Certificado Digital", "Horizonte Digital", "Serra Certificação Digital"])
 
         self.rodar("fase_a_cnpj.py")
         cnpjs = [re.sub(r"\D", "", item["cnpj"] or "") for item in ler("cnpj_encontrados.json")]
@@ -228,6 +257,8 @@ class PipelineLocalTests(unittest.TestCase):
         self.assertEqual(leads[1]["razao_social"], "EMPRESA FICTICIA LTDA")
         self.assertEqual((leads[1]["whatsapp_ativo"], leads[1]["meta_ads_count"]), (True, 2))
         self.assertEqual(leads[3]["rapport_humano"], ["Atende o bairro"])
+        self.assertEqual([(leads[i]["cidade"], leads[i]["bairro"]) for i in (1, 2, 3)],
+                         [("Belo Horizonte", "Centro"), ("Contagem", "Industrial"), ("Nova Lima", "")])
 
         self.rodar("build_html_v2.py")
         self.assertIn("Aurora Certificado Digital", (pasta / "index.html").read_text(encoding="utf-8"))
@@ -246,7 +277,7 @@ class PipelineLocalTests(unittest.TestCase):
     def test_variavel_de_ambiente_prevalece_sobre_o_env(self):
         (self.projeto / ".env").write_text("PASTA_TRABALHO=ignorada\n", encoding="utf-8")
         escolhida = self.outra_pasta / "escolhida"
-        self.gravar_csvs(escolhida / "prospects")
+        self.extrair(PASTA_TRABALHO=str(escolhida))
         self.rodar("merge.py", PASTA_TRABALHO=str(escolhida))
         self.assertTrue((escolhida / "leads_bh_merged.csv").exists())
         self.assertFalse((self.projeto / "ignorada").exists())
@@ -264,6 +295,42 @@ class PipelineLocalTests(unittest.TestCase):
         saida = self.rodar("merge.py", codigo=1)
         self.assertIn(str(self.projeto / "prospects"), saida)
 
+    def test_merge_escolhe_os_dias(self):
+        self.extrair()
+        for csv_de_hoje in (self.projeto / "prospects").glob("*_Belo_Horizonte.csv"):
+            antigo = csv_de_hoje.read_text(encoding="utf-8").replace("Aurora", "Nome Antigo")
+            csv_de_hoje.with_name("2020-01-01_antiga.csv").write_text(antigo, encoding="utf-8")
+        saida = self.rodar("merge.py")
+        self.assertIn("Lendo 2 CSVs", saida)
+        self.assertIn("1 CSVs de outras datas ficaram de fora", saida)
+        self.ajustar_merge(DATE="2020-01-01")
+        self.assertIn("Lendo 1 CSVs", self.rodar("merge.py"))
+        self.assertIn("Nome Antigo Certificado Digital", self.nomes_do_merge(self.projeto))
+        self.ajustar_merge(DATE="20")
+        self.assertIn("Lendo 3 CSVs", self.rodar("merge.py"))
+        self.assertIn("Aurora Certificado Digital", self.nomes_do_merge(self.projeto))
+        self.assertNotIn("Nome Antigo Certificado Digital", self.nomes_do_merge(self.projeto))
+
+    def test_merge_em_outro_estado(self):
+        self.extrair()
+        self.ajustar_merge(UF="SP", DDDS={"13"})
+        self.rodar("merge.py")
+        self.assertEqual(self.nomes_do_merge(self.projeto), ["Litoral Digital"])
+
+    def test_merge_sem_nenhuma_empresa_diz_o_que_ajustar(self):
+        self.extrair()
+        self.ajustar_merge(UF="PE")
+        self.assertIn("Ajuste NICHE_TERMS, BLACKLIST_TERMS, UF e DDDS", self.rodar("merge.py", codigo=1))
+        self.assertFalse((self.projeto / "leads_bh_merged.csv").exists())
+
+    def test_whatsapp_nunca_validado_fica_sem_resposta(self):
+        self.extrair()
+        for script in ("merge.py", "consolidate_v2.py", "build_html_v2.py"):
+            self.rodar(script)
+        leads = json.loads((self.projeto / "leads_final.json").read_text(encoding="utf-8"))["leads"]
+        self.assertEqual([lead["whatsapp_ativo"] for lead in leads], [None, None, None])
+        self.assertIn('"whatsapp_ativo":null', (self.projeto / "index.html").read_text(encoding="utf-8"))
+
     def test_whatsapp_sem_configuracao_nao_grava_nada(self):
         saida = self.rodar("fase_d_wa_validar.py")
         self.assertIn("não configurada", saida)
@@ -271,7 +338,7 @@ class PipelineLocalTests(unittest.TestCase):
 
     def test_whatsapp_com_chave_recusada_mostra_o_motivo(self):
         evolution = self.servidor()
-        self.gravar_csvs(self.projeto / "prospects")
+        self.extrair()
         self.rodar("merge.py")
         saida = self.rodar("fase_d_wa_validar.py", codigo=1, EVOLUTION_API_URL=evolution.url,
                            EVOLUTION_API_KEY="outra", EVOLUTION_INSTANCE="principal")
@@ -288,6 +355,15 @@ class SemCaminhoFixoTests(unittest.TestCase):
                    for numero, linha in enumerate(arquivo.read_text(encoding="utf-8").splitlines(), 1)
                    if caminho_do_windows.search(linha)]
         self.assertEqual(achados, [])
+
+
+class GuiasTests(unittest.TestCase):
+    def test_todo_script_citado_nos_guias_existe(self):
+        existentes = {arquivo.name for arquivo in RAIZ.rglob("*.py")}
+        faltando = {f"{guia.name}: {script}" for guia in RAIZ.glob("*.md")
+                    for script in re.findall(r"\b\w+\.py\b", guia.read_text(encoding="utf-8"))
+                    if script not in existentes}
+        self.assertEqual(faltando, set())
 
 
 if __name__ == "__main__":
