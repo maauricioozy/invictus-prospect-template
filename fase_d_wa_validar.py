@@ -1,16 +1,29 @@
 #!/usr/bin/env python3
 """
-Fase D: valida se os 50 numeros dos leads tem WhatsApp via Evolution API Contabo.
-Usa SSH pra nao expor API externamente.
+Fase D (opcional): valida quais números dos 50 leads têm WhatsApp, via Evolution API.
+Usa EVOLUTION_API_URL, EVOLUTION_API_KEY e EVOLUTION_INSTANCE do .env.
+Output: wa_validado.json
 """
-import csv, json, os, sys, io, subprocess, re
+import csv, json, os, sys, io, re
+import requests
+
+from pasta_trabalho import configuracao, pasta_trabalho
 
 if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
-BASE = r"G:\Meu Drive\Claude\workspace\entregas\leads-certificadoras-bh-2026-04-22"
+BASE = pasta_trabalho()
 CSV_IN = os.path.join(BASE, "leads_bh_merged.csv")
 OUT = os.path.join(BASE, "wa_validado.json")
+
+API_URL = configuracao("EVOLUTION_API_URL").rstrip("/")
+API_KEY = configuracao("EVOLUTION_API_KEY")
+INSTANCIA = configuracao("EVOLUTION_INSTANCE")
+
+if not (API_URL and API_KEY and INSTANCIA):
+    print("Evolution API não configurada. Esta fase é opcional: nenhum número foi validado.")
+    print("Para usar, preencha EVOLUTION_API_URL, EVOLUTION_API_KEY e EVOLUTION_INSTANCE no .env.")
+    sys.exit(0)
 
 # Extrai numeros E.164 unicos dos 50 leads
 numeros = []
@@ -23,30 +36,20 @@ with open(CSV_IN, "r", encoding="utf-8-sig") as fh:
             seen.add(wa)
             numeros.append({"id": i, "nome": row["nome"], "numero": wa})
 
-print(f"Validando {len(numeros)} numeros via Evolution API (SSH Contabo)...")
-
-# Monta payload JSON (so os numeros)
-payload = {"numbers": [n["numero"] for n in numeros]}
-payload_json = json.dumps(payload)
-
-# SSH + curl
-cmd = [
-    "ssh", "contabo",
-    f"curl -s -X POST 'http://localhost:8080/chat/whatsappNumbers/backup-whatsapp' "
-    f"-H 'apikey: whatsapp-backup-2026' "
-    f"-H 'Content-Type: application/json' "
-    f"-d '{payload_json}'"
-]
+print(f"Validando {len(numeros)} números via Evolution API...")
 
 try:
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-    if r.returncode != 0:
-        print(f"ERRO SSH: {r.stderr}")
-        sys.exit(1)
-    resp = json.loads(r.stdout)
-except Exception as e:
-    print(f"ERRO: {e}")
-    print(f"STDOUT: {r.stdout[:500] if 'r' in dir() else 'N/A'}")
+    r = requests.post(
+        f"{API_URL}/chat/whatsappNumbers/{INSTANCIA}",
+        headers={"apikey": API_KEY},
+        json={"numbers": [n["numero"] for n in numeros]},
+        timeout=60,
+    )
+    if not r.ok:
+        raise ValueError(f"HTTP {r.status_code}: {r.text[:300]}")
+    resp = r.json()
+except (requests.RequestException, ValueError) as e:
+    print(f"ERRO na Evolution API: {e}")
     sys.exit(1)
 
 # Map resposta por numero

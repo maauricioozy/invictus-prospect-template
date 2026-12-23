@@ -49,9 +49,11 @@ except ImportError:
     print("[erro] requests não instalado. Rode: pip install requests")
     sys.exit(1)
 
+from pasta_trabalho import pasta_trabalho
+
 
 BASE = Path(__file__).parent
-DEFAULT_INPUT = BASE / "leads_final.json"
+DEFAULT_INPUT = pasta_trabalho() / "leads_final.json"
 
 # Campos atualizados em re-execuções (voláteis: refletem realidade externa)
 CAMPOS_VOLATEIS = {

@@ -17,6 +17,7 @@ from outreach.generator import generate_for_lead
 from outreach.models import CampaignConfig
 from outreach.openai_adapter import OpenAIResponsesAdapter
 from outreach.xai_adapter import XAIResponsesAdapter
+from pasta_trabalho import pasta_trabalho
 
 
 if __name__ == "__main__" and sys.platform == "win32":
@@ -29,10 +30,11 @@ PROVIDERS = {"openai": OpenAIResponsesAdapter, "xai": XAIResponsesAdapter}
 
 
 def parse_args() -> argparse.Namespace:
+    trabalho = pasta_trabalho()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--leads", type=Path, default=BASE / "leads_final.json")
+    parser.add_argument("--leads", type=Path, default=trabalho / "leads_final.json")
     parser.add_argument("--campaign", type=Path, default=BASE / "outreach_campaign.json")
-    parser.add_argument("--output", type=Path, default=BASE / "outreach_drafts.json")
+    parser.add_argument("--output", type=Path, default=trabalho / "outreach_drafts.json")
     parser.add_argument("--provider", choices=PROVIDERS, default=os.getenv("OUTREACH_PROVIDER", "openai"))
     parser.add_argument("--model", help="Sobrescreve o modelo do provedor escolhido")
     parser.add_argument("--limit", type=int, default=None, help="Limita a quantidade de leads")

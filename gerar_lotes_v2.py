@@ -5,10 +5,12 @@ Merge: base CSV + CNPJ da Fase A + dados BrasilAPI da Fase B + enriched v1 (como
 """
 import csv, json, os, sys, io
 
+from pasta_trabalho import pasta_trabalho
+
 if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
-BASE = r"G:\Meu Drive\Claude\workspace\entregas\leads-certificadoras-bh-2026-04-22"
+BASE = pasta_trabalho()
 CSV_IN = os.path.join(BASE, "leads_bh_merged.csv")
 CNPJ_JSON = os.path.join(BASE, "cnpj_enriquecidos.json")
 ENRICHED_V1_DIR = os.path.join(BASE, "lotes")

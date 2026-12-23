@@ -26,14 +26,17 @@ import os
 import sys
 from pathlib import Path
 
+from pasta_trabalho import carregar_env, pasta_trabalho
+
 if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
 BASE = Path(__file__).parent
+TRABALHO = pasta_trabalho()
 TEMPLATE = BASE / "template_crm.html"
-LEADS_JSON = BASE / "leads_final.json"
-OUTREACH_JSON = BASE / "outreach_drafts.json"
-OUT = BASE / "index.html"
+LEADS_JSON = TRABALHO / "leads_final.json"
+OUTREACH_JSON = TRABALHO / "outreach_drafts.json"
+OUT = TRABALHO / "index.html"
 
 
 def merge_outreach(data: dict, outreach: dict | None) -> int:
@@ -51,26 +54,6 @@ def merge_outreach(data: dict, outreach: dict | None) -> int:
         lead["outreach_generated_at"] = item.get("generated_at", "")
         merged += 1
     return merged
-
-
-def carregar_env() -> dict:
-    """Carrega .env se existir; retorna dict vazio se ausente."""
-    env_path = BASE / ".env"
-    if not env_path.exists():
-        return {}
-    try:
-        from dotenv import dotenv_values
-        return {k: (v or "") for k, v in dotenv_values(env_path).items()}
-    except ImportError:
-        # fallback: parse manual rápido
-        out = {}
-        for line in env_path.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, _, v = line.partition("=")
-            out[k.strip()] = v.strip().strip('"').strip("'")
-        return out
 
 
 def main() -> int:
@@ -93,7 +76,7 @@ def main() -> int:
     env = {} if demo else carregar_env()
     outreach_path = Path(env.get("OUTREACH_DRAFTS") or os.getenv("OUTREACH_DRAFTS") or OUTREACH_JSON)
     if not outreach_path.is_absolute():
-        outreach_path = BASE / outreach_path
+        outreach_path = TRABALHO / outreach_path
     outreach = None
     if not demo and outreach_path.exists():
         with outreach_path.open("r", encoding="utf-8") as fh:

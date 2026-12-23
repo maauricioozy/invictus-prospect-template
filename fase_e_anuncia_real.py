@@ -6,13 +6,16 @@ Fase E (CMD-3): valida anuncios REAIS via Playwright (nao WebFetch).
 
 Rate limit: delay entre requests pra evitar bloqueio. Rodar 1x, salva em cache.
 """
-import json, os, sys, io, re, time
+import csv, json, os, sys, io, re, time
 from urllib.parse import quote
+
+from pasta_trabalho import pasta_trabalho
 
 if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
-BASE = r"G:\Meu Drive\Claude\workspace\entregas\leads-certificadoras-bh-2026-04-22"
+BASE = pasta_trabalho()
+CSV_IN = os.path.join(BASE, "leads_bh_merged.csv")
 LEADS_JSON = os.path.join(BASE, "leads_final.json")
 OUT = os.path.join(BASE, "anuncia_validado.json")
 
@@ -93,10 +96,17 @@ def check_google_ads_transparency(page, nome):
     except Exception as e:
         return {"status": "nao_verificado", "metodo": "erro", "erro": str(e)[:120]}
 
-def main():
+def carregar_leads():
+    """Leads do CSV da Fase 02, com os mesmos ids das outras fases. Sem CSV, usa o leads_final.json."""
+    if os.path.exists(CSV_IN):
+        with open(CSV_IN, "r", encoding="utf-8-sig") as fh:
+            leads = [{"id": i, "nome": row["nome"]} for i, row in enumerate(csv.DictReader(fh), 1)]
+        return leads[:50]
     with open(LEADS_JSON, "r", encoding="utf-8") as fh:
-        data = json.load(fh)
-    leads = data["leads"]
+        return json.load(fh)["leads"]
+
+def main():
+    leads = carregar_leads()
     # CLI: python fase_e_anuncia_real.py 10 -> testa so 10 leads
     limit = int(sys.argv[1]) if len(sys.argv) > 1 else len(leads)
     leads = leads[:limit]

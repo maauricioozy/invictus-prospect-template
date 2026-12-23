@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""
+r"""
 Fase A: Scraping de CNPJ dos sites dos 50 leads.
 Estrategia: GET site -> regex em rodape/about/contato pra \d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}.
 Fallback: tenta paginas /contato, /sobre, /politica-privacidade, /termos.
@@ -10,10 +10,12 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import urljoin, urlparse
 import requests
 
+from pasta_trabalho import pasta_trabalho
+
 if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
-BASE = r"G:\Meu Drive\Claude\workspace\entregas\leads-certificadoras-bh-2026-04-22"
+BASE = pasta_trabalho()
 CSV_IN = os.path.join(BASE, "leads_bh_merged.csv")
 OUT = os.path.join(BASE, "cnpj_encontrados.json")
 

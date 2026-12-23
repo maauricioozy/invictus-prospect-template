@@ -2,19 +2,25 @@
 """Merge + dedup dos CSVs do extrator GMN para prospeccao BH (Ethos)."""
 import csv, glob, os, sys, io
 
+from pasta_trabalho import pasta_trabalho
+
 if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
     sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
 
-SRC = r"G:\Meu Drive\Automações\agente-vendas-gmn\prospects"
+OUT_DIR = pasta_trabalho()
+SRC = os.path.join(OUT_DIR, "prospects")
 DATE = "2026-04-22"
-OUT_DIR = r"G:\Meu Drive\Claude\workspace\entregas\leads-certificadoras-bh-2026-04-22"
 
-pattern = os.path.join(SRC, f"{DATE}_*.csv")
-files = [f for f in glob.glob(pattern) if "_agente" not in f]
+pattern = os.path.join(glob.escape(SRC), f"{DATE}_*.csv")
+files = [f for f in glob.glob(pattern) if "_agente" not in os.path.basename(f)]
 print(f"Lendo {len(files)} CSVs:")
 for f in files:
     print(f"  {os.path.basename(f)}")
+if not files:
+    print(f"[erro] nenhum arquivo {DATE}_*.csv em {SRC}")
+    print("       Confira a data em DATE, no topo deste script, e a pasta dos CSVs do extrator.")
+    sys.exit(1)
 
 all_rows = []
 seen_phone = set()

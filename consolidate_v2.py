@@ -30,10 +30,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from pasta_trabalho import RAIZ, pasta_trabalho
+
 if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
-BASE = Path(__file__).parent
+BASE = pasta_trabalho()
 OUT = BASE / "leads_final.json"
 
 
@@ -228,7 +230,7 @@ def consolidar_supabase() -> tuple[list, dict]:
         print("[erro] requests não instalado. Rode: pip install requests")
         sys.exit(1)
 
-    env_path = BASE / ".env"
+    env_path = RAIZ / ".env"
     if not env_path.exists():
         print(f"[erro] .env não encontrado em {env_path}")
         sys.exit(1)

@@ -8,10 +8,12 @@ import json, os, sys, io, time, re
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from pasta_trabalho import pasta_trabalho
+
 if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
-BASE = r"G:\Meu Drive\Claude\workspace\entregas\leads-certificadoras-bh-2026-04-22"
+BASE = pasta_trabalho()
 IN = os.path.join(BASE, "cnpj_encontrados.json")
 OUT = os.path.join(BASE, "cnpj_enriquecidos.json")
 
