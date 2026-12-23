@@ -18,7 +18,7 @@ no seu projeto, sob seu controle.
 1. Acesse https://supabase.com e faça login (GitHub, Google ou e-mail).
 2. Clique em **New project**.
 3. Escolha:
-   - **Name**: qualquer coisa (ex: `prospeccao-ethos`)
+   - **Name**: qualquer coisa (ex: `prospeccao-b2b`)
    - **Database Password**: gere uma forte e guarde em local seguro
    - **Region**: `South America (São Paulo)` se for prospecção BR
    - **Pricing Plan**: Free

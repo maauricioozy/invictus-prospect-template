@@ -4,7 +4,7 @@ Este é o prompt parametrizável do Invictus Prospect Template. Substitua as tr�
 
 ## Três variáveis a substituir
 
-- `[AGENCIA]` — nome da sua operação (ex: "Ethos Growth", ou só o seu nome).
+- `[AGENCIA]` — nome da sua operação (ex: "Agência Exemplo", ou só o seu nome).
 - `[SEGMENTO]` — qualquer nicho local (ex: "certificado digital", "academias", "clínicas odontológicas", "escolas de curso livre", "restaurantes vegetarianos", "escritórios de advocacia").
 - `[CIDADE]` — qualquer cidade brasileira (ex: "Belo Horizonte", "Curitiba", "Recife", "São José dos Campos", "Porto Alegre").
 
@@ -200,4 +200,4 @@ Se bater esse alvo, a entrega está no padrão. Abaixo disso, vale reextrair com
 
 ---
 
-Método aberto por Maurício Ribeiro, sócio da Ethos Growth. Licença MIT.
+Método aberto por Maurício Ribeiro. Licença MIT.

@@ -117,7 +117,7 @@ def carregar_env() -> dict:
         print("[erro] SUPABASE_URL e SUPABASE_ANON_KEY (ou SERVICE_ROLE) obrigatórios.")
         sys.exit(1)
     if not agencia:
-        print("[erro] AGENCIA obrigatória no .env (ex: AGENCIA=\"Ethos Growth\").")
+        print("[erro] AGENCIA obrigatória no .env (ex: AGENCIA=\"Agência Exemplo\").")
         sys.exit(1)
 
     return {

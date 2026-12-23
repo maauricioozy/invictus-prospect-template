@@ -7,7 +7,7 @@ Migra o estado do CRM standalone (localStorage) para o Supabase.
 Uso típico:
 
     1. No browser, abra o CRM antigo, abra o DevTools (F12), vá em Console e rode:
-           copy(localStorage.getItem('ethos_crm_bh_2026_04_22'))
+           copy(localStorage.getItem('invictus_crm') || localStorage.getItem(Object.keys(localStorage).find(k => k.endsWith('_crm_bh_2026_04_22'))))
     2. Cole o JSON num arquivo (ex: localstorage_state.json).
     3. Rode:
            python migrate_localstorage_to_supabase.py --state localstorage_state.json

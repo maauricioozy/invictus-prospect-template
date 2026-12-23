@@ -194,7 +194,8 @@ index.html (~220 KB)
 
 ## Estado persistido no localStorage
 
-Chave: `ethos_crm_bh_2026_04_22` (renomeie conforme sua execução).
+Chave: `invictus_crm` (renomeie conforme sua execução). Se ela ainda não existir, o
+CRM lê a chave usada até a versão 1.3.2.
 
 ```json
 {

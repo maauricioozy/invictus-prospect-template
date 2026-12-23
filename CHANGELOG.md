@@ -4,6 +4,18 @@ Todas as mudanças notáveis deste projeto são registradas aqui. O formato
 segue [Keep a Changelog](https://keepachangelog.com/) e o projeto adere
 ao [SemVer](https://semver.org/).
 
+## [1.3.3] - 2026-12-23
+
+### Corrigido
+- O topo do CRM, o título da aba e o nome do CSV exportado usam a `AGENCIA` do
+  `.env`. Antes traziam, fixa, a marca da agência do autor. Sem `AGENCIA`, o
+  topo mostra só "Prospecção".
+
+### Alterado
+- As etapas e notas guardadas no navegador passam para a chave `invictus_crm`.
+  Quem já usa o CRM não perde nada: ele lê a chave antiga e não a apaga.
+- O ícone da aba é neutro, e a licença e os créditos citam só o autor.
+
 ## [1.3.2] - 2026-12-23
 
 ### Corrigido

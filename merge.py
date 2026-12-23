@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge + dedup dos CSVs do extrator GMN para prospeccao BH (Ethos)."""
+"""Merge + dedup dos CSVs do extrator GMN para prospecção BH."""
 import csv, glob, os, sys, io
 
 from pasta_trabalho import pasta_trabalho

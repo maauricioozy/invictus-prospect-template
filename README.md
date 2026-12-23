@@ -237,6 +237,5 @@ entregável.
 
 ---
 
-Método aberto por **Maurício Ribeiro**, sócio da Ethos Growth.
-[ethosgrowth.com.br](https://ethosgrowth.com.br) ·
+Método aberto por **Maurício Ribeiro** ·
 [LinkedIn](https://www.linkedin.com/in/maumarketingdigital/)

@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Prospecção | Ethos Growth</title>
-<meta name="description" content="CRM interno de prospecção de leads - Ethos Growth">
-<meta property="og:title" content="Prospecção | Ethos Growth">
+<title>Prospecção</title>
+<meta name="description" content="CRM interno de prospecção de leads">
+<meta property="og:title" content="Prospecção">
 <meta property="og:description" content="CRM interno - certificadoras BH">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230A0A0A'/%3E%3Cpath d='M30 30h40v8H38v14h28v8H38v14h32v8H30z' fill='%233B82F6'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230A0A0A'/%3E%3Cpath d='M22 26h14v48H22zM43 26h14v34H43zM64 26h14v22H64z' fill='%233B82F6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
 <script>
-  // Tailwind config com paleta Ethos
+  // Tailwind config com a paleta do CRM
   tailwind.config = {
     theme: {
       extend: {
@@ -213,14 +213,14 @@
 <!-- TOPBAR FIXA -->
 <header class="fixed top-0 left-0 right-0 h-16 bg-[#0A0A0A]/95 backdrop-blur-md border-b border-line z-40">
   <div class="h-full px-5 flex items-center gap-5">
-    <!-- Logo Ethos -->
+    <!-- Marca: iniciais e nome vêm da AGENCIA do .env (renderMarca). Sem ela, fica só "Prospecção". -->
     <div class="flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
-        <span class="font-display text-white text-sm">E</span>
+        <span class="font-display text-white text-sm" id="marca-iniciais">P</span>
       </div>
       <div class="hidden md:flex items-baseline gap-2">
-        <span class="font-display text-[15px] tracking-tight">Ethos</span>
-        <span class="text-ink-dim text-[13px] font-ui">Prospecção</span>
+        <span class="peer empty:hidden font-display text-[15px] tracking-tight truncate max-w-[124px] 2xl:max-w-[220px]" id="marca-nome"></span>
+        <span class="hidden peer-empty:inline 2xl:inline text-ink-dim text-[13px] font-ui">Prospecção</span>
       </div>
     </div>
     <!-- Breadcrumb -->
@@ -485,7 +485,7 @@
   // ==========================================================================
   // CONFIGURACAO - Adapte aqui pra usar o template em outros segmentos/cidades
   // ==========================================================================
-  const LS_KEY = 'ethos_crm_bh_2026_04_22';
+  const LS_KEY = 'invictus_crm';
   const STATUSES = [
     { id: 'novo',       label: 'Novo',             color: '#737373' },
     { id: 'abordado',   label: 'Abordado',         color: '#3B82F6' },
@@ -517,7 +517,9 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(LS_KEY);
+      // Até a versão 1.3.2 a chave tinha outro começo. Sem ler a antiga, quem já usa perderia etapas e notas.
+      const antiga = Object.keys(localStorage).find(k => k.endsWith('_crm_bh_2026_04_22'));
+      const raw = localStorage.getItem(LS_KEY) || (antiga && localStorage.getItem(antiga));
       if (!raw) return initialState();
       const parsed = JSON.parse(raw);
       if (!parsed.leads) return initialState();
@@ -1460,7 +1462,8 @@
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `ethos-crm-leads-${new Date().toISOString().slice(0,10)}.csv`;
+    const nome = simple(`${CRM_CONFIG.agencia} crm leads`).replace(/[^a-z0-9]+/g, ' ').trim().replaceAll(' ', '-');
+    a.href = url; a.download = `${nome}-${new Date().toISOString().slice(0,10)}.csv`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
     toast('CSV exportado');
@@ -1516,6 +1519,18 @@
     toastTimer = setTimeout(() => {
       document.getElementById('toast').classList.remove('visible');
     }, 2400);
+  }
+
+  // ==========================================================================
+  // MARCA (nome da agência no topo e no título da aba)
+  // ==========================================================================
+  function renderMarca() {
+    const agencia = CRM_CONFIG.agencia;
+    if (!agencia) return;
+    document.title += ` | ${agencia}`;
+    document.getElementById('marca-iniciais').textContent = initials(agencia);
+    const nome = document.getElementById('marca-nome');
+    nome.textContent = nome.title = agencia;
   }
 
   // ==========================================================================
@@ -1728,6 +1743,7 @@
     // Tema
     if (state.theme === 'light') document.body.classList.add('light');
     // Render inicial
+    renderMarca();
     renderHeaderStats();
     renderKanban();
     initFilters();

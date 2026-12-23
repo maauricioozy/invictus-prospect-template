@@ -251,6 +251,15 @@ class PipelineLocalTests(unittest.TestCase):
         self.assertTrue((escolhida / "leads_bh_merged.csv").exists())
         self.assertFalse((self.projeto / "ignorada").exists())
 
+    def test_crm_leva_o_nome_da_agencia_e_nenhuma_marca_fixa(self):
+        (self.projeto / "leads_final.json").write_text('{"leads": []}', encoding="utf-8")
+        (self.projeto / ".env").write_text("AGENCIA=\"Caixa d'Água & Filhos\"\n", encoding="utf-8")
+        self.rodar("build_html_v2.py")
+        html = (self.projeto / "index.html").read_text(encoding="utf-8")
+        self.assertIn(r"agencia: 'Caixa d\'Água & Filhos'", html)
+        self.assertIn("<title>Prospecção</title>", html)
+        self.assertIn('id="marca-nome"></span>', html)
+
     def test_merge_sem_csv_diz_onde_procurou(self):
         saida = self.rodar("merge.py", codigo=1)
         self.assertIn(str(self.projeto / "prospects"), saida)
