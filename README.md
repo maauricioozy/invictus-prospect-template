@@ -60,7 +60,7 @@ rodar a primeira execução.
 ## Como funciona
 
 ```
-   Google Places API
+      extrator.py          (Google Places API)
           ↓
        merge.py            (dedup + filtro regional)
           ↓
@@ -214,14 +214,19 @@ scripts correspondentes.
   auto-hospedada. Sem ela, a Fase D não valida nenhum número.
 - **Playwright**: requer Chromium instalado localmente (cerca de 200 MB).
   O `setup.sh` faz isso automaticamente.
-- **Custo Google Places**: cada query consome quota. Comece com cidades
-  pequenas e nichos específicos para calibrar o gasto.
+- **Custo Google Places**: o Google cobra por consulta, depois de 1.000
+  gratuitas por mês. Doze buscas gastam no máximo 48. O Passo 3 do
+  [COMO_RODAR.md](COMO_RODAR.md) mostra os preços e como limitar o gasto.
+- **Termos do Google**: os
+  [termos da Google Maps Platform](https://cloud.google.com/maps-platform/terms),
+  na seção 3.2.3, proíbem copiar e guardar nomes, endereços e avaliações de
+  empresas. O extrator grava esses dados. Leia os termos antes de usar.
 
 ## Roadmap
 
-- v1.3: busca SERP via Playwright como complemento ao Google Places
-- v1.4: modo "campanha" com cohorts de leads e métricas de conversão
-- v1.5: exportação direta para CRMs externos (Pipedrive, HubSpot, Notion)
+- Busca SERP via Playwright como complemento ao Google Places
+- Modo "campanha" com cohorts de leads e métricas de conversão
+- Exportação direta para CRMs externos (Pipedrive, HubSpot, Notion)
 
 Sugestões? Abra uma issue.
 

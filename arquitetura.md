@@ -20,9 +20,9 @@ Pipeline de nove fases que transforma a entrada "segmento + cidade" em um CRM ka
  ┌──────────────────────────┴──────────────────────────┐
  │                       FASE 02                         │
  │  merge.py                                             │
- │  Lê todos os CSVs. Dedup por E.164 e nome. Filtro     │
+ │  Lê os CSVs do dia. Dedup por E.164 e nome. Filtro    │
  │  regional (DDD + endereço). Blacklist de termos fora  │
- │  do nicho. Ranqueia por score + recência.             │
+ │  do nicho. Ranqueia por score + NRL.                  │
  │  SAÍDA: leads_bh_merged.csv (top 50)                  │
  └──────────────────────────┬──────────────────────────┘
                             ▼
@@ -116,7 +116,7 @@ Pipeline de nove fases que transforma a entrada "segmento + cidade" em um CRM ka
 
 | Fase | Tecnologia | Custo | Rate limit |
 |------|------------|-------|------------|
-| 01 — extrator | Python + requests + Google Places Text Search v1 | US$ 200/mês gratuitos | 600 req/min |
+| 01 — extrator | Python + requests + Google Places Text Search v1 | 1.000 consultas gratuitas por mês, depois US$ 35 por 1.000 | Cota do Google Cloud |
 | 02 — merge | Python puro (csv, json) | Zero | N/A |
 | 03 — scrape CNPJ | Python + requests + regex | Zero | Oito threads em paralelo |
 | 04 — BrasilAPI | Python + requests + brasilapi.com.br | Zero | Três req/seg |
@@ -132,9 +132,9 @@ Pipeline de nove fases que transforma a entrada "segmento + cidade" em um CRM ka
 
 ```
 FASE 01 consome: query (string), chave da Google Places API
-FASE 01 produz:  N CSVs com 20 a 50 linhas cada
+FASE 01 produz:  um CSV por busca, com até 80 linhas
 
-FASE 02 consome: todos os CSVs da Fase 01
+FASE 02 consome: CSVs da Fase 01, do dia mais recente
 FASE 02 produz:  um CSV consolidado com 50 linhas
 
 FASE 03 consome: CSV da Fase 02 (campo `site`)

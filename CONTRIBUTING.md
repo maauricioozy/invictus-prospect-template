@@ -52,9 +52,9 @@ cp .env.example .env
 python setup_supabase.py
 ```
 
-Para testar uma rodada completa, use uma cidade pequena e segmento
-nichado (ex: `padarias artesanais` em `Florianópolis`) para evitar
-gastos de quota da Google Places API.
+Os testes automáticos simulam o Google e não gastam cota. Para uma
+rodada real, faça poucas buscas com `--sem-variacoes`: o Google cobra
+por consulta, e cada busca dessas gasta só uma.
 
 ## Filosofia
 

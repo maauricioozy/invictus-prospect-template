@@ -24,7 +24,7 @@ debugar fase por fase, siga o guia detalhado abaixo.
 ## Pré-requisitos
 
 1. **Python 3.10 ou superior** instalado. Verifique com `python --version`.
-2. **Chave Google Places API**. Obtenha em https://console.cloud.google.com/apis/credentials. Ative "Places API (New)". O Google dá US$ 200 de crédito mensal gratuito, que cobrem extração de dezenas de milhares de leads.
+2. **Chave Google Places API**. Obtenha em https://console.cloud.google.com/apis/credentials. Ative "Places API (New)" e o faturamento da conta. O Google inclui 1.000 consultas gratuitas por mês. O Passo 3 mostra os preços e como limitar o gasto.
 3. **Conta Vercel** (ou qualquer host estático equivalente).
 4. **Claude Code** instalado e autenticado.
 5. **Opcional**: Evolution API self-hosted para validar WhatsApp real. Guia oficial: https://doc.evolution-api.com/. Sem ela, pule a Fase 06.
@@ -34,7 +34,7 @@ debugar fase por fase, siga o guia detalhado abaixo.
 ```
 meu-crm-leads/
   .env                          # GOOGLE_PLACES_API_KEY=...
-  extrator.py                   # Extrator GMN (ver repositório-mãe)
+  extrator.py                   # Busca as empresas no Google Maps
   merge.py                      # Parte do template
   pasta_trabalho.py             # Define onde ficam os dados da rodada
   fase_a_cnpj.py
@@ -69,7 +69,7 @@ GOOGLE_PLACES_API_KEY=AIzaSy...SUA_CHAVE
 
 ## Passo 3 — Rodar o extrator (Fase 01)
 
-Rode entre oito e doze queries combinando o segmento com sinônimos e cidades vizinhas:
+Rode entre oito e doze buscas combinando o segmento com sinônimos e cidades vizinhas:
 
 ```bash
 python extrator.py "[SEGMENTO] [CIDADE]"
@@ -77,16 +77,38 @@ python extrator.py "[SINÔNIMO_SEGMENTO] [CIDADE]"
 python extrator.py "[SEGMENTO] [CIDADE_VIZINHA]"
 ```
 
-Os CSVs ficam em `prospects/DATA_SEGMENTO_CIDADE.csv`. Se você definiu `PASTA_TRABALHO`, a pasta `prospects/` precisa estar dentro dela.
+Cada busca grava um CSV em `prospects/DATA_SEGMENTO_CIDADE.csv`, na pasta do projeto ou na `PASTA_TRABALHO`.
+
+O extrator também procura por até três sinônimos do segmento, quando os conhece. Por isso, cada busca faz de uma a quatro consultas ao Google, e cada consulta traz no máximo 20 empresas. Para fazer só a sua busca, acrescente `--sem-variacoes`.
+
+### Quanto custa
+
+O Google cobra por consulta respondida, e não por empresa encontrada. Preços da [tabela oficial](https://developers.google.com/maps/billing-and-pricing/pricing) em 23/12/2026:
+
+| Modo | Gratuitas por mês | Depois |
+|------|-------------------|--------|
+| Padrão | 1.000 consultas | US$ 35 por 1.000 |
+| Com `--avaliacoes` | 1.000 consultas | US$ 40 por 1.000 |
+
+Doze buscas gastam no máximo 48 consultas. A cota gratuita é da conta de faturamento, soma todos os projetos dela e recomeça no dia 1º de cada mês. Depois dela, o Google passa a cobrar.
+
+Para ficar dentro da cota gratuita, abra a [página de cotas](https://console.cloud.google.com/project/_/google/maps-apis/quotas) do Google Cloud e limite a 32 por dia as consultas de Text Search da Places API (New). Assim o mês não passa de 1.000, e cabem pelo menos oito buscas por dia. O alerta de orçamento do Google Cloud só avisa: ele não impede a cobrança.
+
+Com `--avaliacoes`, o score considera também a descrição da empresa e a data e o tamanho das avaliações. O Google devolve no máximo cinco por empresa, por relevância, então a data pode não ser a da última. Use o mesmo modo em todas as buscas da rodada, porque os scores dos dois modos não são comparáveis.
+
+### Antes de usar, leia os termos do Google
+
+Os [termos da Google Maps Platform](https://cloud.google.com/maps-platform/terms), na seção 3.2.3, proíbem copiar e guardar nomes, endereços e avaliações de empresas. O extrator grava esses dados no seu computador. Leia os termos e decida se o seu uso cabe neles.
 
 ## Passo 4 — Merge e dedup (Fase 02)
 
 Edite `merge.py`:
 
-- `DATE` para a data de hoje.
 - `NICHE_TERMS` para os termos que aparecem no nome das empresas do segmento.
 - `BLACKLIST_TERMS` para termos a evitar.
-- Lista de DDDs do estado alvo (ex: `41` para Paraná, `11` para São Paulo, `71` para Bahia).
+- `UF` e `DDDS` para a sigla e os DDDs do estado alvo (ex: `PE`, com `81` e `87`).
+
+O script junta os CSVs do dia mais recente. Se a extração levou mais de um dia, preencha também `DATE` com o começo da data: `2026-12` junta o mês todo.
 
 Rode:
 
@@ -242,7 +264,7 @@ Três arquivos precisam ser ajustados:
 **`merge.py`**:
 - `NICHE_TERMS` — termos que aparecem no nome de empresas do novo segmento (ex: `['odontolog', 'dentista', 'ortodontia']`).
 - `BLACKLIST_TERMS` — termos a evitar.
-- Lista de DDDs do novo estado.
+- `UF` e `DDDS`: sigla e DDDs do novo estado.
 
 **`gerar_lotes_v2.py`**: nada a mudar, é genérico.
 
@@ -259,7 +281,8 @@ Três arquivos precisam ser ajustados:
 
 ## Problemas comuns
 
-- **extrator.py retorna poucos leads com query boa**: Google Places está rate-limitando ou a chave da API está sem billing ativo.
+- **extrator.py traz poucas empresas**: cada consulta traz no máximo 20. Rode mais buscas, com sinônimos, bairros e cidades vizinhas. Se o problema for a chave, o faturamento ou a cota, ele mostra a mensagem do Google.
+- **merge.py diz que nenhuma empresa passou no filtro**: os termos ou o estado ainda são os do exemplo. Ajuste `NICHE_TERMS`, `BLACKLIST_TERMS`, `UF` e `DDDS`, como no Passo 4.
 - **CNPJs não encontrados na maioria dos sites**: os sites são Linktree ou redes sociais. Taxa de 30 a 40 por cento sem CNPJ é normal.
 - **BrasilAPI HTTP 429**: está rodando rápido demais. Aumente o delay de `0.3` para `0.5` em `fase_b_brasilapi.py`.
 - **Subagente retorna JSON malformado**: o prompt da Fase 05 precisa ser seguido à risca. Se falhar, cole o prompt novamente reforçando o formato JSON exato.

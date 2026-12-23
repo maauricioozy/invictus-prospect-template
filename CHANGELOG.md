@@ -4,6 +4,34 @@ Todas as mudanças notáveis deste projeto são registradas aqui. O formato
 segue [Keep a Changelog](https://keepachangelog.com/) e o projeto adere
 ao [SemVer](https://semver.org/).
 
+## [1.4.0] - 2026-12-23
+
+### Adicionado
+- `extrator.py`, o script da Fase 01. Os guias mandavam rodar esse arquivo, mas
+  ele não estava no projeto. Ele busca empresas na Places API (New) e grava os
+  CSVs em `prospects/`, na pasta de trabalho.
+- As consultas ficam na faixa de preço mais barata que inclui telefone.
+  Avaliações e descrição, que custam mais, só entram com `--avaliacoes`.
+- O guia avisa que os termos do Google limitam guardar esses dados.
+
+### Corrigido
+- Os guias trazem as cotas gratuitas e os preços atuais do Google e mostram como
+  limitar o gasto. Antes prometiam US$ 200 de crédito por mês, que o Google
+  encerrou em março de 2025.
+- WhatsApp que nunca foi validado aparece como "não verificado" no CRM e no CSV
+  exportado. Antes aparecia como "não ativo". Leads que uma versão anterior já
+  salvou no Supabase mantêm o valor antigo até serem validados.
+- Cidade e bairro são lidos do endereço em qualquer estado. Antes, uma empresa
+  de outra cidade podia aparecer como de Belo Horizonte.
+- `merge.py` não ignora mais buscas com a palavra "agente", como "agente de
+  viagens". Quando nenhuma empresa passa no filtro, diz o que ajustar.
+
+### Alterado
+- `merge.py` junta os CSVs do dia mais recente sem precisar editar `DATE`. Para
+  juntar vários dias, `DATE` aceita o começo da data, como `2026-12`.
+- O estado alvo fica em `UF` e `DDDS`, no `merge.py`. Antes, trocar os DDDs não
+  bastava, porque o endereço precisava ser de Minas Gerais.
+
 ## [1.3.3] - 2026-12-23
 
 ### Corrigido

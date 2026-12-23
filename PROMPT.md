@@ -33,7 +33,7 @@ Os dados da rodada (`prospects/`, `lotes_v2/`, CSVs, JSONs e `index.html`) ficam
 
 ### Fase 01 — Extração via Google Places
 
-Use o extrator Python disponível no template (`extrator.py` — um wrapper sobre Google Places Text Search v1).
+Use o extrator Python disponível no template (`extrator.py`, um wrapper sobre Google Places Text Search v1).
 
 Rode entre oito e doze queries para ampliar a base. Combine o segmento com sinônimos e cidades vizinhas, por exemplo:
 
@@ -47,22 +47,25 @@ python extrator.py "[SEGMENTO] [CIDADE_VIZINHA_2]"
 
 Objetivo: entre 80 e 120 empresas brutas. Os CSVs ficam salvos em `prospects/`.
 
+O Google cobra por consulta, e cada busca faz de uma a quatro. As primeiras 1.000 do mês são gratuitas. Só use `--avaliacoes`, que é mais caro, se o usuário pedir. Se o extrator mostrar um erro do Google, pare e explique o erro ao usuário.
+
 ### Fase 02 — Dedup e filtro regional
 
 Rode `merge.py`. Ele faz:
 
-- Leitura de todos os CSVs da pasta `prospects/`.
+- Leitura dos CSVs do dia mais recente em `prospects/`.
 - Dedup por telefone no formato E.164 e por nome.
 - Filtro por DDD e endereço para manter apenas leads do estado alvo.
 - Blacklist de termos fora do nicho (receita federal, prefeitura, repartição pública, etc).
-- Ranqueamento por score do Google Maps e por recência de reviews.
+- Ranqueamento pelo score do extrator, que é maior quando o perfil da empresa no Google é mais fraco.
 - Saída: top 50 em `leads_bh_merged.csv`.
 
 Ajuste em `merge.py`:
 
 - `NICHE_TERMS` com termos que aparecem no nome de empresas do segmento.
 - `BLACKLIST_TERMS` com termos a evitar.
-- `MG_DDDS` com os DDDs do estado alvo. Renomeie para `ESTADO_DDDS` se quiser.
+- `UF` e `DDDS` com a sigla e os DDDs do estado alvo.
+- `DATE` só se a extração levou mais de um dia. Aceita o começo da data: `2026-12` junta o mês todo.
 
 ### Fase 03 — Extração de CNPJ
 
@@ -168,7 +171,7 @@ Abra o endereço sem login e confirme que o CRM não aparece. O projeto no Verce
 ## Requisitos técnicos
 
 - Python 3.10 ou superior com `requests`.
-- Chave da Google Places API com Places API (New) ativada (US$ 200 de crédito gratuito por mês cobrem o uso típico).
+- Chave da Google Places API com Places API (New) e faturamento ativados. São 1.000 consultas gratuitas por mês, e doze buscas gastam no máximo 48.
 - Playwright instalado (`pip install playwright` e `python -m playwright install chromium`).
 - Conta Vercel (ou qualquer host estático equivalente).
 - Claude Code no seu plano atual.
