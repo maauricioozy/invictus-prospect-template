@@ -192,6 +192,9 @@ viáveis: clínicas odontológicas e veterinárias, autoescolas, estúdios de
 pilates, restaurantes, buffets, advogados, contadores, oficinas, salões
 de beleza.
 
+Os dados da rodada ficam na pasta do projeto. Para guardá-los em outro
+lugar, ou separar uma rodada da outra, defina `PASTA_TRABALHO` no `.env`.
+
 Para mudar a paleta visual, edite `template_crm.html` (Tailwind config
 no topo). Para mudar o conjunto de fases, ajuste o `PROMPT.md` e os
 scripts correspondentes.
@@ -202,8 +205,7 @@ scripts correspondentes.
   para anunciantes não políticos no Brasil, então `anuncia_google` será
   `nao` na maioria dos casos. Não é falso negativo: a fonte é incompleta.
 - **Validação WhatsApp**: depende de uma instância Evolution API
-  auto-hospedada. Sem ela, a Fase D registra apenas "provável" baseado
-  no DDD.
+  auto-hospedada. Sem ela, a Fase D não valida nenhum número.
 - **Playwright**: requer Chromium instalado localmente (cerca de 200 MB).
   O `setup.sh` faz isso automaticamente.
 - **Custo Google Places**: cada query consome quota. Comece com cidades

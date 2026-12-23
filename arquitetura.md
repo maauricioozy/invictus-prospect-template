@@ -23,7 +23,7 @@ Pipeline de nove fases que transforma a entrada "segmento + cidade" em um CRM ka
  │  Lê todos os CSVs. Dedup por E.164 e nome. Filtro     │
  │  regional (DDD + endereço). Blacklist de termos fora  │
  │  do nicho. Ranqueia por score + recência.             │
- │  SAÍDA: leads_merged.csv (top 50)                     │
+ │  SAÍDA: leads_bh_merged.csv (top 50)                  │
  └──────────────────────────┬──────────────────────────┘
                             ▼
  ┌──────────────────────────┴──────────────────────────┐
@@ -63,7 +63,7 @@ Pipeline de nove fases que transforma a entrada "segmento + cidade" em um CRM ka
  ┌──────────────────────────┴──────────────────────────┐
  │                   FASE 06 (opcional)                  │
  │  fase_d_wa_validar.py                                 │
- │  SSH para servidor com Evolution API self-hosted.     │
+ │  Chama a sua Evolution API (URL e chave no .env).     │
  │  Batch: verifica os 50 números E.164 de uma vez.      │
  │  API retorna {exists: true|false} por número.         │
  │  SAÍDA: wa_validado.json                              │
@@ -121,7 +121,7 @@ Pipeline de nove fases que transforma a entrada "segmento + cidade" em um CRM ka
 | 03 — scrape CNPJ | Python + requests + regex | Zero | Oito threads em paralelo |
 | 04 — BrasilAPI | Python + requests + brasilapi.com.br | Zero | Três req/seg |
 | 05 — rapport via IA | Claude Code (cinco subagentes paralelos) | Plano Claude Code atual | N/A |
-| 06 — validar WhatsApp | Evolution API self-hosted + SSH | VPS (R$ 20 a R$ 30/mês) | N/A |
+| 06 — validar WhatsApp | Python + requests + Evolution API self-hosted | VPS (R$ 20 a R$ 30/mês) | N/A |
 | 07 — Meta Ad Library | Playwright + Chromium headless | Zero | Delay de três a cinco segundos |
 | 08 — consolidate | Python puro | Zero | N/A |
 | Outreach opcional | OpenAI Responses API + Pydantic | Conforme modelo e volume | Conforme modelo |

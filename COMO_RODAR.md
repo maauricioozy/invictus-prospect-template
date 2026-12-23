@@ -36,6 +36,7 @@ meu-crm-leads/
   .env                          # GOOGLE_PLACES_API_KEY=...
   extrator.py                   # Extrator GMN (ver repositório-mãe)
   merge.py                      # Parte do template
+  pasta_trabalho.py             # Define onde ficam os dados da rodada
   fase_a_cnpj.py
   fase_b_brasilapi.py
   gerar_lotes_v2.py
@@ -50,7 +51,15 @@ meu-crm-leads/
 
 ## Passo 1 — Preparar os arquivos
 
-Descompacte o ZIP do template na pasta escolhida. Ajuste os caminhos absolutos no topo de cada script Python (a variável `BASE`).
+Descompacte o ZIP do template na pasta escolhida. Não é preciso editar caminhos: os scripts leem e gravam os dados na própria pasta do projeto.
+
+Para guardar os dados em outro lugar, ou separar uma rodada da outra, defina `PASTA_TRABALHO` no `.env` do Passo 2:
+
+```env
+PASTA_TRABALHO=rodadas/academias-recife
+```
+
+Um caminho relativo parte da pasta do projeto, e a pasta é criada se não existir. Ficam nela `prospects/`, `lotes_v2/`, os CSVs, os JSONs e o `index.html`. O `.env`, o `outreach_campaign.json` e o `template_crm.html` continuam na pasta do projeto.
 
 ## Passo 2 — Configurar o arquivo .env
 
@@ -68,7 +77,7 @@ python extrator.py "[SINÔNIMO_SEGMENTO] [CIDADE]"
 python extrator.py "[SEGMENTO] [CIDADE_VIZINHA]"
 ```
 
-Os CSVs ficam em `prospects/DATA_SEGMENTO_CIDADE.csv`.
+Os CSVs ficam em `prospects/DATA_SEGMENTO_CIDADE.csv`. Se você definiu `PASTA_TRABALHO`, a pasta `prospects/` precisa estar dentro dela.
 
 ## Passo 4 — Merge e dedup (Fase 02)
 
@@ -123,7 +132,13 @@ Se você tem Evolution API:
 python fase_d_wa_validar.py
 ```
 
-O script faz SSH para o servidor (ajuste o nome do host). Valida todos os 50 números de uma vez. Saída: `wa_validado.json`.
+O script usa `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` e `EVOLUTION_INSTANCE` do `.env`. Valida todos os 50 números de uma vez. Saída: `wa_validado.json`.
+
+Se o seu servidor não expõe a porta da Evolution API na internet, abra um túnel SSH em outro terminal e use `EVOLUTION_API_URL=http://localhost:8080`:
+
+```bash
+ssh -L 8080:localhost:8080 usuario@seu-servidor
+```
 
 Sem Evolution API, pule este passo. O CRM mostra "não verificado" no campo de WhatsApp ativo.
 
@@ -196,12 +211,16 @@ Gera `index.html`. Pode abrir direto no navegador, sem servidor.
 
 ## Passo 12 — Deploy na Vercel
 
+Publique só o `index.html`, em uma pasta à parte. O Vercel envia os arquivos da pasta em que o comando roda, e a do projeto guarda também o `.env` com as suas chaves e os dados dos leads. Se você definiu `PASTA_TRABALHO`, copie o `index.html` que está nela.
+
 ```bash
-cd pasta-do-projeto
-vercel --prod --yes --name meu-crm-leads
+mkdir crm-academias-recife
+cp index.html crm-academias-recife/
+cd crm-academias-recife
+vercel --prod --yes
 ```
 
-Na primeira execução, o Vercel pergunta o escopo e cria o projeto. Nas seguintes, é só redeploy.
+O projeto no Vercel recebe o nome da pasta. Na primeira execução, o Vercel pergunta o escopo e cria o projeto. Nas seguintes, copie o `index.html` novo para a mesma pasta e repita o último comando.
 
 ## Adaptando para outro segmento ou cidade
 

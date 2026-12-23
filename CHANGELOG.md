@@ -4,6 +4,30 @@ Todas as mudanças notáveis deste projeto são registradas aqui. O formato
 segue [Keep a Changelog](https://keepachangelog.com/) e o projeto adere
 ao [SemVer](https://semver.org/).
 
+## [1.3.1] - 2026-12-23
+
+### Corrigido
+- As fases 02 a 07 rodam em qualquer computador sem editar caminhos: os
+  scripts leem e gravam os dados na pasta do projeto.
+- `fase_d_wa_validar.py` consulta a Evolution API com o endereço, a chave e a
+  instância do `.env`, sem acessar o servidor por SSH. Sem esses dados, avisa
+  e não valida nenhum número.
+- `fase_e_anuncia_real.py` lê o CSV da Fase 02, como o guia descreve. Antes
+  pedia o `leads_final.json`, que só existe depois da Fase 08.
+- `merge.py` diz onde procurou quando não encontra os CSVs.
+- `fase_a_cnpj.py` não mostra mais um aviso de sintaxe no Python 3.12 ou mais
+  novo.
+
+### Adicionado
+- `PASTA_TRABALHO`, opcional no `.env`, para guardar os dados da rodada em
+  outra pasta.
+- Teste automático das fases em uma pasta limpa, com empresas fictícias e
+  serviços simulados.
+
+### Alterado
+- O guia publica no Vercel só o `index.html`, em uma pasta à parte. A pasta do
+  projeto guarda também o `.env` com as chaves e os dados dos leads.
+
 ## [1.3.0] - 2026-12-08
 
 ### Adicionado

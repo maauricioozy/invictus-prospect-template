@@ -29,6 +29,8 @@ Contexto do pedido:
 
 Execute as nove fases na ordem a seguir. Entre cada uma, apresente um resumo curto do que saiu. Se algo falhar, investigue antes de prosseguir.
 
+Os dados da rodada (`prospects/`, `lotes_v2/`, CSVs, JSONs e `index.html`) ficam na pasta do projeto. Se o `.env` definir `PASTA_TRABALHO`, leia e grave todos eles nessa pasta.
+
 ### Fase 01 — Extração via Google Places
 
 Use o extrator Python disponível no template (`extrator.py` — um wrapper sobre Google Places Text Search v1).
@@ -54,7 +56,7 @@ Rode `merge.py`. Ele faz:
 - Filtro por DDD e endereço para manter apenas leads do estado alvo.
 - Blacklist de termos fora do nicho (receita federal, prefeitura, repartição pública, etc).
 - Ranqueamento por score do Google Maps e por recência de reviews.
-- Saída: top 50 em `leads_merged.csv`.
+- Saída: top 50 em `leads_bh_merged.csv`.
 
 Ajuste em `merge.py`:
 
@@ -96,7 +98,7 @@ Cada subagente salva o enriquecimento do seu lote em `lotes_v2/enriched_v2_X.jso
 
 ### Fase 06 — Validação real de WhatsApp (opcional)
 
-Se houver uma Evolution API self-hosted rodando, execute `fase_d_wa_validar.py`. Ele faz uma chamada SSH ao servidor e consulta todos os números de uma vez no endpoint `/chat/whatsappNumbers/[INSTANCIA]`. Retorna, para cada número, `exists: true|false` e nome do perfil, quando disponível.
+Se houver uma Evolution API self-hosted rodando, execute `fase_d_wa_validar.py`. Ele usa `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` e `EVOLUTION_INSTANCE` do `.env` e consulta todos os números de uma vez no endpoint `/chat/whatsappNumbers/[INSTANCIA]`. Retorna, para cada número, `exists: true|false` e nome do perfil, quando disponível.
 
 Saída: `wa_validado.json`. Se não houver Evolution API, pule esta fase. O CRM exibirá "não verificado" no campo.
 
@@ -126,14 +128,16 @@ Se o usuário ainda não criou o projeto Supabase, execute primeiro `setup_supab
 
 Rode `build_html_v2.py`. Ele substitui o placeholder `__LEADS_DATA__` no `template_crm.html` pelo JSON embutido e gera `index.html`.
 
-Em seguida, deploy na Vercel:
+Em seguida, deploy na Vercel. Publique só o `index.html`, em uma pasta à parte: o Vercel envia os arquivos da pasta em que o comando roda, e a do projeto guarda também o `.env` com as chaves e os dados dos leads.
 
 ```bash
-cd pasta-do-projeto
-vercel --prod --yes --name [URL_VERCEL]
+mkdir [URL_VERCEL]
+cp index.html [URL_VERCEL]/
+cd [URL_VERCEL]
+vercel --prod --yes
 ```
 
-Na primeira execução, o Vercel pergunta o escopo e cria o projeto. Nas próximas, é só redeploy.
+O projeto no Vercel recebe o nome da pasta. Na primeira execução, o Vercel pergunta o escopo e cria o projeto. Nas próximas, copie o `index.html` novo para a mesma pasta e repita o último comando.
 
 ---
 
