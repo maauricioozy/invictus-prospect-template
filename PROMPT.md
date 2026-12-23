@@ -128,16 +128,25 @@ Se o usuário ainda não criou o projeto Supabase, execute primeiro `setup_supab
 
 Rode `build_html_v2.py`. Ele substitui o placeholder `__LEADS_DATA__` no `template_crm.html` pelo JSON embutido e gera `index.html`.
 
-Em seguida, deploy na Vercel. Publique só o `index.html`, em uma pasta à parte: o Vercel envia os arquivos da pasta em que o comando roda, e a do projeto guarda também o `.env` com as chaves e os dados dos leads.
+O deploy na Vercel é opcional. O `index.html` leva todos os leads dentro dele e, com o Supabase ligado, também a chave que lê e altera a tabela de leads. Sem proteção, qualquer pessoa que tenha o endereço vê tudo. Explique isso ao usuário e só publique se ele confirmar.
+
+Publique só o `index.html`, em uma pasta à parte: o Vercel envia os arquivos da pasta em que o comando roda, e a do projeto guarda também o `.env` com as chaves. Crie o projeto vazio e exija login antes de publicar:
 
 ```bash
 mkdir [URL_VERCEL]
 cp index.html [URL_VERCEL]/
 cd [URL_VERCEL]
+vercel link --yes
+vercel project protection enable --vercel-authentication --deployment-type all
+```
+
+Se o comando de proteção falhar, pare. Peça ao usuário para abrir o projeto no painel do Vercel, entrar em Deployment Protection, ligar Vercel Authentication, escolher All Deployments e salvar. Só depois publique:
+
+```bash
 vercel --prod --yes
 ```
 
-O projeto no Vercel recebe o nome da pasta. Na primeira execução, o Vercel pergunta o escopo e cria o projeto. Nas próximas, copie o `index.html` novo para a mesma pasta e repita o último comando.
+Abra o endereço sem login e confirme que o CRM não aparece. O projeto no Vercel recebe o nome da pasta. Nas próximas vezes, copie o `index.html` novo para a mesma pasta e repita só o comando de publicar.
 
 ---
 

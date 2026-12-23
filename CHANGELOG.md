@@ -4,6 +4,13 @@ Todas as mudanças notáveis deste projeto são registradas aqui. O formato
 segue [Keep a Changelog](https://keepachangelog.com/) e o projeto adere
 ao [SemVer](https://semver.org/).
 
+## [1.3.2] - 2026-12-23
+
+### Corrigido
+- O guia e o `PROMPT.md` avisam que o `index.html` leva todos os leads e que o
+  endereço do Vercel abre para qualquer pessoa. Os dois mostram como exigir
+  login antes de publicar. O README chamava esse endereço de privado.
+
 ## [1.3.1] - 2026-12-23
 
 ### Corrigido

@@ -211,16 +211,29 @@ Gera `index.html`. Pode abrir direto no navegador, sem servidor.
 
 ## Passo 12 — Deploy na Vercel
 
-Publique só o `index.html`, em uma pasta à parte. O Vercel envia os arquivos da pasta em que o comando roda, e a do projeto guarda também o `.env` com as suas chaves e os dados dos leads. Se você definiu `PASTA_TRABALHO`, copie o `index.html` que está nela.
+Este passo é opcional. Para usar o CRM sozinho, basta abrir o `index.html` do Passo 11 no navegador.
+
+**O `index.html` leva todos os leads dentro dele.** Com o Supabase ligado, leva também a chave que lê e altera a tabela de leads. No Vercel, qualquer pessoa que tenha o endereço vê tudo, a não ser que você exija login. Por isso, crie o projeto vazio e ligue a proteção antes de publicar:
 
 ```bash
 mkdir crm-academias-recife
 cp index.html crm-academias-recife/
 cd crm-academias-recife
+vercel link --yes
+vercel project protection enable --vercel-authentication --deployment-type all
+```
+
+Se o último comando der erro, não publique ainda. Atualize o programa do Vercel com `npm i -g vercel@latest` ou ligue a proteção no painel: abra o projeto, entre em Deployment Protection, ligue Vercel Authentication, escolha All Deployments e salve. O plano gratuito já inclui essa proteção.
+
+Com a proteção ligada, publique:
+
+```bash
 vercel --prod --yes
 ```
 
-O projeto no Vercel recebe o nome da pasta. Na primeira execução, o Vercel pergunta o escopo e cria o projeto. Nas seguintes, copie o `index.html` novo para a mesma pasta e repita o último comando.
+Abra o endereço em uma janela anônima. Ele deve pedir o login do Vercel, sem mostrar o CRM.
+
+Use sempre uma pasta à parte, só com o `index.html`. O Vercel envia os arquivos da pasta em que o comando roda, e a do projeto guarda também o `.env` com as suas chaves. Se você definiu `PASTA_TRABALHO`, copie o `index.html` que está nela. O projeto no Vercel recebe o nome da pasta. Nas próximas vezes, copie o `index.html` novo para a mesma pasta e repita só o comando de publicar.
 
 ## Adaptando para outro segmento ou cidade
 

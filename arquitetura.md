@@ -164,7 +164,7 @@ FASE 09 consome: JSON da Fase 08 + template HTML + outreach opcional
 FASE 09 produz:  um index.html autocontido
 
 Deploy  consome: index.html
-Deploy  produz:  URL pública na Vercel
+Deploy  produz:  URL na Vercel, com login (opcional)
 ```
 
 ## Anatomia do HTML final

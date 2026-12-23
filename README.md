@@ -75,7 +75,7 @@ rodar a primeira execução.
           ↓
     build_html_v2.py       → index.html (CRM Kanban)
           ↓
-        vercel deploy      → URL privada do CRM
+        vercel deploy      → CRM na internet, com login (opcional)
 ```
 
 Cada fase é um script Python independente. Você pode rodar sozinhos para
@@ -154,12 +154,13 @@ Quando o pipeline termina, o `build_html_v2.py` gera um `index.html`
 - Mobile responsivo
 - Tema dark/light alternável
 
-A LP pública mostra o CRM em ação; os dados que você gera nunca saem
-da sua máquina e do seu Supabase.
+A LP pública mostra o CRM em ação. Os dados que você gera ficam na sua
+máquina e no seu Supabase.
 
 > **Segurança:** `index.html` contém os dados dos leads e, quando a bancada
 > opcional é usada, também contém os rascunhos. Não publique um CRM real em
-> URL pública. Use controle de acesso e nunca versione `leads_final.json`,
+> URL pública: o Passo 12 do [guia](COMO_RODAR.md) mostra como exigir login
+> antes de publicar. Nunca versione `leads_final.json`,
 > `outreach_campaign.json`, `outreach_drafts.json`, `.env` ou `index.html`.
 > Consulte a [política de segurança](SECURITY.md) para reportar vulnerabilidades
 > sem expor credenciais, dados pessoais ou detalhes de exploração.
