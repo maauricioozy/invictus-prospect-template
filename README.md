@@ -1,4 +1,9 @@
-# Invictus Prospect Template
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/capa-escuro.png">
+    <img src="docs/capa-claro.png" alt="Invictus Prospect Template. Uma lista de empresas da cidade pronta para ligar.">
+  </picture>
+</p>
 
 [English summary](README.en.md)
 
@@ -65,13 +70,13 @@ rodar a primeira execução.
           ↓
    subagentes Claude Code  (rapport humano + gancho comercial)
           ↓
-  fase_d_wa_validar.py     (Evolution API — opcional)
+  fase_d_wa_validar.py     (Evolution API, opcional)
           ↓
   fase_e_anuncia_real.py   (Playwright + Meta Ad Library)
           ↓
    consolidate_v2.py       → leads_final.json
           ↓
-   fase_sync_supabase.py   (incremental — opcional)
+   fase_sync_supabase.py   (incremental, opcional)
           ↓
     build_html_v2.py       → index.html (CRM Kanban)
           ↓
@@ -182,9 +187,9 @@ máquina e no seu Supabase.
 O `PROMPT.md` tem três variáveis parametrizáveis:
 
 ```
-[AGENCIA]   — sua marca, aparece no header e no CSV exportado
-[SEGMENTO]  — academias, clínicas, escolas, advocacia, restaurantes...
-[CIDADE]    — qualquer cidade do Brasil que esteja no Google Maps
+[AGENCIA]     sua marca, aparece no header e no CSV exportado
+[SEGMENTO]    academias, clínicas, escolas, advocacia, restaurantes...
+[CIDADE]      qualquer cidade do Brasil que esteja no Google Maps
 ```
 
 Funciona para qualquer nicho local presente no Google Maps. O autor já
@@ -214,9 +219,9 @@ scripts correspondentes.
 
 ## Roadmap
 
-- v1.3 — busca SERP via Playwright como complemento ao Google Places
-- v1.4 — modo "campanha" com cohorts de leads e métricas de conversão
-- v1.5 — exportação direta para CRMs externos (Pipedrive, HubSpot, Notion)
+- v1.3: busca SERP via Playwright como complemento ao Google Places
+- v1.4: modo "campanha" com cohorts de leads e métricas de conversão
+- v1.5: exportação direta para CRMs externos (Pipedrive, HubSpot, Notion)
 
 Sugestões? Abra uma issue.
 
@@ -239,3 +244,5 @@ entregável.
 
 Método aberto por **Maurício Ribeiro** ·
 [LinkedIn](https://www.linkedin.com/in/maumarketingdigital/)
+
+<!-- outros-projetos -->
