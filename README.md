@@ -30,7 +30,7 @@ Cada empresa é uma lojinha na rua, e a que está com a porta aberta é a próxi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/telas/hoje-escuro.png">
-  <img src="docs/telas/hoje-claro.png" alt="Tela Hoje: a rua com as lojas em fila, a próxima conversa em destaque e a agenda da semana.">
+  <img src="docs/telas/hoje-claro.png" alt="Tela Hoje: a próxima conversa em destaque, as seguintes na fila e a agenda da semana.">
 </picture>
 
 ### A loja ganha cor conforme a conversa anda
@@ -153,7 +153,7 @@ Depois siga do passo 4 em diante, com o editor de texto que você preferir no lu
 ### Atualizar e desinstalar
 
 - **Atualizar:** baixe a versão nova, extraia por cima da pasta antiga e rode de novo o comando do passo 3. O `.env`, as suas listas e as conversas continuam. Se você ajustou o `merge.py`, guarde a sua cópia antes. Depois refaça a página com `.venv\Scripts\python build_html_v2.py`.
-- **Desinstalar:** rode `.venv\Scripts\python -m playwright uninstall`, que remove o navegador baixado, e apague a pasta. As conversas ficam guardadas no seu navegador. Para apagar também, use antes **Zerar o andamento**, no menu ⋯ do CRM.
+- **Desinstalar:** rode `.venv\Scripts\python -m playwright uninstall`, que remove o navegador baixado, e apague a pasta. As conversas ficam guardadas no seu navegador. Para apagar também, antes use **Zerar o andamento**, no menu ⋯ do CRM, e depois **Apagar**, em **O que já foi zerado**, no mesmo menu. As conversas da versão 1, os arquivos que você baixou e o que está no Supabase não entram nisso.
 
 > **Já usava a versão 1?** Abra a página nova com a mesma lista de empresas, no mesmo navegador, antes de fazer outra busca. Ela mostra todas as conversas antigas, cada uma ao lado da empresa, e só traz as que você deixar marcadas. A versão 1 numerava as empresas de novo a cada busca, por isso só você pode confirmar.
 

@@ -24,6 +24,7 @@ uma ao lado da empresa, e só traz as que você deixar marcadas. Nada é apagado
 - **Cópia de segurança** em um arquivo, que abre em outro computador.
 - **O que já foi zerado**, no menu ⋯. Antes de zerar, o CRM guarda uma cópia no
   próprio navegador, com as notas e até o texto que você ainda não tinha salvado.
+  Ela fica lá até você apagar.
 - Depois de abrir o WhatsApp, o CRM pergunta se a mensagem foi e, com um toque,
   muda a etapa ou conta o contato.
 - Telas próprias para o celular, com botões do tamanho do dedo.

@@ -246,9 +246,11 @@ A versão 1 usava a chave `invictus_crm`, só com o número da empresa. A versã
 
 Duas abas abertas não se enxergam na hora. Uma pode gravar o retrato inteiro sem saber da nota que a outra acabou de salvar, e a última que grava passa por cima.
 
-Por isso, toda mudança vai primeiro para uma chave só dela, `invictus_lance:<chave do CRM>:<hora>-<sorteio>`, com a empresa, como estava e como ficou. Só depois entra no retrato. Ao abrir, e antes de cada mudança, a página procura os lances que não estão em `contados` e aplica os que faltam, do mais antigo para o mais novo. A nota aparece mesmo que a aba que a escreveu já tenha sido fechada.
+Por isso, toda mudança vai primeiro para uma chave só dela, `invictus_lance:<chave do CRM>:<ordem>-<hora>-<sorteio>`, com a empresa, como estava e como ficou. Só depois entra no retrato. Ao abrir, e antes de cada mudança, a página procura os lances que não estão em `contados` e aplica os que faltam, do mais antigo para o mais novo. A nota aparece mesmo que a aba que a escreveu já tenha sido fechada.
 
-Ficam guardados os 100 lances mais recentes e todos os da última hora, e nenhum sai antes de entrar no retrato. Se faltar espaço para um lance, ele espera na memória da aba e é tentado de novo a cada mudança e ao sair da página.
+Ficam guardados os 100 lances mais recentes e todos os da última hora, e nenhum sai antes de entrar no retrato. Essa hora é contada por um relógio da própria página, porque o do computador pode ser acertado no meio do caminho. Lance que não abre fica guardado e não conta como aplicado.
+
+Se faltar espaço para um lance, a mudança entra no retrato sem os dados repetidos das empresas, e o lance espera na memória da aba e é tentado de novo a cada mudança e ao sair da página. Enquanto isso, o aviso não diz que salvou, e uma faixa pede para salvar uma cópia de segurança.
 
 ## Como a nuvem funciona
 
@@ -261,7 +263,7 @@ O navegador é sempre o primeiro lugar onde tudo é gravado. Com o Supabase liga
 5. Sem conexão, o que mudou espera e sobe depois. O topo mostra quantas mudanças faltam.
 6. Com a página aberta, ela procura novidades a cada minuto.
 
-**Zerar o andamento** confere a nuvem antes, guarda uma cópia no próprio navegador, em `invictus_zerado:<chave do CRM>:<hora>`, e lê essa cópia de volta. Sem espaço para ela, nada é apagado.
+**Zerar o andamento** confere a nuvem antes, guarda uma cópia no próprio navegador, em `invictus_zerado:<chave do CRM>:<hora>-<sorteio>`, e lê essa cópia de volta. Sem espaço para ela, nada é apagado. Apagar essa cópia pelo menu tira também os lances já aplicados, para a conversa não continuar guardada em outro lugar.
 
 ## O caminho de uma conversa
 

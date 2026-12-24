@@ -32,7 +32,7 @@ Each business is a small shop on a street, and the one with its door open is you
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/telas/hoje-escuro.png">
-  <img src="docs/telas/hoje-claro.png" alt="Today screen: the street with shops in a row, the next conversation highlighted and the week's agenda.">
+  <img src="docs/telas/hoje-claro.png" alt="Today screen: the next conversation highlighted, the ones after it in line and the week's agenda.">
 </picture>
 
 ### The shop gains color as the conversation moves
@@ -157,7 +157,7 @@ Then follow from step 4 on, with the text editor of your choice instead of `note
 ### Update and uninstall
 
 - **Update:** download the new version, extract it over the old folder and run the command from step 3 again. Your `.env`, your lists and your conversations stay. If you edited `merge.py`, keep a copy first. Then rebuild the page with `.venv\Scripts\python build_html_v2.py`.
-- **Uninstall:** run `.venv\Scripts\python -m playwright uninstall`, which removes the downloaded browser, and delete the folder. Conversations are kept in your web browser. To erase them too, first use **Zerar o andamento** in the CRM's ⋯ menu.
+- **Uninstall:** run `.venv\Scripts\python -m playwright uninstall`, which removes the downloaded browser, and delete the folder. Conversations are kept in your web browser. To erase them too, first use **Zerar o andamento** in the CRM's ⋯ menu, then **Apagar** under **O que já foi zerado**, in the same menu. Version 1 conversations, files you downloaded and what is in Supabase are not included.
 
 > **Coming from version 1?** Open the new page with the same list of businesses, in the same browser, before running another search. It shows every old conversation next to its business and only brings the ones you leave checked. Version 1 renumbered every business on each search, so only you can confirm.
 
