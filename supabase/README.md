@@ -1,81 +1,90 @@
-# Supabase — guia rápido
+# Ligar a nuvem (Supabase)
 
-Cada usuário do Invictus Prospect Template cria o próprio projeto Supabase
-gratuito. Sem multi-tenancy, sem servidor compartilhado: seus leads ficam
-no seu projeto, sob seu controle.
+Opcional. Sem ela, o CRM guarda tudo no navegador e funciona por inteiro. Com ela, o computador e o celular veem as mesmas conversas, e cada busca nova acrescenta só as empresas que faltam.
 
-## Por que Supabase?
+O Supabase é um banco de dados na internet. Você cria o seu, no plano gratuito, e o autor deste projeto não tem acesso a ele.
 
-- Banco PostgreSQL de verdade, não localStorage do browser.
-- Sync entre dispositivos (você prospecta no notebook, vê o status no celular).
-- Modo incremental real (segunda execução só adiciona leads novos, preserva
-  status, notas e atividade dos antigos).
-- Free tier comporta cerca de 150 mil leads por projeto.
-- Sem nenhuma dependência de infraestrutura do autor: você é dono do banco.
+> **Quem abre a página vê e muda tudo.** Com a nuvem ligada, o `index.html` leva a chave pública do seu banco, e essa chave lê e altera a tabela de empresas. Guarde o arquivo como guarda uma planilha de clientes e só publique atrás de login, como mostra o [passo 12 do guia](../COMO_RODAR.md#passo-12-publicar-na-vercel-opcional).
 
-## Criar o projeto (5 minutos)
+## 1. Criar o projeto
 
-1. Acesse https://supabase.com e faça login (GitHub, Google ou e-mail).
+1. Entre em [supabase.com](https://supabase.com) e crie a sua conta.
 2. Clique em **New project**.
-3. Escolha:
-   - **Name**: qualquer coisa (ex: `prospeccao-b2b`)
-   - **Database Password**: gere uma forte e guarde em local seguro
-   - **Region**: `South America (São Paulo)` se for prospecção BR
-   - **Pricing Plan**: Free
-4. Aguarde uns 2 minutos enquanto o projeto sobe.
+3. Dê um nome, crie uma senha forte para o banco e guarde essa senha.
+4. Em **Region**, escolha **South America (São Paulo)**. Confirme e espere uns dois minutos.
 
-## Pegar as chaves
+## 2. Copiar as chaves para o `.env`
 
-Quando o projeto estiver pronto, abra **Project Settings** (ícone de engrenagem)
-e copie:
+| Linha do `.env` | Onde fica no Supabase |
+|---|---|
+| `SUPABASE_URL` | Botão **Connect**, no topo do projeto. É o endereço que termina em `.supabase.co` |
+| `SUPABASE_ANON_KEY` | **Settings > API Keys**, a chave **publishable**. É a pública, que vai na página do CRM |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Settings > API Keys**, a chave **secret**. Só os programas usam, e ela nunca vai na página |
 
-- **Project URL**: em `Settings > API > Project URL` →
-  vai para `SUPABASE_URL` no `.env`
-- **anon public key**: em `Settings > API > Project API keys > anon public` →
-  vai para `SUPABASE_ANON_KEY` no `.env` (esta é a chave que o CRM usa no browser)
-- **service_role key**: em `Settings > API > Project API keys > service_role` →
-  vai para `SUPABASE_SERVICE_ROLE_KEY` no `.env`. **Atenção: esta é secreta.**
-  Só usamos para validar o setup; nunca exponha em código cliente.
-- **Connection string** (opcional, modo automático): em
-  `Settings > Database > Connection string > URI`. Substitua `[YOUR-PASSWORD]`
-  pela senha do banco e cole em `SUPABASE_DB_URL` no `.env`.
+Preencha também a `AGENCIA`. Sem ela, a página fica com a nuvem desligada.
 
-## Aplicar o schema
+Quem já tinha as chaves antigas, `anon` e `service_role`, pode continuar com elas por enquanto. O Supabase [avisa](https://supabase.com/docs/guides/getting-started/api-keys) que elas serão descontinuadas no começo de 2027.
 
-Com o `.env` preenchido, na raiz do projeto:
+> **A chave secreta abre o banco inteiro.** Não mande para ninguém, não cole em conversa e não troque uma pela outra no `.env`.
+
+## 3. Criar as tabelas
+
+Na pasta do projeto, com o Python ligado como mostra o [guia](../COMO_RODAR.md):
 
 ```bash
 python setup_supabase.py
 ```
 
-O script tenta aplicar o `schema.sql` automaticamente via `SUPABASE_DB_URL`.
-Se você não tiver configurado a connection string, ele te dá o link do SQL
-Editor com instruções para colar o conteúdo manualmente. Em ambos os casos,
-ao final ele valida se as tabelas `leads` e `execucoes` estão acessíveis.
+Ele mostra um endereço. Abra, cole ali todo o conteúdo do arquivo `supabase/schema.sql` e clique em **Run**. Depois, rode o comando de novo: ele confere e diz que as duas tabelas respondem.
 
-## O que o schema cria
+Rodar outra vez não apaga nada.
 
-- Tabela `leads` — um registro por prospect, com cerca de 30 colunas
-  cobrindo identificação, contato, sócios via CNPJ, sinais Maps e Meta Ads,
-  rapport humano, gancho comercial, status, notas, atividade, cadência de
-  follow-up, motivo de perda e estado local de revisão dos rascunhos.
-- Tabela `execucoes` — histórico de cada rodada do pipeline, com contagem
-  de leads novos versus preservados.
-- Índices únicos por `(cnpj, agencia)` e `(whatsapp_numero, agencia)` para
-  upsert determinístico.
-- Trigger `set_updated_at` para auditoria.
-- Row Level Security ativada com policy aberta (default sensato para
-  projeto pessoal). Comentário no SQL mostra como fechar com JWT se quiser.
-- View `leads_stats` com contagem por status.
+<details>
+<summary><b>Fazer isso sem copiar e colar</b></summary>
 
-## Rodar de novo é seguro
+Preencha `SUPABASE_DB_URL` no `.env`, e o programa cria as tabelas sozinho. O endereço está em **Connect**, na opção **Session pooler**, com a senha do banco no lugar de `[YOUR-PASSWORD]`. A conexão direta também serve, mas pede uma internet com IPv6, que nem toda operadora entrega.
+</details>
 
-O `schema.sql` usa `IF NOT EXISTS` em tudo. Pode rodar `setup_supabase.py`
-quantas vezes quiser sem quebrar nada. Útil para revalidar depois de
-alterar o `.env`.
+## 4. Enviar as empresas e montar a página
 
-## Custo
+```bash
+python fase_sync_supabase.py
+python build_html_v2.py
+```
 
-Zero. O free tier do Supabase dá 500 MB de banco e 2 GB de transferência
-mensal, mais que suficiente para dezenas de milhares de leads. Quando
-crescer, planos pagos começam em US$25/mês.
+O primeiro envia a lista. O segundo monta o `index.html` já com a nuvem ligada. Se você já tinha conversas neste navegador, elas sobem sozinhas na primeira vez que a página abrir.
+
+## Como fica o CRM
+
+No topo, ao lado da busca, o CRM diz se está tudo guardado. Clicar ali sincroniza na hora.
+
+| No topo | O que quer dizer |
+|---|---|
+| **Salvo na nuvem** | Tudo o que você fez já subiu |
+| **2 mudanças por enviar** | Está guardado no navegador e sobe em seguida |
+| **Sem conexão** | Continue trabalhando. O que mudar sobe quando a internet voltar |
+| **Nuvem parada** | O Supabase recusou. Uma faixa na tela explica o motivo |
+
+- Notas escritas em dois aparelhos ficam as duas. Na etapa e nas datas, vale a decisão mais recente.
+- A página aberta procura novidades a cada minuto.
+- Aparecem os filtros **Não contactados** e **Da última busca** e, no menu ⋯, **Buscas já feitas**.
+
+## Limites do plano gratuito
+
+Conferido em dezembro de 2026, na [página de preços](https://supabase.com/pricing) do Supabase:
+
+- 500 MB de banco e 5 GB de tráfego por mês, em até dois projetos ativos.
+- **O projeto para depois de uma semana sem uso.** Entre no painel do Supabase para reativar. Enquanto isso, o CRM continua guardando no navegador.
+- O plano pago começa em US$ 25 por mês.
+
+## Para quem programa
+
+O `schema.sql` cria:
+
+- a tabela `leads`, com uma linha por empresa: dados públicos, etapa, notas, atividade, próximo passo e revisão dos rascunhos;
+- a tabela `execucoes`, com o histórico das buscas;
+- índices únicos por CNPJ e agência, e por WhatsApp e agência quando não há CNPJ, para não repetir empresa;
+- um gatilho que atualiza o `updated_at`. É por ele que o CRM percebe que outro aparelho mexeu na linha;
+- a visão `leads_stats`, com a contagem por etapa.
+
+A segurança por linha (RLS) vem ligada com uma regra aberta, que serve para um projeto de uma pessoa só. O próprio arquivo tem, comentado, um exemplo de regra que exige login.

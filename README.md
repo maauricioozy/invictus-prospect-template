@@ -5,251 +5,311 @@
   </picture>
 </p>
 
-[English summary](README.en.md)
+Encontra empresas do ramo e da cidade que você escolher, completa os dados de cada uma e monta um CRM, a página onde você acompanha as conversas. É para quem vende serviço a negócios locais e quer saber **quem chamar agora e o que dizer**.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Powered by Claude Code](https://img.shields.io/badge/powered%20by-Claude%20Code-D97757)](https://claude.ai/code)
-[![Supabase](https://img.shields.io/badge/sync-Supabase-3ECF8E)](https://supabase.com)
-[![Playwright](https://img.shields.io/badge/playwright-Chromium-2EAD33)](https://playwright.dev/python/)
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-0f7b6c?style=flat-square" alt="Licença MIT"></a>
+  <img src="https://img.shields.io/badge/Windows%20%C2%B7%20Mac%20%C2%B7%20Linux-141416?style=flat-square" alt="Windows, Mac e Linux">
+  <a href="https://github.com/maauricioozy/invictus-prospect-template/releases/latest"><img src="https://img.shields.io/github/v/release/maauricioozy/invictus-prospect-template?style=flat-square&label=vers%C3%A3o&color=0f7b6c" alt="Versão mais recente"></a>
+  <a href="https://github.com/maauricioozy/invictus-prospect-template/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/maauricioozy/invictus-prospect-template/ci.yml?branch=main&style=flat-square&label=testes&color=0f7b6c" alt="Situação dos testes"></a>
+</p>
 
-Pipeline de prospecção B2B local, executado pelo Claude Code. Você
-descreve um segmento e uma cidade. O pipeline roda nove fases encadeadas
-(Google Places, dedup, scraping CNPJ, BrasilAPI, rapport via IA,
-validação real de WhatsApp, checagem Meta Ad Library, consolidação) e
-entrega um CRM kanban estático com sync opcional via Supabase.
+[**Experimentar no navegador**](https://invictus-prospect-template.vercel.app/exemplo) · [Baixar](https://github.com/maauricioozy/invictus-prospect-template/releases/latest/download/invictus-prospect-template.zip) · [Instalar](#instalar) · [Como usar](#como-usar) · [English](README.en.md)
 
-> **Demo pública (LP)**: https://invictus-prospect-template.vercel.app
+<p align="center">
+  <img src="docs/demo.gif" alt="A rua de lojas da tela Hoje, uma conversa registrada, o Quadro com as etapas e a ficha de uma empresa.">
+</p>
 
-## Por que este projeto existe
+Todas as empresas das imagens são inventadas.
 
-Prospecção B2B local boa exige juntar dados de quatro ou cinco fontes
-diferentes, validar sinais (WhatsApp ativo? anuncia? quem é o dono?) e
-ainda manter um pipeline humano de follow-up. Fazer isso na mão consome
-horas. Plataformas de prospecção que prometem automatizar tudo cobram
-caro e travam você no formato delas.
+## O que ele faz
 
-Este template é o caminho do meio: você roda no Claude Code, em qualquer
-nicho, com seus próprios dados, e fica dono de tudo. Sem mensalidade,
-sem trava, sem multi-tenancy. Open source MIT.
+### O dia começa na porta aberta
 
-## Demonstração com seis empresas fictícias
+Cada empresa é uma lojinha na rua, e a que está com a porta aberta é a próxima conversa. Ali mesmo você abre o WhatsApp dela, registra o que aconteceu ou adia para amanhã. Ao lado fica a agenda dos próximos dias.
 
-Na raiz do clone, gere o CRM de exemplo com Python:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/hoje-escuro.png">
+  <img src="docs/telas/hoje-claro.png" alt="Tela Hoje: a rua com as lojas em fila, a próxima conversa em destaque e a agenda da semana.">
+</picture>
 
-```bash
-python build_html_v2.py --demo
-```
+### A loja ganha cor conforme a conversa anda
 
-Abra `examples/index.html` no navegador. O comando lê apenas [os leads fictícios](examples/leads_demo.json) e o template. Os telefones têm DDD inválido e a demonstração usa armazenamento local.
+Empresa nova é uma loja toda branca. Você chamou, a porta é pintada. Ela respondeu, o toldo abre. Marcou conversa, chega a placa. Recebeu a proposta, as paredes ganham cor. Virou cliente, a loja fica completa, com bandeirinhas. Quem parou de responder fica apagada, e quem disse não baixa a porta de aço.
 
-## Quickstart
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/etapas-escuro.png">
+  <img src="docs/telas/etapas-claro.png" alt="As oito etapas, da loja branca de Novo à loja completa de Ganhou, e as duas saídas: Sem resposta e Perdeu.">
+</picture>
 
-```bash
+No **Quadro**, você arrasta a empresa de uma etapa para a outra.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/quadro-escuro.png">
+  <img src="docs/telas/quadro-claro.png" alt="Tela Quadro com uma coluna por etapa e as empresas dentro de cada uma.">
+</picture>
+
+### Antes de chamar, você sabe com quem vai falar
+
+A ficha junta dono, sócios, tempo de mercado, site, Instagram e anúncios no ar. Ela separa o que aproxima vocês, em **Rapport**, do problema que você pode resolver, em **Ganchos de dor**. As notas e a data do próximo contato ficam no mesmo lugar.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/ficha-escuro.png">
+  <img src="docs/telas/ficha-claro.png" alt="Ficha de uma empresa aberta ao lado do quadro, com contatos, etapa, próximo passo e o que dizer.">
+</picture>
+
+### Qualquer recorte vira planilha
+
+Na **Lista**, filtre por etapa, cidade, prioridade, dono ou WhatsApp e baixe só aquelas empresas em CSV, o formato que o Excel e o Google Planilhas abrem.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/lista-escuro.png">
+  <img src="docs/telas/lista-claro.png" alt="Tela Lista com filtros no topo e uma linha por empresa.">
+</picture>
+
+### Dá para ver onde as conversas param
+
+O **Funil** mostra quantas empresas passaram de cada etapa para a seguinte, em qual contato elas respondem e por que você perde.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/telas/funil-escuro.png">
+  <img src="docs/telas/funil-claro.png" alt="Tela Funil com a quantidade e a porcentagem que seguiu de cada etapa para a próxima.">
+</picture>
+
+### Cabe no celular
+
+As mesmas quatro telas, com botões do tamanho do dedo. Para abrir no celular, veja as [perguntas comuns](#perguntas-comuns).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/telas/celular-hoje-escuro.png">
+    <img src="docs/telas/celular-hoje-claro.png" width="270" alt="Tela Hoje no celular.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/telas/celular-quadro-escuro.png">
+    <img src="docs/telas/celular-quadro-claro.png" width="270" alt="Tela Quadro no celular, com uma etapa por vez.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/telas/celular-ficha-escuro.png">
+    <img src="docs/telas/celular-ficha-claro.png" width="270" alt="Ficha de uma empresa no celular.">
+  </picture>
+</p>
+
+### De onde vêm os dados
+
+| Fonte | O que ela traz |
+|---|---|
+| Google Maps | Nome, endereço, telefone, site, nota e quantidade de avaliações |
+| Site da empresa | CNPJ |
+| BrasilAPI | Razão social, sócios, porte e data de abertura |
+| Claude Code | Instagram, dono, assuntos para puxar conversa e o que dá para melhorar |
+| Biblioteca de Anúncios do Meta | Quantos anúncios a empresa tem no ar |
+| Evolution API (opcional) | Se o número tem WhatsApp |
+
+## Instalar
+
+Você vai precisar de três coisas:
+
+- **Python 3.10 ou mais novo**, a linguagem em que o projeto foi escrito. É gratuito, em [python.org](https://www.python.org/downloads/).
+- **Claude Code**, o assistente da Anthropic que executa os passos no seu computador. Pede uma [conta paga do Claude](https://code.claude.com/docs/en/setup).
+- **Uma chave do Google**, o código que libera a busca de empresas. O Google exige uma conta com faturamento, e as primeiras 1.000 consultas do mês são gratuitas. O guia mostra [como criar a chave](COMO_RODAR.md#como-criar-a-chave-do-google) e [como travar o gasto](COMO_RODAR.md#quanto-custa).
+
+> **Quer conhecer antes?** O [exemplo](https://invictus-prospect-template.vercel.app/exemplo) abre no navegador, sem instalar nada, com 24 empresas inventadas.
+
+### Windows
+
+1. Baixe o [invictus-prospect-template.zip](https://github.com/maauricioozy/invictus-prospect-template/releases/latest/download/invictus-prospect-template.zip). Clique nele com o botão direito, escolha **Extrair Tudo** e guarde a pasta onde quiser.
+2. Abra a pasta, clique com o botão direito em um espaço vazio e escolha **Abrir no Terminal**. O terminal é a janela em que se digitam comandos. No Windows 10, segure `Shift` ao clicar e escolha **Abrir janela do PowerShell aqui**.
+3. Cole este comando e aperte Enter. Ele prepara o projeto, ocupa cerca de 500 MB e cria o arquivo `.env`, onde ficam as suas configurações.
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\setup.ps1
+   ```
+
+4. Digite `notepad .env`, preencha estas quatro linhas e salve:
+
+   ```env
+   GOOGLE_PLACES_API_KEY=a chave que o Google deu
+   AGENCIA="O nome da sua empresa"
+   SEGMENTO="academias"
+   CIDADE="Recife"
+   ```
+
+5. Digite `claude` e, quando ele abrir, escreva: **Leia o PROMPT.md e siga as fases.** Ele pergunta antes de rodar cada programa.
+6. No fim, dê dois cliques no arquivo `index.html`, que aparece na pasta. É o seu CRM.
+
+### Mac e Linux
+
+No terminal:
+
+```sh
 git clone https://github.com/maauricioozy/invictus-prospect-template
 cd invictus-prospect-template
-./setup.sh                 # Windows: powershell -ExecutionPolicy Bypass -File .\setup.ps1
-# Edite o .env recém-criado com sua chave Google Places (e opcional Supabase)
-claude < PROMPT.md
+bash setup.sh
 ```
 
-O `setup.sh` cria a venv, instala dependências, baixa Chromium do
-Playwright e prepara o `.env`. Em cinco minutos você está pronto para
-rodar a primeira execução.
+Depois siga do passo 4 em diante, com o editor de texto que você preferir no lugar do `notepad`.
 
-## Como funciona
+### Atualizar e desinstalar
 
+- **Atualizar:** baixe a versão nova, extraia por cima da pasta antiga e rode de novo o comando do passo 3. O `.env`, as suas listas e as conversas continuam. Se você ajustou o `merge.py`, guarde a sua cópia antes. Depois refaça a página com `.venv\Scripts\python build_html_v2.py`.
+- **Desinstalar:** rode `.venv\Scripts\python -m playwright uninstall`, que remove o navegador baixado, e apague a pasta. As conversas ficam guardadas no seu navegador. Para apagar também, use antes **Zerar o andamento**, no menu ⋯ do CRM.
+
+> **Já usava a versão 1?** Abra a página nova com a mesma lista de empresas, no mesmo navegador, antes de fazer outra busca. Ela mostra exemplos das conversas antigas e pergunta se são daquelas empresas. A versão 1 numerava as empresas de novo a cada busca, por isso só você pode confirmar.
+
+## Como usar
+
+| Você quer | Faça assim |
+|---|---|
+| Saber quem chamar agora | Abra **Hoje**. A loja de porta aberta é a próxima |
+| Guardar o que foi conversado | Na ficha, em **Atividade**, escreva a nota |
+| Mudar de etapa | Arraste no **Quadro**. No celular, toque em **Mover** |
+| Marcar quando voltar a falar | Na ficha, em **Sem próximo passo**, toque em **Marcar** |
+| Achar uma empresa | `Ctrl` + `K` e digite o nome, o dono ou o bairro |
+| Levar uma lista para a planilha | Filtre na **Lista**. No menu ⋯, **Baixar planilha** |
+| Voltar atrás | **Desfazer**, no aviso que aparece embaixo, ou `Ctrl` + `Z` |
+| Guardar tudo em um arquivo | No menu ⋯, **Salvar cópia de segurança** |
+| Buscar mais empresas | Abra o Claude Code na mesma pasta e peça outra rodada |
+
+O WhatsApp abre com o número pronto, e quem envia é sempre você. Na volta, o CRM pergunta se a mensagem foi e, com um toque, muda a etapa.
+
+<details>
+<summary><b>Todos os atalhos de teclado</b></summary>
+
+| Tecla | O que faz |
+|---|---|
+| `Ctrl` + `K` ou `/` | Busca uma empresa |
+| `1` a `4` | Hoje, Quadro, Lista e Funil |
+| `J` e `K` | Próxima empresa e anterior, com a ficha aberta |
+| `M` | Muda a etapa da empresa |
+| `Ctrl` + `Z` | Desfaz a última mudança |
+| `Esc` | Fecha a ficha ou a janela |
+
+</details>
+
+## Privacidade
+
+- O CRM é um arquivo no seu computador. Ele não tem cadastro, não envia estatística e não busca nada na internet ao abrir.
+- As etapas, as notas e as datas ficam no seu navegador. Se você ligar o Supabase, um banco de dados na internet, elas vão também para a sua própria conta nele.
+- Durante a busca, os programas falam com o Google, os sites das empresas, a BrasilAPI e o Meta. O Claude Code lê os dados das empresas para pesquisar cada uma.
+- As chaves ficam no arquivo `.env`, no seu computador. Só a chave pública do Supabase entra na página, e só se você ligar a nuvem.
+
+> **Vai pôr o CRM na internet?** O `index.html` leva todas as empresas dentro dele. Publique só com login, como mostra o [passo 12 do guia](COMO_RODAR.md#passo-12-publicar-na-vercel-opcional).
+
+## Limites
+
+- A tela está só em português do Brasil, e a pesquisa de CNPJ só serve para empresas brasileiras.
+- O Google cobra por consulta depois de 1.000 por mês. Doze buscas gastam no máximo 48.
+- Os [termos da Google Maps Platform](https://cloud.google.com/maps-platform/terms), na seção 3.2.3, proíbem copiar e guardar nomes, endereços e avaliações de empresas, e o extrator grava esses dados no seu computador. Leia os termos antes de usar.
+- Conferir se um número tem WhatsApp depende da Evolution API, um servidor que você mesmo instala. Sem ela, o CRM mostra "Ainda não verificado".
+- A consulta pública de anúncios do Google é incompleta no Brasil, então "Anuncia no Google" sai "Não" para quase todas.
+- Sem o Supabase, as conversas ficam em um navegador só. Com ele, quem abre a página vê e muda tudo: não há um login para cada pessoa.
+- A tela pede um navegador atualizado em 2024 ou depois. Ela é testada no Chromium, no Firefox e no motor do Safari, mas ainda não em um iPhone nem em um Mac de verdade.
+
+## Perguntas comuns
+
+<details>
+<summary><b>Preciso saber programar?</b></summary>
+
+Não. Você cola um comando, preenche quatro linhas e conversa em português com o Claude Code. Se algo parar no meio, mostre a mensagem de erro para ele.
+</details>
+
+<details>
+<summary><b>Quanto custa?</b></summary>
+
+O projeto é gratuito. Você paga a sua conta do Claude e, se passar de 1.000 consultas no mês, o Google. A BrasilAPI e a Biblioteca de Anúncios do Meta são gratuitas, e o Supabase tem um plano gratuito.
+</details>
+
+<details>
+<summary><b>Funciona sem internet?</b></summary>
+
+O CRM funciona: abre, salva e baixa planilha sem conexão. Só a busca de empresas precisa de internet. Com o Supabase ligado, o que você mudar sem conexão é enviado quando ela voltar.
+</details>
+
+<details>
+<summary><b>Fiz uma busca nova. Perco as conversas?</b></summary>
+
+Não. O CRM reconhece cada empresa pelo endereço no Google Maps, pelo CNPJ, pelo telefone ou pelo nome, mesmo que ela mude de lugar na lista. Quem não veio na busca nova, mas já tinha conversa, continua no CRM.
+</details>
+
+<details>
+<summary><b>Como levo as conversas para outro computador?</b></summary>
+
+No menu ⋯, use **Salvar cópia de segurança**. No outro computador, abra o CRM feito com a mesma lista e use **Abrir cópia de segurança**. Para manter os dois sempre iguais, ligue o Supabase.
+</details>
+
+<details>
+<summary><b>Como abro no celular?</b></summary>
+
+A página precisa estar em um endereço na internet, com login. O [passo 12 do guia](COMO_RODAR.md#passo-12-publicar-na-vercel-opcional) mostra como fazer isso de graça. Ligue também o [Supabase](supabase/README.md), para o celular e o computador verem as mesmas conversas.
+</details>
+
+<details>
+<summary><b>O Windows diz que não encontrou o Python.</b></summary>
+
+Se você acabou de instalar, feche o terminal e abra outro. Se não resolver, instale de novo e, quando o instalador mostrar a opção **Add python.exe to PATH**, marque.
+</details>
+
+## Para quem programa
+
+Python no processamento e JavaScript puro na tela, sem etapa de build. O CRM inteiro é o `template_crm.html`: o `build_html_v2.py` coloca as empresas dentro dele e grava o `index.html`.
+
+```text
+extrator.py              empresas no Google Maps             prospects/*.csv
+merge.py                 junta, tira repetidas e filtra      leads_bh_merged.csv
+fase_a_cnpj.py           CNPJ no site de cada empresa        cnpj_encontrados.json
+fase_b_brasilapi.py      razão social, sócios e porte        cnpj_enriquecidos.json
+gerar_lotes_v2.py        divide para cinco subagentes        lotes_v2/
+fase_d_wa_validar.py     confere o WhatsApp (opcional)       wa_validado.json
+fase_e_anuncia_real.py   anúncios no ar no Meta              anuncia_validado.json
+consolidate_v2.py        junta tudo e calcula a prioridade   leads_final.json
+fase_sync_supabase.py    envia para a nuvem (opcional)
+generate_outreach.py     rascunhos de mensagem (opcional)    outreach_drafts.json
+build_html_v2.py         monta a página                      index.html
 ```
-      extrator.py          (Google Places API)
-          ↓
-       merge.py            (dedup + filtro regional)
-          ↓
-    fase_a_cnpj.py         (CNPJ via scraping de rodapé)
-          ↓
-   fase_b_brasilapi.py     (razão social, sócios, porte)
-          ↓
-   subagentes Claude Code  (rapport humano + gancho comercial)
-          ↓
-  fase_d_wa_validar.py     (Evolution API, opcional)
-          ↓
-  fase_e_anuncia_real.py   (Playwright + Meta Ad Library)
-          ↓
-   consolidate_v2.py       → leads_final.json
-          ↓
-   fase_sync_supabase.py   (incremental, opcional)
-          ↓
-    build_html_v2.py       → index.html (CRM Kanban)
-          ↓
-        vercel deploy      → CRM na internet, com login (opcional)
-```
 
-Cada fase é um script Python independente. Você pode rodar sozinhos para
-debugar, ou deixar o Claude Code orquestrar tudo via `PROMPT.md`.
+Cada fase roda sozinha. O caminho dos dados está em [arquitetura.md](arquitetura.md), e o passo a passo, em [COMO_RODAR.md](COMO_RODAR.md). Para guardar os dados de cada rodada em uma pasta, defina `PASTA_TRABALHO` no `.env`.
 
-## Mensagens assistidas por IA, opcional
+`python build_html_v2.py --demo` monta o exemplo em `examples/index.html`, sem instalar pacote nenhum e sem ler o `.env`.
 
-A bancada de mensagens cria três rascunhos por lead: direta, gancho real
-e diagnóstica. Ela usa apenas fatos enumerados pelo pipeline, registra as
-evidências usadas e aplica validações determinísticas antes de mostrar o
-texto no CRM. A saída é sempre `draft_only`: não há envio automático nem
-condução autônoma de conversa.
+### Mensagens com IA
 
-```bash
-cp outreach_campaign.example.json outreach_campaign.json
-# personalize a campanha e configure a chave do provedor escolhido no .env
-python generate_outreach.py --dry-run
+Opcional. Para cada empresa, a IA escreve três rascunhos: direta, gancho real e diagnóstica. Ela recebe só os fatos que a pesquisa encontrou e mostra de onde tirou cada um. Depois, um conferidor em código bloqueia o texto que promete resultado, leva link, usa termo proibido na sua campanha ou cita um fato que não existe. O CRM só leva ao WhatsApp o rascunho que você aprovou, e nada é enviado sozinho.
+
+```sh
+cp outreach_campaign.example.json outreach_campaign.json   # personalize a campanha
+python generate_outreach.py --dry-run                      # confere os arquivos, sem chave e sem gasto
 python generate_outreach.py --limit 10
 python build_html_v2.py
 ```
 
-### Escolha do provedor
-
-| Provedor | Chave no ambiente ou no `.env` | Modelo padrão | Variável do modelo |
-| --- | --- | --- | --- |
+| Provedor | Chave no `.env` | Modelo padrão | Linha que troca o modelo |
+|---|---|---|---|
 | `openai` (padrão) | `OPENAI_API_KEY` | `gpt-5.6-luna` | `OPENAI_MODEL` |
 | `xai` (Grok) | `XAI_API_KEY` | `grok-4.7` | `XAI_MODEL` |
 
-Defina `OUTREACH_PROVIDER=xai` para usar o Grok por padrão. A opção `--provider` prevalece sobre essa configuração e `--model` substitui o modelo do provedor apenas naquela execução.
+`OUTREACH_PROVIDER=xai` troca o provedor. As opções `--provider` e `--model` valem só para aquela execução. Quem não mudou desde a última vez mantém o rascunho, e `--force` refaz.
 
-```bash
-python generate_outreach.py --provider xai --model grok-4.7 --dry-run
+### Modo incremental com Supabase
+
+Opcional. A partir da segunda rodada, o `fase_sync_supabase.py` compara a lista nova com a que está na sua conta. Ele acrescenta só as empresas que faltam, atualiza a nota no Maps e a contagem de anúncios das outras e não toca em etapas, notas nem histórico. Cada pessoa cria o próprio projeto, como mostra [supabase/README.md](supabase/README.md).
+
+### Testes
+
+```sh
+python -m playwright install chromium firefox webkit   # uma vez, para testar as telas
+python -m unittest discover -s tests                   # fases, página gerada e telas no Chromium
+node --test tests/crm.test.js tests/nuvem.test.js      # dados e nuvem, sem navegador
 ```
 
-O modo `--dry-run` valida os arquivos sem chave nem consumo de créditos. Para gerar rascunhos, retire essa opção. Contextos inalterados preservam os rascunhos anteriores mesmo ao trocar de provedor. Use `--force` para regenerá-los. Os dois provedores recebem as mesmas evidências e devolvem o mesmo formato de rascunho. [Saídas estruturadas da xAI](https://docs.x.ai/developers/model-capabilities/text/structured-outputs)
+Nenhum teste chama o Google nem gasta cota. Com `NAVEGADOR=firefox` ou `NAVEGADOR=webkit`, `python -m unittest tests.test_crm_navegador` repete as telas no Firefox e no motor do Safari.
 
-No CRM, cada rascunho mostra as evidências, bloqueios e estado de revisão.
-O botão do WhatsApp só é liberado depois da aprovação humana. Abrir o link
-apenas preenche a mensagem no WhatsApp, sem confirmar ou executar o envio.
+Quer melhorar alguma coisa? Comece pelo [CONTRIBUTING.md](CONTRIBUTING.md). Achou uma falha de segurança? Veja o [SECURITY.md](SECURITY.md).
 
-## Modo incremental (Supabase)
+## Licença e créditos
 
-Na primeira execução, todos os leads entram com `status = "novo"`.
-Da segunda em diante, o pipeline:
+Código aberto sob a [licença MIT](LICENSE): use, mude, distribua e cobre pelo serviço, mantendo o aviso de autoria. As letras da tela são a Gabarito e a Figtree, da SIL Open Font License ([aviso completo](docs/LICENCAS-DE-TERCEIROS.md)).
 
-- Identifica leads já existentes via CNPJ ou WhatsApp
-- Atualiza apenas campos voláteis (nota Maps, contagem de anúncios Meta)
-- **Preserva** seu trabalho: status, notas, atividade, rapport
-- Marca leads novos com badge vermelho "Novo" no CRM
-- Registra cada rodada em `execucoes` (consultável no header do CRM)
-
-Sem Supabase configurado, o CRM funciona local via localStorage. Com
-Supabase, ganha sync entre dispositivos: rode o pipeline no laptop,
-acompanhe o pipeline pelo celular.
-
-Cada usuário cria o próprio projeto Supabase grátis. **Sem multi-tenancy
-e sem servidor compartilhado.** Veja o passo a passo em
-[`supabase/README.md`](supabase/README.md).
-
-## CRM incluso
-
-Quando o pipeline termina, o `build_html_v2.py` gera um `index.html`
-único e autocontido com todos os seus leads embutidos. Recursos:
-
-- Kanban de oito colunas, incluindo Proposta enviada e Sem resposta
-- Drag-and-drop entre colunas com persistência automática
-- Dossiê slide-in com cinco abas (Geral, Rapport, Ganchos, Mensagens IA, Atividade)
-- Aba Mensagens IA com edição, aprovação, cópia e abertura manual do WhatsApp
-- Cadência sugerida de sete dias: abordagem, follow-up em D+1, D+3 e D+5
-- Próximo passo com badges de planejado, hoje e atrasado
-- Filtro "Follow-ups do dia" e registro de motivo de perda
-- Command palette `Cmd+K` / `Ctrl+K` para busca instantânea
-- Filtros chips (com Instagram, WhatsApp validado, dono identificado, CNPJ, anuncia Meta, prioridade alta)
-- Filtro "Apenas não contactados" ativo por padrão em modo cloud
-- Export CSV com status e notas
-- Mobile responsivo
-- Tema dark/light alternável
-
-A LP pública mostra o CRM em ação. Os dados que você gera ficam na sua
-máquina e no seu Supabase.
-
-> **Segurança:** `index.html` contém os dados dos leads e, quando a bancada
-> opcional é usada, também contém os rascunhos. Não publique um CRM real em
-> URL pública: o Passo 12 do [guia](COMO_RODAR.md) mostra como exigir login
-> antes de publicar. Nunca versione `leads_final.json`,
-> `outreach_campaign.json`, `outreach_drafts.json`, `.env` ou `index.html`.
-> Consulte a [política de segurança](SECURITY.md) para reportar vulnerabilidades
-> sem expor credenciais, dados pessoais ou detalhes de exploração.
-
-## Stack
-
-- **Python 3.10+** para o pipeline (requests, python-dotenv, Playwright, BeautifulSoup4, opcional psycopg2-binary)
-- **Claude Code** como orquestrador, com cinco subagentes paralelos para enriquecimento
-- **OpenAI Responses API** opcional para rascunhos estruturados e auditáveis
-- **HTML estático autocontido** para o CRM, sem build step
-- **Tailwind via CDN**, **Sortable.js via CDN**, **supabase-js via CDN**
-- **Plus Jakarta Sans + Inter** via Google Fonts
-- **Supabase** opcional para sync e modo incremental
-- **Evolution API** opcional para validação real de WhatsApp
-- **Vercel** opcional para hospedagem do CRM gerado
-
-## Customização
-
-O `PROMPT.md` tem três variáveis parametrizáveis:
-
-```
-[AGENCIA]     sua marca, aparece no header e no CSV exportado
-[SEGMENTO]    academias, clínicas, escolas, advocacia, restaurantes...
-[CIDADE]      qualquer cidade do Brasil que esteja no Google Maps
-```
-
-Preencha os três também no `.env`: eles aparecem no topo do CRM.
-
-Funciona para qualquer nicho local presente no Google Maps. O autor já
-testou em certificadoras digitais e oftalmologia; outros segmentos
-viáveis: clínicas odontológicas e veterinárias, autoescolas, estúdios de
-pilates, restaurantes, buffets, advogados, contadores, oficinas, salões
-de beleza.
-
-Os dados da rodada ficam na pasta do projeto. Para guardá-los em outro
-lugar, ou separar uma rodada da outra, defina `PASTA_TRABALHO` no `.env`.
-
-Para mudar a paleta visual, edite `template_crm.html` (Tailwind config
-no topo). Para mudar o conjunto de fases, ajuste o `PROMPT.md` e os
-scripts correspondentes.
-
-## Limitações conhecidas
-
-- **Google Ads Transparency Center**: a verificação pública é opcional
-  para anunciantes não políticos no Brasil, então `anuncia_google` será
-  `nao` na maioria dos casos. Não é falso negativo: a fonte é incompleta.
-- **Validação WhatsApp**: depende de uma instância Evolution API
-  auto-hospedada. Sem ela, a Fase D não valida nenhum número.
-- **Playwright**: requer Chromium instalado localmente (cerca de 200 MB).
-  O `setup.sh` faz isso automaticamente.
-- **Custo Google Places**: o Google cobra por consulta, depois de 1.000
-  gratuitas por mês. Doze buscas gastam no máximo 48. O Passo 3 do
-  [COMO_RODAR.md](COMO_RODAR.md) mostra os preços e como limitar o gasto.
-- **Termos do Google**: os
-  [termos da Google Maps Platform](https://cloud.google.com/maps-platform/terms),
-  na seção 3.2.3, proíbem copiar e guardar nomes, endereços e avaliações de
-  empresas. O extrator grava esses dados. Leia os termos antes de usar.
-
-## Roadmap
-
-- Busca SERP via Playwright como complemento ao Google Places
-- Modo "campanha" com cohorts de leads e métricas de conversão
-- Exportação direta para CRMs externos (Pipedrive, HubSpot, Notion)
-
-Sugestões? Abra uma issue.
-
-## Contribuir
-
-Veja [CONTRIBUTING.md](CONTRIBUTING.md) para o guia completo. Em resumo:
-
-- Issue antes de PR grande, PR direto para fix óbvio.
-- PT-BR com acentuação, sem emoji, sem travessão.
-- Lint passa (`flake8`).
-- Não commit dados de cliente nem `.env`.
-
-## Licença
-
-[MIT](LICENSE). Use, adapte, cobre pela execução para seus clientes se
-quiser. Pede-se apenas manter o crédito ao autor em algum lugar do
-entregável.
-
----
-
-Método aberto por **Maurício Ribeiro** ·
-[LinkedIn](https://www.linkedin.com/in/maumarketingdigital/)
+Feito por [Maurício Ribeiro](https://www.linkedin.com/in/maumarketingdigital/).
 
 <!-- outros-projetos -->
