@@ -246,7 +246,7 @@ A versão 1 usava a chave `invictus_crm`, só com o número da empresa. A versã
 
 Duas abas abertas não se enxergam na hora. Uma pode gravar o retrato inteiro sem saber da nota que a outra acabou de salvar, e a última que grava passa por cima.
 
-Por isso, toda mudança vai primeiro para uma chave só dela, `invictus_lance:<chave do CRM>:<ordem>-<hora>-<sorteio>`, com a empresa, como estava e como ficou. Só depois entra no retrato. Ao abrir, e antes de cada mudança, a página procura os lances que não estão em `contados` e aplica os que faltam, do mais antigo para o mais novo. A nota aparece mesmo que a aba que a escreveu já tenha sido fechada.
+Por isso, toda mudança vai primeiro para uma chave só dela, `invictus_lance:<chave do CRM>:<ordem>-<hora>-<sorteio>`, com a empresa, como estava e como ficou. A ordem segue a hora do computador, mas não volta com ela: se alguém atrasar o relógio, o que é novo continua depois do que é velho. Só depois a mudança entra no retrato. Ao abrir, e antes de cada mudança, a página procura os lances que não estão em `contados` e aplica os que faltam, do mais antigo para o mais novo. A nota aparece mesmo que a aba que a escreveu já tenha sido fechada.
 
 Ficam guardados os 100 lances mais recentes e todos os da última hora, e nenhum sai antes de entrar no retrato. Essa hora é contada por um relógio da própria página, porque o do computador pode ser acertado no meio do caminho. Lance que não abre fica guardado e não conta como aplicado.
 
@@ -258,12 +258,12 @@ O navegador é sempre o primeiro lugar onde tudo é gravado. Com o Supabase liga
 
 1. Ao enviar, a página pede para gravar só se a linha ainda estiver na versão lida.
 2. Se outro aparelho mexeu nela, a página lê de novo, junta os três retratos (antes, aqui e lá) e tenta outra vez. Notas e atividades dos dois lados se somam.
-3. Se só um lado mudou a etapa, vale a mudança. Se os dois mudaram, fica a mais avançada, e uma faixa pede para a pessoa conferir. A hora não decide nada, porque o relógio de um dos aparelhos pode estar errado.
+3. Se só um lado mudou a etapa, vale a mudança. Se os dois mudaram, fica a mais avançada, e uma faixa pede para a pessoa conferir. A hora não decide a etapa, porque o relógio de um dos aparelhos pode estar errado. Se os dois editaram a mesma mensagem, vale a mais nova, e a outra continua à vista na ficha.
 4. Uma mudança só conta como salva quando a nuvem responde com o número da linha gravada. Resposta incompleta ou linha fora do formato para a sincronização, e nada muda no navegador.
 5. Sem conexão, o que mudou espera e sobe depois. O topo mostra quantas mudanças faltam.
 6. Com a página aberta, ela procura novidades a cada minuto.
 
-**Zerar o andamento** confere a nuvem antes, guarda uma cópia no próprio navegador, em `invictus_zerado:<chave do CRM>:<hora>-<sorteio>`, e lê essa cópia de volta. Sem espaço para ela, nada é apagado. Apagar essa cópia pelo menu tira também os lances já aplicados, para a conversa não continuar guardada em outro lugar.
+**Zerar o andamento** confere a nuvem antes, guarda uma cópia no próprio navegador, em `invictus_zerado:<chave do CRM>:<hora>-<sorteio>`, e lê essa cópia de volta. Sem espaço para ela, nada é apagado. Apagar essa cópia pelo menu limpa também os lances: o texto que já não está no CRM sai de dentro deles, para a conversa não continuar guardada em outro lugar. O resto de cada lance fica, porque outra aba pode ainda não ter visto o que ele conta.
 
 ## O caminho de uma conversa
 

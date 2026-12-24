@@ -300,7 +300,8 @@ test('arquivo que não é uma cópia deste CRM é recusado, e nada muda', () => 
   const boa = crm.ver('paraCopia()'), antes = JSON.stringify(crm.guarda), ler = texto => crm.ver(`lerCopia(${JSON.stringify(texto)})`);
   const ruins = { 'lista de empresas': { leads: LOJAS, gerado_em: DEPOIS }, 'estado da versão 1': V1, 'guardados que não é lista': { ...boa, guardados: { x: 1 } }, 'registro sem etapa': { ...boa, guardados: [{ quem: {}, notes: [], activity: [] }] },
     'registro sem dono': { ...boa, leads: { 1: { ...boa.leads[1], quem: undefined } } }, 'de outra versão': { ...boa, versao: '3.0.0' }, 'de outro programa': { ...boa, app: 'outro' }, 'lista solta': [1, 2], nada: null,
-    'mensagem que não é texto': { ...boa, leads: { 1: { ...boa.leads[1], outreach_state: { direta: { text: 123, status: 'editado' } } } } }, 'nome que não é texto': { ...boa, leads: { 1: { ...boa.leads[1], quem: { nome: {} } } } } };
+    'mensagem que não é texto': { ...boa, leads: { 1: { ...boa.leads[1], outreach_state: { direta: { text: 123, status: 'editado' } } } } }, 'nome que não é texto': { ...boa, leads: { 1: { ...boa.leads[1], quem: { nome: {} } } } },
+    'nome da ficha que não é texto': { ...boa, leads: { 1: { ...boa.leads[1], nome: 123 } } }, 'nota em branco': { ...boa, leads: { 1: { ...boa.leads[1], notes: [{ t: 5, text: '', msg: 'combinado' }] } } } };
   for (const [qual, x] of Object.entries(ruins)) assert.equal(ler(JSON.stringify(x)), null, qual);
   assert.equal(ler('{"app": "crm'), null, 'arquivo cortado');
   assert.equal(ler(JSON.stringify(boa)).registros.length, 1);
@@ -477,6 +478,21 @@ test('uma aba parada enquanto a outra faz centenas de mudanças não apaga nenhu
 });
 
 const ANOS = 5 * 365 * 24 * 36e5;
+test('o relógio do computador foi atrasado: a mensagem escrita por último continua sendo a que vale', () => {
+  for (const aprovou of [false, true]) {
+    const nav = navegador({ leads: [{ ...LOJAS[0], outreach_drafts: [{ variant: 'direta', message: 'a da IA', valid: true }] }, LOJAS[1]] }), uma = nav.aba(), outra = nav.aba();
+    uma.crm.fazer("escreverMensagem('1', 'direta', 'a antiga')");
+    outra.crm.nota(2, 'ainda sem saber da mensagem');
+    outra.crm.acertarRelogio(-36e5);
+    outra.crm.fazer(aprovou ? "aprovarMensagem('1', 'direta')" : "escreverMensagem('1', 'direta', 'a nova')");
+    nav.assentar();
+    for (const { crm } of [...nav.abas, nav.aba()]) {
+      const { status, text, antes } = crm.r(1).outreach_state.direta;
+      assert.deepEqual([status, text === 'a antiga', antes], [aprovou ? 'aprovado' : 'editado', false, 'a antiga']);
+    }
+  }
+});
+
 test('o relógio esteve anos no futuro e voltou: as mudanças guardadas não se acumulam para sempre', async () => {
   const { crm } = navegador({ leads: LOJAS }).aba();
   crm.acertarRelogio(ANOS);
@@ -812,8 +828,10 @@ test('rascunho gerado de novo pede aprovação de novo, e o texto que a pessoa e
   nova.fazer("aprovarMensagem('1', 'direta')");
   assert.deepEqual(vale(nova), ['aprovado', 'Olá, segunda campanha.', 'Olá, Ana. Meu texto.']);
   const v1 = { leads: { 1: { status: 'novo', notes: [], activity: [], outreach_state: { direta: { status: 'aprovado', text: 'Aprovado na versão 1.', approved_at: Date.parse('2026-12-21T10:00:00Z') } } } } };
-  for (const [quando, sai] of [['2026-12-20T10:00:00+00:00', ['aprovado', 'Aprovado na versão 1.', '']], ['2026-12-22T10:00:00+00:00', ['rascunho', 'Olá, segunda campanha.', 'Aprovado na versão 1.']]]) {
-    const crm = abrir({ leads: comRascunho('Olá, segunda campanha.', quando), v1 });
+  for (const [quando, frase, sai] of [['2026-12-20T10:00:00+00:00', 'Olá, segunda campanha.', ['aprovado', 'Aprovado na versão 1.', '']],
+    ['2026-12-22T10:00:00+00:00', 'Olá, segunda campanha.', ['rascunho', 'Olá, segunda campanha.', 'Aprovado na versão 1.']],
+    ['2026-12-22T10:00:00+00:00', 'Aprovado na versão 1.', ['rascunho', 'Aprovado na versão 1.', '']]]) { // a campanha nova repetiu a frase: aprova de novo
+    const crm = abrir({ leads: comRascunho(frase, quando), v1 });
     crm.trazerV1();
     assert.deepEqual(vale(crm), sai);
   }
@@ -987,14 +1005,129 @@ test('antes de zerar, uma cópia fica no próprio navegador; sem espaço para el
 
 test('zerar duas vezes no mesmo instante guarda as duas cópias, e apagar a cópia tira mesmo a conversa do navegador', async () => {
   const crm = abrir({ leads: LOJAS });
-  for (const texto of ['a primeira conversa', 'a segunda conversa']) { crm.nota(1, texto); await crm.fazer('zerarMesmo(1)'); }
+  for (const texto of ['a primeira conversa', 'a segunda conversa']) { // uma nota, um texto pela metade, um próximo passo, um motivo e uma mensagem que nem foi aprovada
+    crm.fazer(`rascunhar('2', 'nota-nova', '${texto} pela metade'); guardarRascunho(); escreverMensagem('3', 'direta', '${texto} por mensagem')`);
+    crm.fazer(`guardarPasso('2', '2026-12-30', 'Falar', '${texto} no próximo passo'); mover('3', 'perdeu', '${texto} como motivo')`);
+    crm.nota(1, texto);
+    await crm.fazer('zerarMesmo(3)');
+  }
   const copias = crm.ver('zerados()');
   assert.deepEqual(copias.flatMap(x => x.copia.registros.flatMap(r => r.notes.map(n => n.text))).sort(), ['a primeira conversa', 'a segunda conversa']);
+  const estranho = `${crm.ver('LANCE')}zzz`; // de uma versão que ainda não existe: não abre aqui, e não é daqui para limpar
+  crm.guarda.setItem(estranho, 'não é JSON');
   for (const { chave } of copias) crm.fazer(`apagarZerado('${chave}')`);
   assert.doesNotMatch(JSON.stringify(crm.guarda), /conversa/);
+  assert.equal(crm.guarda.getItem(estranho), 'não é JSON');
   assert.deepEqual(abrir({ leads: LOJAS, guarda: crm.guarda }).emAndamento(), []);
   crm.desfazer();
   assert.equal(crm.ver('zerados().length'), 1, 'apagou sem querer: ainda dá para desfazer');
+});
+
+test('apagar uma cópia antiga não leva a nota que a outra aba ainda não viu', async () => {
+  for (const digitou of [false, true]) { // digitada na ficha, a nota passa antes pelo texto começado
+    const nav = navegador({ leads: LOJAS }), uma = nav.aba();
+    uma.crm.nota(1, 'a conversa antiga');
+    await uma.crm.fazer('zerarMesmo(1)');
+    nav.assentar();
+    const outra = nav.aba();
+    if (digitou) uma.crm.fazer("rascunhar('1', 'nota-nova', 'a nota de agora ')");
+    uma.crm.fazer("mudar('1', r => { r.notes.unshift({ t: Date.now(), text: 'a nota de agora', type: 'note', msg: 'a nota de agora' }); esquecerRascunho(r, 'nota-nova'); }, 'Nota salva.'); mover('3', 'respondeu')");
+    for (const versao of ['primeira', 'segunda']) uma.crm.fazer(`escreverMensagem('2', 'direta', 'a ${versao} versão')`); // editar uma mensagem não deixa linha no histórico
+    uma.crm.fazer(`apagarZerado('${uma.crm.ver('zerados()')[0].chave}')`);
+    outra.crm.fazer("mover('2', 'ganhou')"); // não soube de nada disso, e grava por cima
+    while (nav.sair(uma));
+    while (nav.sair(outra));
+    nav.assentar();
+    for (const { crm } of [...nav.abas, nav.aba()]) assert.deepEqual([crm.notas(1), crm.r(2).status, crm.r(2).outreach_state.direta?.text, crm.r(3).status], [['a nota de agora'], 'ganhou', 'a segunda versão', 'respondeu'], `digitou: ${digitou}`);
+    assert.doesNotMatch(JSON.stringify(nav.guardado), /antiga/);
+  }
+});
+
+test('apagar a cópia não leva a nota nem a etapa de uma aba que ainda via a conversa zerada', async () => {
+  const nav = navegador({ leads: LOJAS }), [uma, atrasada, outra] = [nav.aba(), nav.aba(), nav.aba()];
+  uma.crm.fazer("mover('1', 'respondeu')");
+  nav.assentar();
+  await uma.crm.fazer('zerarMesmo(1)');
+  atrasada.crm.fazer("mover('1', 'abordado')");
+  atrasada.crm.nota(1, 'sem saber que zerou'); // vai junto com as trocas de etapa que ela ainda via
+  while (nav.sair(atrasada));
+  while (nav.chegar(uma));
+  uma.crm.fazer(`apagarZerado('${uma.crm.ver('zerados()')[0].chave}')`);
+  while (nav.sair(uma));
+  outra.crm.nota(2, 'sem saber de nada'); // grava o que ela tem por cima de tudo
+  while (nav.sair(outra));
+  nav.assentar();
+  for (const { crm } of [...nav.abas, nav.aba()]) assert.deepEqual([crm.r(1).status, crm.notas(1), crm.notas(2)], ['abordado', ['sem saber que zerou'], ['sem saber de nada']]);
+});
+
+test('apagar a cópia limpa por dentro a mudança que mistura o que fica com o que já saiu', async () => {
+  const nav = navegador({ leads: LOJAS }), uma = nav.aba(), outra = nav.aba();
+  uma.crm.nota(3, 'só para haver uma cópia');
+  await uma.crm.fazer('zerarMesmo(1)');
+  nav.assentar();
+  uma.crm.fazer(`mexer('1', r => {
+    const linhas = tipo => ['o que fica', 'o que saiu'].map((x, i) => ({ t: Date.now() - i, type: 'note', msg: x, ...tipo && { text: x } }));
+    Object.assign(r, { notes: linhas(true), activity: linhas(), motivo_perda: 'o que saiu', proximo_passo_em: '2026-12-30', proximo_passo_tipo: 'o que fica', proximo_passo_nota: 'o que saiu' });
+    r.outreach_state = { direta: { text: 'o que fica', antes: 'o que saiu', status: 'editado', t: 2 }, curta: { text: 'o que saiu', status: 'editado', t: 1 } };
+    r.rascunho = { 'nota-nova': 'o que saiu', motivo: 'o que fica' };
+  })`);
+  uma.crm.fazer(`mexer('1', r => {
+    for (const lista of ['notes', 'activity']) r[lista] = r[lista].filter(x => x.msg !== 'o que saiu');
+    Object.assign(r, { motivo_perda: '', proximo_passo_nota: '', outreach_state: { direta: { text: 'o que fica', status: 'editado', t: 2 } }, rascunho: { motivo: 'o que fica' } });
+  })`);
+  uma.crm.fazer(`apagarZerado('${uma.crm.ver('zerados()')[0].chave}')`);
+  outra.crm.nota(2, 'sem saber de nada');
+  while (nav.sair(uma));
+  while (nav.sair(outra));
+  nav.assentar();
+  assert.doesNotMatch(JSON.stringify(nav.guardado), /o que saiu/);
+  for (const { crm } of [...nav.abas, nav.aba()]) {
+    const r = crm.r(1), fica = 'o que fica';
+    assert.deepEqual([crm.notas(1), r.activity.map(a => a.msg).join(), r.proximo_passo_tipo, r.outreach_state.direta?.text, r.rascunho?.motivo, crm.notas(2)], [[fica], fica, fica, fica, fica, ['sem saber de nada']]);
+  }
+});
+
+/* Uma aba zera e apaga a cópia enquanto as outras, atrasadas, continuam escrevendo. Zerar só tira o que aquela aba via, e apagar
+   a cópia só tira o que já não está no CRM. Nota e mensagem novas ficam em todas as abas, e no fim zerar e apagar não deixa texto. */
+for (const quantas of [2, 3]) test(`${quantas} abas escrevendo enquanto uma zera e apaga a cópia: o novo fica, o que saiu some`, async () => {
+  for (let semente = 1; semente <= 30; semente++) {
+    const nav = navegador({ leads: LOJAS }), sorte = sorteio(semente), notas = new Set(), mensagens = {};
+    for (let i = 0; i < quantas; i++) nav.aba();
+    for (let i = 0; i < 60; i++) {
+      const a = nav.abas[sorte(quantas)], id = 1 + sorte(3), texto = `nota ${i}`, vez = sorte(13);
+      for (const { crm } of nav.abas) await crm.passar(100);
+      if (vez < 3) {
+        if (sorte(2)) a.crm.fazer(`rascunhar('${id}', 'nota-nova', '${texto} ')`); // na ficha, a nota passa antes pelo texto começado
+        a.crm.fazer(`mudar('${id}', r => { r.notes.unshift({ t: Date.now(), text: '${texto}', type: 'note', msg: '${texto}' }); esquecerRascunho(r, 'nota-nova'); }, 'Nota salva.')`);
+        notas.add(texto);
+      }
+      if (vez === 3) a.crm.fazer(`rascunhar('${id}', 'nota-nova', 'começo ${i}')`);
+      if (vez === 4) {
+        a.crm.fazer(`escreverMensagem('${id}', 'direta', 'mensagem ${i}')`);
+        mensagens[id] = nav.abas.every(x => x === a || !x.crm.r(id).outreach_state.direta) && `mensagem ${i}`; // duas pessoas na mesma mensagem é outro teste
+      }
+      if (vez > 4 && vez < 9) nav[vez > 6 ? 'chegar' : 'sair'](a);
+      if (vez === 9 && sorte(2)) {
+        a.crm.fazer('atualizar()');
+        for (const n of [1, 2, 3].flatMap(x => [...a.crm.notas(x)])) notas.delete(n);
+        for (const x of [1, 2, 3]) delete mensagens[x];
+        await a.crm.fazer('zerarMesmo(paraZerar().length)');
+      }
+      if (vez > 10) for (const { chave } of a.crm.ver('zerados()')) a.crm.fazer(`apagarZerado('${chave}')`);
+    }
+    for (const { crm } of nav.abas) { await crm.passar(700); crm.fazer('guardarRascunho()'); }
+    nav.assentar();
+    const nova = nav.aba().crm;
+    for (const { crm } of nav.abas) {
+      const tem = [1, 2, 3].flatMap(id => [...crm.notas(id)]);
+      assert.deepEqual([...notas].filter(n => !tem.includes(n)), [], `semente ${semente}: sumiu nota`);
+      for (const id of [1, 2, 3]) if (mensagens[id]) assert.equal(crm.r(id).outreach_state.direta?.text, mensagens[id], `semente ${semente}: sumiu mensagem`);
+    }
+    await nova.fazer('zerarMesmo(paraZerar().length)');
+    for (const { chave } of nova.ver('zerados()')) nova.fazer(`apagarZerado('${chave}')`);
+    nav.assentar();
+    assert.doesNotMatch(JSON.stringify(nav.guardado), /(nota|mensagem|começo) \d/, `semente ${semente}: sobrou texto`);
+  }
 });
 
 test('zerar vale também para o andamento que veio na lista, até a busca seguinte', async () => {

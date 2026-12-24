@@ -269,7 +269,8 @@ test('se ela deixa ler e não deixa gravar, diz isso em vez de fingir que salvou
 
 test('valor fora do formato na nuvem não muda nada aqui, e o CRM diz qual linha corrigir', async () => {
   for (const torto of [{ status: 'Vendido' }, { notes: 'ligar amanhã' }, { activity: null }, { outreach_state: [] }, { outreach_state: { direta: 'aprovado' } },
-    { notes: [{ t: 5 }] }, { notes: [{ t: 5, text: ' ' }] }, { notes: [{ text: 'minha nota' }] }, { notes: [null] }, { activity: [{ t: 5, type: 'wa' }] }]) {
+    { notes: [{ t: 5 }] }, { notes: [{ t: 5, text: ' ' }] }, { notes: [{ text: 'minha nota' }] }, { notes: [null] }, { activity: [{ t: 5, type: 'wa' }] },
+    { notes: [{ t: 5, text: '', msg: 'minha nota' }] }, { notes: [{ t: 5, text: 55, msg: 'minha nota' }] }, { updated_at: 'infinity' }]) { // a cópia do texto que está em msg não vale: quem lê a nota olha primeiro o text
     const falsa = nuvemFalsa([{ ...PADARIA, status: 'respondeu', notes: [{ t: 5, text: 'minha nota' }] }]), [crm] = await computadores(falsa, 1), caso = JSON.stringify(torto);
     falsa.gravar(falsa.linhas[0], { status: 'proposta' });
     Object.assign(falsa.linhas[0], torto);

@@ -1201,9 +1201,10 @@ const CAMPOS = ['status', 'notes', 'activity', 'followup_num', 'proximo_passo_em
 const coisa = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const soEstado = v => Object.fromEntries(CAMPOS.map(c => [c, v[c]]));
 const soEmpresa = l => Object.fromEntries(Object.entries(l).filter(([c, v]) => ![...CAMPOS, 'antes', 'linha'].includes(c) && v != null && v !== ''));
+const dito = (i, campo) => i[campo] ?? i.msg ?? i.text; // o texto de uma nota ou atividade
 function registro(v) {
   v = coisa(v) ? v : {};
-  const texto = x => String(x ?? ''), itens = (x, campo) => emLista(x).filter(i => i && typeof i === 'object').map(i => ({ ...i, t: Number(i.t) || 0, [campo]: texto(i[campo] ?? i.msg), msg: texto(i.msg ?? i.text) })).filter(i => i[campo].trim());
+  const texto = x => String(x ?? ''), itens = (x, campo) => emLista(x).filter(i => i && typeof i === 'object').map(i => ({ ...i, t: Number(i.t) || 0, [campo]: texto(dito(i, campo)), msg: texto(i.msg ?? i.text) })).filter(i => i[campo].trim());
   return {
     ...v, status: ETAPAS.some(e => e.id === v.status) ? v.status : 'novo', notes: itens(v.notes, 'text'), activity: itens(v.activity, 'msg'), followup_num: Number(v.followup_num) || 0,
     proximo_passo_em: dataValida(v.proximo_passo_em) ? String(v.proximo_passo_em).slice(0, 10) : '', proximo_passo_tipo: texto(v.proximo_passo_tipo),
@@ -1211,7 +1212,7 @@ function registro(v) {
     ...(v.base && { base: soEstado(registro(v.base)) }), ...(v.tentou && { tentou: soEstado(registro(v.tentou)) }),
   };
 }
-const inteiros = (lista, campo) => Array.isArray(lista) && lista.every(i => i?.t && Number.isFinite(Number(i.t)) && [i[campo], i.msg].some(t => typeof t === 'string' && t.trim())); // nota ou atividade sem data ou sem texto chegou pela metade
+const inteiros = (lista, campo) => Array.isArray(lista) && lista.every(i => i?.t && Number.isFinite(Number(i.t)) && typeof dito(i, campo) === 'string' && dito(i, campo).trim()); // nota ou atividade sem data ou sem texto chegou pela metade
 const temAndamento = r => r.status !== 'novo' || r.notes.length > 0 || r.activity.length > 0 || !!r.proximo_passo_em || !!r.proximo_passo_tipo || Object.keys(r.outreach_state).length > 0;
 const valeGuardar = r => temAndamento(r) || !!r.rascunho || !!r.subir && !!r.naNuvem; // também o texto começado e o que ainda não subiu para a nuvem
 const ultimaVez = r => Math.max(0, ...[...r.notes, ...r.activity].map(x => x.t));
@@ -1396,6 +1397,7 @@ const nomesGuardados = () => { try { return Object.keys(localStorage); } catch (
 const lances = (chave = CHAVE) => nomesGuardados().filter(k => k.startsWith(doCrm(chave))).map(k => k.slice(doCrm(chave).length)).filter(id => !id.includes(':')).sort();
 const coube = (chave, valor) => { try { localStorage.setItem(chave, valor); return true; } catch (e) { return false; } };
 const todos = () => [...lances(), ...esperando.keys()].sort();
+const semVoltar = (ids = [...lances(), ...esperando.keys()].sort()) => Math.max(Date.now(), parseInt(ids.at(-1) || 0, 36) + 1); // se o relógio do computador voltar, o que é novo continua depois do que é velho
 function esquecerLances(quais) { for (const id of quais) { localStorage.removeItem(LANCE + id); for (const onde of [contados, firmes, esperando]) onde.delete(id); } }
 
 function gravar() { // primeiro o lance, depois o estado inteiro
@@ -1403,8 +1405,7 @@ function gravar() { // primeiro o lance, depois o estado inteiro
   desde = new Map(existem.map(id => [id, desde.get(id) ?? agora]));
   contados = new Set([...contados].sort().filter((id, i, { length }) => ha.has(id) || i >= length - 2 * FICAM)); // o que não se vê aqui pode estar esperando em outra aba
   if (e || Object.keys(topo).length) {
-    const depoisDe = parseInt([...ha].at(-1) || 0, 36); // relógio que volta não põe a mudança nova antes da velha
-    const id = [Math.max(Date.now(), depoisDe + 1).toString(36).padStart(9, '0'), Date.now().toString(36), Math.random().toString(36).slice(2, 8)].join('-'); // a ordem, a hora de verdade e um sorteio
+    const id = [semVoltar([...ha]).toString(36).padStart(9, '0'), Date.now().toString(36), Math.random().toString(36).slice(2, 8)].join('-'); // a ordem, a hora de verdade e um sorteio
     esperando.set(id, JSON.stringify(porGravar)); contados.add(id);
     const onde = !mais && !e?.depois && !e?.empresa && !Object.keys(topo).length && [e.id, ...Object.keys(e.rascunho)].join('|');
     digitando = { onde, id, troca: onde && onde === digitando.onde && digitando.id }; // o que continua sendo digitado substitui o lance anterior
@@ -1637,7 +1638,7 @@ function lerCopia(texto) { // só entra o que esta versão salvou, e inteiro
   let x;
   try { x = JSON.parse(texto); } catch (e) { return null; }
   if (x?.app !== ASSINATURA || !/^2\./.test(x.versao) || !coisa(x.leads) || !Array.isArray(x.guardados)) return null;
-  const frase = t => typeof t === 'string', certo = r => coisa(r?.quem) && JUNTAM.some(p => r.quem[p]) && Object.values(r.quem).every(frase) && ETAPAS.some(e => e.id === r.status) && inteiros(r.notes, 'text') && inteiros(r.activity, 'msg') && mensagensInteiras(r.outreach_state) && Object.values(r.rascunho || {}).every(frase);
+  const frase = t => typeof t === 'string', certo = r => coisa(r?.quem) && JUNTAM.some(p => r.quem[p]) && [r.nome ?? '', ...Object.values(r.quem)].every(frase) && ETAPAS.some(e => e.id === r.status) && inteiros(r.notes, 'text') && inteiros(r.activity, 'msg') && mensagensInteiras(r.outreach_state) && Object.values(r.rascunho || {}).every(frase);
   const registros = [...Object.values(x.leads), ...x.guardados];
   return registros.every(certo) ? { ...x, registros: registros.map(registro).filter(r => temAndamento(r) || r.rascunho) } : null;
 }
@@ -1750,13 +1751,13 @@ function abriuZap(id, variante) { // abrir a conversa não prova que a mensagem 
 const SITUACAO = { rascunho: 'Rascunho', editado: 'Editado', aprovado: 'Aprovado', bloqueado: 'Bloqueado' };
 function mensagem(l, variante) { // o texto que vale agora e a situação dele
   const d = l.outreach_drafts.find(d => d.variant === variante) || {}, s = reg(l.id).outreach_state[variante] || {}, de = impressao(`${l.outreach_context_hash || ''} ${d.message || ''}`); // a campanha e o texto que ela gerou
-  const outro = s.text !== d.message, venceu = s.text !== undefined && (s.de ? s.de !== de : outro && s.approved_at < Date.parse(l.outreach_generated_at)); // campanha ou texto gerados de novo: a aprovação era dos antigos, mesmo que a frase tenha saído igual
+  const outro = s.text !== d.message, venceu = s.text !== undefined && (s.de ? s.de !== de : s.approved_at < Date.parse(l.outreach_generated_at)); // campanha ou texto gerados de novo: a aprovação era dos antigos, mesmo que a frase tenha saído igual
   return { d, s, de, anterior: venceu && outro ? s.text : s.antes || '', texto: venceu ? d.message ?? '' : s.text ?? d.message ?? '', situacao: !d.valid ? 'bloqueado' : !venceu && SITUACAO[s.status] ? s.status : 'rascunho' };
 }
 function escreverMensagem(id, variante, text) {
   mexer(id, r => {
     const { d, de, anterior } = mensagem(empresa(id), variante);
-    r.outreach_state = { ...r.outreach_state, [variante]: { ...(anterior && { antes: anterior }), text, status: text === d.message ? 'rascunho' : 'editado', de, t: Date.now() } };
+    r.outreach_state = { ...r.outreach_state, [variante]: { ...(anterior && { antes: anterior }), text, status: text === d.message ? 'rascunho' : 'editado', de, t: semVoltar() } };
   });
 }
 function aprovarMensagem(id, variante) {
@@ -1765,7 +1766,7 @@ function aprovarMensagem(id, variante) {
   const { texto, de, anterior } = mensagem(empresa(id), variante), text = texto.trim();
   if (!text) return avisar('Escreva a mensagem antes de aprovar.');
   mudar(id, r => {
-    r.outreach_state = { ...r.outreach_state, [variante]: { ...(anterior && { antes: anterior }), text, status: 'aprovado', approved_at: Date.now(), de, t: Date.now() } };
+    r.outreach_state = { ...r.outreach_state, [variante]: { ...(anterior && { antes: anterior }), text, status: 'aprovado', approved_at: Date.now(), de, t: semVoltar() } };
     anotar(r, 'outreach', `Rascunho ${variante} aprovado para revisão final`);
   }, 'Aprovado. Agora dá para abrir no WhatsApp.');
 }
@@ -2293,8 +2294,8 @@ const explicar = e => EXPLICACOES[e.codigo] || e.codigo === 'torta' && e.message
 
 function conferir(linhas) { // coluna que falta não é coluna vazia, e valor torto não é valor: melhor parar do que apagar uma nota
   if (linhas.some(x => !x?.id || ['updated_at', ...CAMPOS].some(c => !(c in x)))) throw falha('metade', 'Faltou coluna');
-  const torta = linhas.find(x => !ETAPAS.some(e => e.id === x.status) || !inteiros(x.notes, 'text') || !inteiros(x.activity, 'msg') || !mensagensInteiras(x.outreach_state));
-  if (torta) throw falha('torta', `Na nuvem, a etapa ou as notas de ${torta.nome || EMPRESAS.find(l => l.linha === torta.id)?.nome || 'uma empresa'} estão fora do formato. Corrija a linha ${torta.id} da tabela leads. Nada mudou aqui.`);
+  const torta = linhas.find(x => !ETAPAS.some(e => e.id === x.status) || !inteiros(x.notes, 'text') || !inteiros(x.activity, 'msg') || !mensagensInteiras(x.outreach_state) || x.updated_at != null && !Date.parse(x.updated_at));
+  if (torta) throw falha('torta', `Na nuvem, a etapa, as notas ou a data de ${torta.nome || EMPRESAS.find(l => l.linha === torta.id)?.nome || 'uma empresa'} estão fora do formato. Corrija a linha ${torta.id} da tabela leads. Nada mudou aqui.`);
   return linhas;
 }
 const paraLinha = (e, l) => Object.fromEntries(Object.entries({ ...e, novo_nesta_rodada: !!l.novo_nesta_rodada && e.status === 'novo' }).map(([c, v]) => [c, v === '' ? null : v]));
@@ -2441,10 +2442,24 @@ function guardarAntes() { // devolve a chave só se a cópia estiver mesmo lá, 
   const chave = `${ZERADO}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   return [2, 1, 0].some(dados => { const texto = JSON.stringify(paraCopia(dados)); return coube(chave, texto) && localStorage.getItem(chave) === texto; }) && chave;
 }
-function apagarZerado(chave) { // some de verdade: o que foi zerado também está nos lances, e o estado já contou todos eles
+/* Apagar é para sumir de verdade: o texto que já não está no CRM sai também de dentro dos lances. O resto de cada lance fica, para a
+   aba que ainda não o viu, e com ele as trocas de etapa, que não têm texto e dizem quem decidiu. */
+const ESCRITOS = ['proximo_passo_tipo', 'proximo_passo_nota', 'motivo_perda'];
+function limparLances() {
+  const todos = EMPRESAS.map(l => reg(l.id)), horas = new Set(todos.flatMap(r => [...r.notes, ...r.activity]).map(marca));
+  const textos = new Set(todos.flatMap(r => [...ESCRITOS.map(c => r[c]), ...Object.values(r.outreach_state).flatMap(m => [m.text, m.antes]), ...Object.values(r.rascunho || {})]));
+  const vale = i => horas.has(marca(i)), sobra = t => t && !textos.has(t), semSobra = (o, texto) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => !sobra(texto(v))));
+  const limpo = r => r && { ...r, ...Object.fromEntries(ESCRITOS.map(c => [c, sobra(r[c]) ? '' : r[c]])), notes: r.notes.filter(vale), activity: r.activity.filter(i => i.para || vale(i)),
+    outreach_state: Object.fromEntries(Object.entries(semSobra(r.outreach_state, m => m.text)).map(([v, m]) => [v, { ...m, antes: sobra(m.antes) ? undefined : m.antes }])) };
+  for (const id of lances().filter(id => firmes.has(id))) {
+    const lance = lerChave(LANCE + id);
+    lance.empresas = emLista(lance.empresas).map(e => ({ ...e, antes: limpo(e.antes), depois: limpo(e.depois), rascunho: semSobra(e.rascunho, t => t) }));
+    coube(LANCE + id, JSON.stringify(lance));
+  }
+}
+function apagarZerado(chave) {
   const texto = localStorage.getItem(chave);
-  atualizar(); localStorage.removeItem(chave); gravar();
-  esquecerLances(lances().filter(id => firmes.has(id)));
+  atualizar(); localStorage.removeItem(chave); gravar(); limparLances();
   avisar('Cópia apagada.', [{ nome: 'Desfazer', acao: () => { if (coube(chave, texto)) janelaZerados(); } }], 30000);
 }
 async function zerarMesmo(quantas) {
