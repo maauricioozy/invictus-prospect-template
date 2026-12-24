@@ -376,7 +376,7 @@ class CrmTests(unittest.TestCase):
         janela, velha = pagina.locator("#janela"), self.cru(pagina, CHAVE_V1)
         self.assertIn("8 conversas da versão anterior", janela.inner_text())
         self.assertIn("Clínica Veterinária Bichoalto\nRespondeu · 2 notas\n" + antes["3"]["notes"][0]["text"], janela.inner_text())
-        self.assertIn("E mais 3 empresas.", janela.inner_text())
+        self.assertIn("E mais 4 empresas.", janela.inner_text())
         self.assertEqual({etapa for _, etapa in self.na_lista(pagina)}, {"Novo"}, "antes de conferir, nada entra")
         janela.get_by_role("button", name="São essas, trazer").click()
         self.avisou(pagina, "8 conversas trazidas.")

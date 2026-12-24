@@ -124,6 +124,8 @@ body[data-tela=funil] .ceu{height:330px}
 .nuvem.indo svg{animation:pulsa 1.4s ease-in-out infinite}
 kbd{padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--tinta) 7%,transparent);font:500 12px/18px var(--texto);color:var(--tinta2)}
 .faixa{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:10px var(--m);background:var(--alerta-chao);color:var(--alerta);font-weight:500}
+.faixa:has([data-acao=ver-v1],[data-acao=trazer-agencia]){background:color-mix(in srgb,var(--papel) 78%,transparent);color:var(--tinta)}
+.faixa:not([hidden])~.corpo .barra{padding-top:14px}
 .faixa button{font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .corpo{flex:1;min-height:0;display:flex;position:relative}
 #palco{flex:1;min-width:0;overflow:auto;container-type:inline-size;outline:0;display:flex;flex-direction:column}
@@ -534,8 +536,8 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
 .jan>p{margin-top:10px;color:var(--tinta2)}
 .jan>.cuidado{padding:12px 16px;border-radius:12px;background:var(--alerta-chao);color:var(--alerta);font-weight:500}
 .velhas{display:grid;gap:14px;margin:18px 0}
-.velhas li{display:flex;align-items:flex-end;gap:14px}
-.velhas li>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.velhas li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;overflow-wrap:anywhere}
+.velhas .mini{justify-self:center;margin-top:3px}
 .velhas b{display:block;font-weight:600}
 .velhas small{display:block}
 .velhas q{display:block;margin-top:2px;color:var(--tinta2)}
@@ -2332,10 +2334,10 @@ function janelaV1() { // a versão 1 guardava só o número de cada empresa na l
   if (!vem.length || $('#janela').open) return;
   ui.viuV1 = true;
   abrirJanela('', html`${topoJanela('Estas conversas são destas empresas?')}
-    <p>${plural(vem.length, 'conversa da versão anterior deste CRM está guardada', 'conversas da versão anterior deste CRM estão guardadas')} neste navegador. Aquela versão anotava só o número de cada empresa na lista, e os números mudam a cada busca. Veja se as anotações combinam com os nomes.</p>
+    <p>${plural(vem.length, 'conversa da versão anterior está guardada', 'conversas da versão anterior estão guardadas')} neste navegador. Ela anotava só o número de cada empresa na lista, e ele muda a cada busca. Veja se as anotações combinam com os nomes.</p>
     ${duvida && html`<p class="cuidado">Esta lista parece mais nova que as anotações, então os números podem ter mudado. Se os nomes não combinarem, não traga.</p>`}
-    <ul class="velhas">${vem.slice(0, 5).map(({ r, l }) => { const nome = l?.nome || `Empresa ${r.id}`, nota = r.notes[0]?.text || ''; return html`<li>${mini(nome, r.status, .34)}<span><b>${nome}</b><small>${[!l && 'Não está nesta lista', etapa(r.status).nome, r.notes.length > 0 && plural(r.notes.length, 'nota', 'notas')].filter(Boolean).join(' · ')}</small>${nota && html`<q>${nota.length > 110 ? `${nota.slice(0, 110)}...` : nota}</q>`}</span></li>`; })}</ul>
-    ${vem.length > 5 && html`<p>E mais ${plural(vem.length - 5, 'empresa', 'empresas')}.</p>`}
+    <ul class="velhas">${vem.slice(0, 4).map(({ r, l }) => { const nome = l?.nome || `Empresa ${r.id}`, nota = r.notes[0]?.text || ''; return html`<li>${mini(nome, r.status, .34)}<span><b>${nome}</b><small>${[!l && 'Não está nesta lista', etapa(r.status).nome, r.notes.length > 0 && plural(r.notes.length, 'nota', 'notas')].filter(Boolean).join(' · ')}</small>${nota && html`<q>${nota.length > 110 ? `${nota.slice(0, 110)}...` : nota}</q>`}</span></li>`; })}</ul>
+    ${vem.length > 4 && html`<p>E mais ${plural(vem.length - 4, 'empresa', 'empresas')}.</p>`}
     <div class="jan-pe"><button class="bt ${!duvida && 'forte'}" data-acao="trazer-v1">São essas, trazer</button><button class="bt" data-acao="deixar-v1">Não são essas</button></div>
     <p>Nada se perde: elas continuam guardadas neste navegador, e dá para ver de novo pelo menu.</p>`, 'Conversas da versão anterior');
 }
