@@ -90,27 +90,36 @@ test('anotar num computador desatualizado não devolve a etapa para trás', asyn
   assert.deepEqual([falsa.linhas[0].status, textos(falsa.linhas[0]), velho.r(1).status], ['ganhou', ['liguei agora'], 'ganhou']);
 });
 
-test('os dois mudaram a etapa: vale a mudança mais recente, e o histórico guarda as duas', async () => {
-  const falsa = nuvemFalsa([PADARIA]), cedo = comNuvem(falsa), tarde = comNuvem(falsa, { agora: '2026-12-23T11:00:00' });
-  for (const crm of [cedo, tarde]) await crm.fazer('sincronizar()');
-  tarde.fazer("mover('1', 'proposta')");
-  await tarde.passar(1500);
-  cedo.fazer("mover('1', 'respondeu')"); // mudou antes, e só agora conseguiu enviar
-  await cedo.passar(1500);
-  assert.deepEqual([falsa.linhas[0].status, cedo.r(1).status, falsa.linhas[0].activity.map(a => a.para)], ['proposta', 'proposta', ['proposta', 'respondeu']]);
+const marcados = (falsa, ...crms) => [...crms.map(crm => crm.r(1)), falsa.linhas[0]].map(r => [r.status, r.activity.filter(a => a.type === 'conflito').map(a => a.outra.status)]);
+test('os dois mudaram a etapa: fica a mais avançada, com qualquer relógio e em qualquer ordem, e a pessoa confere', async () => {
+  for (const horas of [-48, 0, 48]) for (const primeiro of [0, 1]) {
+    const falsa = nuvemFalsa([PADARIA]), um = comNuvem(falsa), outro = comNuvem(falsa, { agora: new Date(Date.parse('2026-12-23T10:00:00') + horas * 36e5).toISOString() }), caso = `relógio ${horas} h, primeiro ${primeiro}`;
+    for (const crm of [um, outro]) await crm.fazer('sincronizar()');
+    um.fazer("mover('1', 'ganhou')");
+    outro.fazer("mover('1', 'proposta'); guardarPasso('1', somar(hoje(), 1), 'Cobrar resposta', '')");
+    for (const crm of primeiro ? [outro, um] : [um, outro]) await crm.passar(1500);
+    for (const crm of [um, outro]) await crm.fazer('sincronizar(true)');
+    assert.deepEqual(marcados(falsa, um, outro), Array(3).fill(['ganhou', ['proposta']]), caso);
+    assert.deepEqual([um, outro].map(crm => crm.r(1).proximo_passo_em), ['', ''], `${caso}: venda feita não volta para a fila de ligações`);
+    assert.deepEqual(um.r(1).activity, outro.r(1).activity, `${caso}: o histórico guarda as duas, igual nos dois`);
+    assert.deepEqual([um, outro].map(crm => crm.ver('emDuvida().length')), [1, 1]);
+    outro.fazer(`conferirEtapa('1', ${!!primeiro})`); // uma vez confirma, na outra fica com a que não valeu
+    await outro.passar(1500);
+    await um.fazer('sincronizar(true)');
+    assert.deepEqual(marcados(falsa, um, outro), Array(3).fill([primeiro ? 'proposta' : 'ganhou', []]), `${caso}: conferido num, conferido nos dois`);
+    assert.equal(um.r(1).proximo_passo_tipo, primeiro ? 'Cobrar resposta' : '');
+  }
 });
 
-test('um computador mudou a etapa e voltou atrás depois do outro: a decisão mais recente vale nos dois', async () => {
+test('um computador vendeu, voltou atrás e vendeu de novo enquanto o outro mudava: a venda não some calada', async () => {
   const falsa = nuvemFalsa([{ ...PADARIA, status: 'ganhou' }]), [um, outro] = await computadores(falsa);
   um.fazer("mover('1', 'proposta')");
-  for (const crm of [um, outro]) await crm.passar(500);
   outro.fazer("mover('1', 'respondeu')");
-  for (const crm of [um, outro]) await crm.passar(500);
   um.fazer("mover('1', 'ganhou')");
   await outro.passar(1500);
   await um.passar(1500);
   await outro.fazer('sincronizar(true)');
-  assert.deepEqual([falsa.linhas[0].status, um.r(1).status, outro.r(1).status], ['ganhou', 'ganhou', 'ganhou']);
+  assert.deepEqual(marcados(falsa, um, outro), Array(3).fill(['ganhou', ['respondeu']]));
 });
 
 test('aba atropelada junta o que é dela e envia de primeira, com a versão mais nova da nuvem', async () => {
@@ -132,6 +141,8 @@ test('aba atropelada não esquece o que já tinha lido da nuvem, nem envia de no
   await uma.crm.fazer('sincronizar(true)');
   outra.crm.fazer("rascunhar('1', 'nota-nova', 'texto começado'); guardarRascunho()"); // sem saber da etapa nova
   while (nav.sair(uma));
+  nav.assentar(); // a segunda gravou por último, e o que a primeira tinha lido saiu do navegador
+  await uma.crm.passar(1500); // a primeira percebe e lê de novo
   nav.assentar();
   for (const { crm } of nav.abas) {
     await crm.passar(1500);
@@ -235,7 +246,7 @@ test('sem conexão guarda aqui, avisa quantas faltam e envia quando volta', asyn
   falsa.fora = true;
   crm.fazer("mover('1', 'ganhou')");
   await crm.passar(1500);
-  assert.deepEqual([crm.ver('situacaoDaNuvem()'), crm.salvo().leads[1].status, falsa.linhas[0].status], [{ classe: 'falha', texto: '1 mudança por enviar' }, 'ganhou', 'novo']);
+  assert.deepEqual([crm.ver('situacaoDaNuvem()'), crm.salvo().leads[1].status, falsa.linhas[0].status], [{ classe: 'falha', texto: '1 mudança por enviar', curto: '1 por enviar' }, 'ganhou', 'novo']);
   const reaberto = comNuvem(falsa, { guarda: crm.guarda }); // fechou a página antes de a conexão voltar
   falsa.fora = false;
   await reaberto.fazer('sincronizar()');
@@ -256,6 +267,41 @@ test('se ela deixa ler e não deixa gravar, diz isso em vez de fingir que salvou
   }
 });
 
+test('valor fora do formato na nuvem não muda nada aqui, e o CRM diz qual linha corrigir', async () => {
+  for (const torto of [{ status: 'Vendido' }, { notes: 'ligar amanhã' }, { activity: null }, { outreach_state: [] }]) {
+    const falsa = nuvemFalsa([{ ...PADARIA, status: 'respondeu', notes: [{ t: 5, text: 'minha nota' }] }]), [crm] = await computadores(falsa, 1), caso = JSON.stringify(torto);
+    falsa.gravar(falsa.linhas[0], { status: 'proposta' });
+    Object.assign(falsa.linhas[0], torto);
+    await crm.fazer('sincronizar(true)');
+    assert.deepEqual([crm.r(1).status, crm.notas(1)], ['respondeu', ['minha nota']], caso);
+    assert.match(crm.ver('nuvem.erro'), /Corrija a linha linha-1 da tabela leads/, caso);
+    crm.nota(1, 'outra');
+    await crm.passar(1500);
+    assert.deepEqual([gravacoes(crm).length, crm.notas(1)], [0, ['outra', 'minha nota']], caso);
+  }
+});
+
+test('confirmação que não diz a linha certa não vale como salva', async () => {
+  for (const corpo of [[{}], [null], [{ id: 'linha-2', updated_at: '2026-12-23T12:00:01+00:00' }], [{ id: 'linha-1', updated_at: 'agora há pouco' }]]) {
+    let torta = true;
+    const falsa = nuvemFalsa([PADARIA, OFICINA]), crm = comNuvem(falsa, { nuvem: async p => { const certa = await falsa.responder(p); return torta && p.metodo === 'PATCH' ? { corpo } : certa; } });
+    await crm.fazer('sincronizar()');
+    crm.nota(1, 'combinado');
+    await crm.passar(1500);
+    assert.equal(situacao(crm), '1 mudança por enviar', JSON.stringify(corpo));
+    torta = false;
+    await crm.passar(6000);
+    assert.deepEqual([textos(falsa.linhas[0]), crm.notas(1), situacao(crm)], [['combinado'], ['combinado'], 'Salvo na nuvem']);
+  }
+});
+
+test('mudança feita no mesmo milésimo de segundo da que já veio também chega', async () => {
+  const falsa = nuvemFalsa([PADARIA]), [crm] = await computadores(falsa, 1), [linha] = falsa.linhas;
+  Object.assign(linha, { status: 'respondeu', updated_at: linha.updated_at.replace('001+', '002+') });
+  await crm.fazer('sincronizar(true)');
+  assert.equal(crm.r(1).status, 'respondeu');
+});
+
 test('resposta sem uma das colunas não apaga a nota daqui', async () => {
   for (const coluna of ['notes', 'status', 'outreach_state', 'updated_at']) {
     const falsa = nuvemFalsa([{ ...PADARIA, status: 'respondeu', notes: [{ t: 5, text: 'minha nota' }] }]), [crm] = await computadores(falsa, 1);
@@ -271,15 +317,15 @@ test('resposta sem uma das colunas não apaga a nota daqui', async () => {
   }
 });
 
-test('linha apagada na nuvem: a conversa fica aqui, o topo avisa, e ela sobe se a linha voltar', async () => {
+for (const volta of ['linha-nova', 'a mesma']) test(`linha apagada na nuvem: a conversa fica aqui, o topo avisa, e ela sobe se a linha voltar vazia (${volta})`, async () => {
   const falsa = nuvemFalsa([{ ...PADARIA, status: 'respondeu', notes: [{ t: 5, text: 'minha nota' }] }, OFICINA]), [crm] = await computadores(falsa, 1);
   const [era] = falsa.linhas.splice(0, 1);
   crm.nota(1, 'nota nova');
   await crm.passar(1500);
-  assert.deepEqual([crm.notas(1), crm.ver('situacaoDaNuvem()')], [['nota nova', 'minha nota'], { classe: 'falha', texto: '1 fora da nuvem' }]);
-  falsa.linhas.push({ ...copia(era), id: 'linha-nova', status: 'novo', notes: [] }); // a busca seguinte recriou a linha
+  assert.deepEqual([crm.notas(1), crm.ver('situacaoDaNuvem()')], [['nota nova', 'minha nota'], { classe: 'falha', texto: '1 fora da nuvem', curto: '1 fora' }]);
+  falsa.linhas.push({ ...copia(era), ...(volta !== 'a mesma' && { id: volta }), status: 'novo', notes: [] }); // a busca seguinte recriou a linha
   await crm.fazer('sincronizar(true)');
-  assert.deepEqual([falsa.da('Padaria Trigalume').status, textos(falsa.da('Padaria Trigalume')), situacao(crm)], ['respondeu', ['nota nova', 'minha nota'], 'Salvo na nuvem']);
+  assert.deepEqual([falsa.da('Padaria Trigalume').status, textos(falsa.da('Padaria Trigalume')), crm.notas(1), situacao(crm)], ['respondeu', ['nota nova', 'minha nota'], ['nota nova', 'minha nota'], 'Salvo na nuvem']);
 });
 
 test('sincronizar na mão lê a nuvem na hora, mesmo que ela tenha acabado de ser lida', async () => {
@@ -304,6 +350,24 @@ test('a gravação chegou e a resposta se perdeu: desfazer depois disso funciona
   assert.deepEqual([falsa.linhas[0].status, crm.r(1).status, textos(falsa.linhas[0]), situacao(crm)], ['novo', 'novo', ['gravada sem resposta'], 'Salvo na nuvem']);
 });
 
+test('a resposta se perdeu, a pessoa desfez e outra mexeu na linha: a nota desfeita não reaparece', async () => {
+  for (const conhecia of [true, false]) { // na segunda vez, a nota é de antes de este computador ler a nuvem
+    const falsa = nuvemFalsa([PADARIA]), crm = comNuvem(falsa), [outro] = await computadores(falsa, 1);
+    if (conhecia) await crm.fazer('sincronizar()');
+    falsa.depois = p => { if (p.metodo === 'PATCH') { falsa.depois = null; throw new TypeError('Failed to fetch'); } };
+    crm.nota(1, 'engano');
+    await crm.passar(1500);
+    crm.desfazer();
+    await outro.fazer('sincronizar(true)');
+    outro.nota(1, 'do outro computador');
+    await outro.passar(1500);
+    assert.deepEqual(textos(falsa.linhas[0]).sort(), ['do outro computador', 'engano']);
+    await crm.passar(6000);
+    await outro.fazer('sincronizar(true)');
+    assert.deepEqual([textos(falsa.linhas[0]), crm.notas(1), outro.notas(1), situacao(crm)], [...Array(3).fill(['do outro computador']), 'Salvo na nuvem'], `conhecia a nuvem: ${conhecia}`);
+  }
+});
+
 test('desfez sem conexão e fechou a página: a nuvem também volta atrás quando a conexão volta', async () => {
   const falsa = nuvemFalsa([PADARIA]), [crm] = await computadores(falsa, 1);
   crm.nota(1, 'engano');
@@ -317,6 +381,41 @@ test('desfez sem conexão e fechou a página: a nuvem também volta atrás quand
   const reaberto = comNuvem(falsa, { guarda: crm.guarda });
   await reaberto.fazer('sincronizar()');
   assert.deepEqual([textos(falsa.linhas[0]), reaberto.notas(1)], [[], []]);
+});
+
+test('outra aba grava por cima enquanto a resposta não chega: a nota que só estava na nuvem não é apagada de lá', async () => {
+  const falsa = nuvemFalsa([PADARIA]), nav = navegador({ leads: LOJAS, nuvem: p => falsa.responder(p) }), uma = nav.aba(), outra = nav.aba();
+  for (const { crm } of nav.abas) { await crm.fazer('sincronizar()'); nav.assentar(); }
+  falsa.gravar(falsa.linhas[0], { notes: [{ t: 5, text: 'de outro computador' }] });
+  falsa.depois = p => {
+    if (p.metodo !== 'PATCH') return;
+    falsa.depois = null;
+    outra.crm.fazer("rascunhar('2', 'nota-nova', 'texto começado'); guardarRascunho()"); // ainda sem saber de nada
+    while (nav.sair(uma));
+    nav.assentar();
+  };
+  uma.crm.nota(1, 'desta aba');
+  await uma.crm.passar(1500);
+  for (let vez = 0; vez < 3; vez++) for (const { crm } of nav.abas) { nav.assentar(); await crm.passar(1500); }
+  assert.deepEqual([textos(falsa.linhas[0]).sort(), ...nav.abas.map(({ crm }) => crm.notas(1).sort())], Array(3).fill(['de outro computador', 'desta aba']));
+  assert.equal(situacao(uma.crm), 'Salvo na nuvem');
+});
+
+test('outra aba grava por cima no meio de uma leitura parcial: a leitura recomeça, inteira', async () => {
+  const falsa = nuvemFalsa([PADARIA, OFICINA]), nav = navegador({ leads: LOJAS, nuvem: p => falsa.responder(p) }), uma = nav.aba(), outra = nav.aba();
+  for (const { crm } of nav.abas) { await crm.fazer('sincronizar()'); nav.assentar(); }
+  falsa.gravar(falsa.linhas[0], { status: 'respondeu' });
+  for (let n = 0; n < 20; n++) falsa.gravar(falsa.linhas[1], { status: 'abordado' }); // a Oficina mudou depois, e a leitura parcial começa por ela
+  await uma.crm.fazer('sincronizar(true)');
+  await uma.crm.passar(61000);
+  falsa.depois = () => {
+    falsa.depois = null;
+    outra.crm.fazer("rascunhar('3', 'nota-nova', 'texto começado'); guardarRascunho()"); // sem saber que a Padaria respondeu
+    while (nav.sair(uma));
+    nav.assentar();
+  };
+  await uma.crm.fazer('sincronizar()');
+  assert.deepEqual([uma.crm.r(1).status, uma.crm.r(2).status], ['respondeu', 'abordado']);
 });
 
 /* ---------- Versão 1 e nuvem ---------- */
@@ -337,6 +436,7 @@ test('zerar espera a nuvem, e a cópia leva o que só estava lá', async () => {
   assert.deepEqual(crm.janelas.at(-1), ['zerar', false]);
   assert.equal(crm.emAndamento().length, 1);
   await crm.fazer('zerarMesmo(1)');
+  await crm.passar(1500);
   assert.equal(crm.copias[0].leads[1].notes[0].text, 'vendida em outro computador');
   assert.deepEqual([falsa.linhas[0].status, falsa.linhas[0].notes, crm.emAndamento(), crm.aviso()], ['novo', [], [], 'Andamento zerado.']);
   crm.desfazer();
@@ -357,27 +457,28 @@ test('zerar sem conferir a nuvem não acontece, e a pessoa pode desistir no meio
   assert.deepEqual([crm.copias.length, crm.r(1).status, falsa.linhas[0].status], [0, 'ganhou', 'ganhou']);
 });
 
-test('zerar diz o que ficou como estava, em vez de dizer que zerou tudo', async () => {
+test('zerar não apaga a venda que outro computador fez no mesmo segundo, e o que ficou por enviar sobe depois', async () => {
   const falsa = nuvemFalsa([{ ...PADARIA, status: 'ganhou' }, { ...OFICINA, status: 'proposta' }]), [crm] = await computadores(falsa, 1);
-  falsa.antes = p => { if (p.metodo === 'PATCH' && p.caminho.includes('eq.linha-2')) falsa.gravar(falsa.linhas[1], { status: 'ganhou' }); }; // outro computador vendeu no mesmo segundo
   await crm.fazer('zerarMesmo(2)');
-  assert.match(crm.aviso(), /^1 empresa zerada\. 1 ficou como estava/);
-  assert.deepEqual([falsa.linhas.map(l => l.status), crm.r(1).status], [['novo', 'ganhou'], 'novo']);
-  falsa.antes = null;
-  await crm.fazer('sincronizar(true)');
-  assert.equal(crm.r(2).status, 'ganhou');
+  falsa.gravar(falsa.linhas[1], { status: 'ganhou', notes: [{ t: 9, text: 'fechou agora' }] });
+  await crm.passar(1500);
+  assert.deepEqual([falsa.linhas.map(l => l.status), crm.r(1).status, crm.r(2).status, crm.notas(2), situacao(crm)], [['novo', 'ganhou'], 'novo', 'ganhou', ['fechou agora'], 'Salvo na nuvem']);
+  assert.equal(crm.ver('emDuvida().length'), 1, 'e a pessoa confere');
   falsa.antes = p => { if (p.metodo === 'PATCH') throw new TypeError('Failed to fetch'); }; // a conexão caiu no meio
   await crm.fazer('zerarMesmo(1)');
-  assert.deepEqual([crm.r(2).status, falsa.linhas[1].status, /^0 empresas zeradas\. 1 ficou como estava/.test(crm.aviso())], ['ganhou', 'ganhou', true]);
-  const nega = nuvemFalsa([{ ...PADARIA, status: 'ganhou' }], { gravaNada: true }), [preso] = await computadores(nega, 1);
-  await preso.fazer('zerarMesmo(1)');
-  assert.deepEqual([preso.r(1).status, /^0 empresas zeradas\. 1 ficou como estava/.test(preso.aviso())], ['ganhou', true]);
+  await crm.passar(1500);
+  assert.deepEqual([crm.r(2).status, falsa.linhas[1].status, situacao(crm)], ['novo', 'ganhou', '1 mudança por enviar']);
+  falsa.antes = null;
+  const reaberto = comNuvem(falsa, { guarda: crm.guarda });
+  await reaberto.fazer('sincronizar()');
+  assert.deepEqual([reaberto.r(2).status, falsa.linhas[1].status, textos(falsa.linhas[1]), situacao(reaberto)], ['novo', 'novo', [], 'Salvo na nuvem']);
 });
 
 test('empresa de busca anterior que foi zerada sai da lista, e volta com o Desfazer', async () => {
   const falsa = nuvemFalsa([{ ...loja(9, 'Cerâmica Barroluz'), status: 'proposta' }]), [crm] = await computadores(falsa, 1);
   assert.equal(crm.daEmpresa('Cerâmica Barroluz').length, 1);
   await crm.fazer('zerarMesmo(1)');
+  await crm.passar(1500);
   assert.deepEqual([crm.daEmpresa('Cerâmica Barroluz').length, falsa.linhas[0].status], [0, 'novo']);
   crm.desfazer();
   await crm.passar(1500);

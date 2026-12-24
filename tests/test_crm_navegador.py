@@ -42,6 +42,7 @@ NA_NUVEM = QUEM_USA + "SUPABASE_URL=https://nuvem.example\nSUPABASE_ANON_KEY=cha
 CHAVE, CHAVE_V1 = f"invictus_crm:{AGENCIA}", "invictus_crm"
 DA_VERSAO_1 = {CHAVE_V1: ANTIGO["invictus_crm"]}
 IR = "rota => new Promise(foi => { addEventListener('hashchange', () => setTimeout(foi), { once: true }); location.hash = rota; })"
+ESPERA = 60000  # num computador ocupado com outra coisa, o aviso de uma aba demora a chegar à outra
 
 # O que passa da borda da tela. A rua e, no tablet, o quadro rolam de lado de propósito.
 CORTADOS = """() => {
@@ -73,7 +74,7 @@ def setUpModule():
     PASTA = Path(pasta.name)
 
 
-def gerar(nome: str, leads: list[dict], env: str = QUEM_USA) -> str:
+def gerar(nome: str, leads: list[dict], env: str = QUEM_USA, **mais) -> str:
     """Gera a página como quem usa: o build_html_v2.py lê o .env e o leads_final.json da pasta."""
     pasta = PASTA / nome
     if not pasta.exists():
@@ -81,7 +82,7 @@ def gerar(nome: str, leads: list[dict], env: str = QUEM_USA) -> str:
         for arquivo in ("build_html_v2.py", "pasta_trabalho.py", "template_crm.html"):
             shutil.copy(RAIZ / arquivo, pasta)
         (pasta / ".env").write_text(env, encoding="utf-8")
-        (pasta / "leads_final.json").write_text(json.dumps({"leads": leads}, ensure_ascii=False), encoding="utf-8")
+        (pasta / "leads_final.json").write_text(json.dumps({**mais, "leads": leads}, ensure_ascii=False), encoding="utf-8")
         ambiente = {nome: valor for nome, valor in os.environ.items() if nome not in DO_AMBIENTE}
         subprocess.run([sys.executable, "build_html_v2.py"], cwd=pasta, env=ambiente, check=True, capture_output=True)
     return (pasta / "index.html").as_uri()
@@ -178,7 +179,7 @@ class CrmTests(unittest.TestCase):
             viewport={"width": largura, "height": LARGURAS[largura]}, locale="pt-BR", timezone_id="America/Sao_Paulo",
             has_touch=toque, reduced_motion="reduce", offline=sem_internet, accept_downloads=True)
         self.addCleanup(contexto.close)
-        contexto.set_default_timeout(20000)
+        contexto.set_default_timeout(ESPERA)
         contexto.clock.set_fixed_time(datetime.fromisoformat(agora))
         if nuvem:
             contexto.route("https://nuvem.example/**", nuvem)
@@ -350,19 +351,22 @@ class CrmTests(unittest.TestCase):
         estranhas = [
             {"id": 1, "nome": "Oficina Brumazul", "socios_cnpj": {}, "dono": {}, "rapport_humano": "Só um texto", "gancho_dor": {},
              "instagram": "@brumazul", "outreach_drafts": {}, "maps_nota": "4,7", "priority_score": "alta",
-             "cidade": ["Vila Inventada"], "site": {"url": "x"}},
+             "cidade": ["Vila Inventada"], "site": {"url": "x"}, "data_abertura": "2026-05-10", "tempo_mercado_anos": 0.6},
+            {"id": 55, "nome": 77, "dono": 55, "bairro": 12, "nicho_cliente": 9, "cnpj": 123, "instagram": {"handle": 8, "url": 3}, "socios_cnpj": [7]},
             {"id": 1, "nome": {}, "socios_cnpj": [{}, None, "Ana Prado"], "instagram": [],
              "outreach_drafts": [{}, None, {"variant": "direta", "message": None}]},
             {"nome": "<img src=x onerror=alert(1)>", "telefone": 5500900000003, "maps_url": "javascript:alert(1)"}, None, "texto solto"]
         pagina = self.abrir(gerar("estranho", estranhas) + "#nenhuma")
-        fichas = [f"lista/{numero}/{guia}" for numero in ("1", "1-2", "linha-3") for guia in GUIAS]
+        fichas = [f"lista/{numero}/{guia}" for numero in ("1", "55", "1-2", "linha-4") for guia in GUIAS]
         for rota in ("hoje", "quadro", "funil", "lista", *fichas):
             with self.subTest(rota=rota):
                 pagina.evaluate(IR, rota)
                 self.assertNotRegex(pagina.locator("body").inner_text(), r"undefined|NaN|\[object|\bnull\b")
                 self.assertEqual(pagina.locator("#ficha").is_visible(), "/" in rota)
+        pagina.evaluate(IR, "lista/1")
+        self.assertIn("10/05/2026, menos de 1 ano", pagina.locator("#f-corpo").inner_text())
         nomes = [nome for nome, _ in self.na_lista(pagina)]
-        self.assertEqual(nomes, ["Oficina Brumazul", "Empresa sem nome", "<img src=x onerror=alert(1)>"])
+        self.assertEqual(nomes, ["Oficina Brumazul", "77", "Empresa sem nome", "<img src=x onerror=alert(1)>"])
         self.assertEqual(pagina.locator("a[href^=javascript]").count(), 0)
         self.assertEqual((self.erros, self.pedidos), ([], []))
 
@@ -374,11 +378,12 @@ class CrmTests(unittest.TestCase):
         self.assertEqual(sorted(set(etapas.values())), sorted(ETAPAS.values()), "o arquivo de exemplo tem uma empresa em cada etapa")
         pagina = self.abrir(gerar("antigo", ANTIGO["leads"]) + "#lista", salvo=DA_VERSAO_1, agora="2026-12-22T10:00:00")
         janela, velha = pagina.locator("#janela"), self.cru(pagina, CHAVE_V1)
-        self.assertIn("8 conversas da versão anterior", janela.inner_text())
+        self.assertIn("8 de 8 marcadas", janela.inner_text())
         self.assertIn("Clínica Veterinária Bichoalto\nRespondeu · 2 notas\n" + antes["3"]["notes"][0]["text"], janela.inner_text())
-        self.assertIn("E mais 4 empresas.", janela.inner_text())
+        com_conversa = sorted(lead["nome"] for lead in ANTIGO["leads"] if antes[str(lead["id"])]["status"] != "novo" or antes[str(lead["id"])]["activity"])
+        self.assertEqual(sorted(janela.locator(".velhas b").all_inner_texts()), com_conversa, "todas aparecem, e não uma amostra")
         self.assertEqual({etapa for _, etapa in self.na_lista(pagina)}, {"Novo"}, "antes de conferir, nada entra")
-        janela.get_by_role("button", name="São essas, trazer").click()
+        janela.get_by_role("button", name="Trazer as 8").click()
         self.avisou(pagina, "8 conversas trazidas.")
         for volta in ("na hora", "ao reabrir"):
             with self.subTest(volta=volta):
@@ -412,7 +417,32 @@ class CrmTests(unittest.TestCase):
         self.assertEqual({etapa for _, etapa in self.na_lista(pagina)}, {"Novo"})
         self.assertEqual(self.cru(pagina, CHAVE_V1), velha)
         self.menu(pagina, "Conversas da versão anterior")
-        self.assertIn("8 conversas da versão anterior", janela.inner_text())
+        self.assertEqual(janela.locator(".velhas b").count(), 8)
+        self.assertEqual(self.erros, [])
+
+    def test_so_vem_a_conversa_que_a_pessoa_marcou(self):
+        """Duas empresas trocaram de número e as outras não: a prévia parece certa, e só olhando todas dá para ver."""
+        trocadas = [lead["nome"] for lead in ANTIGO["leads"] if lead["id"] in (4, 6)]
+        lista = [{**lead, "id": {4: 6, 6: 4}.get(lead["id"], lead["id"])} for lead in ANTIGO["leads"]]
+        antes = ANTIGO["invictus_crm"]["leads"]
+        pagina = self.abrir(gerar("trocado", lista, gerado_em="2026-12-23T08:00:00") + "#lista", 375, salvo=DA_VERSAO_1, agora="2026-12-24T10:00:00")
+        janela = pagina.locator("#janela")
+        self.assertIn("0 de 8 marcadas", janela.inner_text(), "a lista é mais nova que as conversas: nada vem marcado")
+        recusar = janela.get_by_role("button", name="Não são essas").bounding_box()
+        self.assertLessEqual(recusar["y"] + recusar["height"], 812, "com a lista comprida, os botões continuam à vista")
+        janela.get_by_role("button", name="Marcar todas").click()
+        for nome in trocadas:
+            janela.get_by_role("checkbox", name=nome).click()
+        janela.get_by_role("button", name="Trazer 6").click()
+        self.avisou(pagina, "6 conversas trazidas. 2 ficaram para conferir.")
+        for volta in ("na hora", "ao reabrir"):
+            with self.subTest(volta=volta):
+                etapas = dict(pagina.evaluate("EMPRESAS.map(l => [l.nome, reg(l.id).status])"))
+                self.assertEqual({nome: etapas[nome] for nome in trocadas}, dict.fromkeys(trocadas, "novo"))
+                self.assertEqual({nome: etapa for nome, etapa in etapas.items() if nome not in trocadas},
+                                 {lead["nome"]: antes[str(lead["id"])]["status"] for lead in ANTIGO["leads"] if lead["nome"] not in trocadas})
+                pagina.reload()
+        self.assertIn("0 de 2 marcadas", janela.inner_text(), "as que faltam voltam a perguntar na próxima vez")
         self.assertEqual(self.erros, [])
 
     # ---------- Usar no dia a dia ----------
@@ -605,7 +635,7 @@ class CrmTests(unittest.TestCase):
         antes = {numero: registro for numero, registro in andamento()[CHAVE]["leads"].items() if registro.get("status", "novo") != "novo"}
         self.menu(pagina, "Zerar o andamento")
         self.assertIn("17 empresas voltam para Novo", pagina.locator("#janela").inner_text())
-        copia, nome = self.baixar(pagina, pagina.get_by_role("button", name="Baixar cópia e zerar").click)
+        copia, nome = self.baixar(pagina, pagina.get_by_role("button", name="Guardar cópia e zerar").click)
         self.assertTrue(nome.endswith(".json"), nome)
         self.avisou(pagina, "Andamento zerado.")
         pagina.reload()
@@ -619,6 +649,32 @@ class CrmTests(unittest.TestCase):
             self.assertEqual(sorted(self.na_coluna(pagina, etapa)), por_etapa()[etapa])
         self.assertEqual((self.erros, self.pedidos), ([], []))
 
+    def test_o_que_foi_zerado_volta_pelo_menu(self):
+        """O arquivo baixado pode se perder. A cópia que fica no navegador tem tudo, inclusive o texto que nem virou nota."""
+        rota = gerar("cheio", empresas())
+        pagina = self.abrir(rota + "#lista/3/atividade", salvo=andamento())
+        pagina.locator("#f-corpo textarea").fill("Comecei a escrever")
+        self.menu(pagina, "Zerar o andamento")
+        self.assertIn("18 empresas voltam para Novo", pagina.locator("#janela").inner_text(), "17 com andamento e uma só com o texto começado")
+        self.baixar(pagina, pagina.get_by_role("button", name="Guardar cópia e zerar").click)
+        self.avisou(pagina, "Andamento zerado.")
+        self.assertEqual(pagina.locator("#f-corpo textarea").input_value(), "")
+        pagina.reload()
+        self.menu(pagina, "O que já foi zerado")
+        pagina.locator("#janela").get_by_role("button", name="Trazer de volta").click()
+        pagina.get_by_role("button", name="Abrir cópia", exact=True).click()
+        self.avisou(pagina, "18 empresas trazidas da cópia.")
+        self.assertEqual(pagina.locator("#f-corpo textarea").input_value(), "Comecei a escrever")
+        self.menu(pagina, "O que já foi zerado")
+        pagina.locator("#janela").get_by_role("button", name="Apagar").click()
+        self.avisou(pagina, "Cópia apagada.")
+        pagina.goto(rota + "#quadro")
+        pagina.reload()
+        self.assertEqual(sorted(self.na_coluna(pagina, "ganhou")), por_etapa()["ganhou"])
+        pagina.get_by_role("button", name="Mais opções").click()
+        self.assertEqual(pagina.get_by_role("button", name="O que já foi zerado").count(), 0)
+        self.assertEqual((self.erros, self.pedidos), ([], []))
+
     def test_arquivo_que_nao_e_copia_nao_muda_nada(self):
         pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento())
         boa, _ = self.baixar(pagina, lambda: self.menu(pagina, "Salvar cópia de segurança"))
@@ -628,7 +684,10 @@ class CrmTests(unittest.TestCase):
         recusados = {
             "lista de empresas": {"leads": DEMO["leads"]}, "vazio": None, "outro app": {**boa, "app": "outro"},
             "guardados quebrados": {**boa, "guardados": {"x": 1}}, "empresa sem nome": {**boa, "leads": {"99": {"status": "novo"}}},
-            "etapa que não existe": {**boa, "leads": {"2": {**clinica, "status": "vip"}}}}
+            "etapa que não existe": {**boa, "leads": {"2": {**clinica, "status": "vip"}}},
+            "nota sem texto": {**boa, "leads": {"2": {**clinica, "notes": [{"t": clinica["notes"][0]["t"], "type": "note"}]}}},
+            "atividade sem texto": {**boa, "leads": {"2": {**clinica, "activity": [{"t": clinica["activity"][0]["t"], "type": "status"}]}}},
+            "empresa sem nenhuma pista": {**boa, "leads": {"2": {**clinica, "quem": {}}}}}
         for nome, conteudo in recusados.items():
             with self.subTest(arquivo=nome):
                 self.abrir_copia(pagina, json.dumps(conteudo).encode())
@@ -671,6 +730,7 @@ class CrmTests(unittest.TestCase):
         uma.get_by_role("button", name="Salvar nota").click()
         outra.locator("#f-corpo").get_by_text("Gosta de café").wait_for()
         self.mover(uma, "Respondeu")
+        uma.evaluate("() => clearTimeout(relogioAviso)")  # o "Desfazer" some em 8 segundos, e a outra aba pode demorar mais que isso
         outra.locator("#palco tbody tr").get_by_text("Respondeu").wait_for()
         outra.bring_to_front()
         outra.locator("#f-titulo").click()
@@ -687,32 +747,75 @@ class CrmTests(unittest.TestCase):
                 self.assertIn(nota, pagina.locator("#f-corpo").inner_text())
         self.assertEqual(self.erros, [])
 
+    def test_a_nota_da_outra_aba_aparece_mesmo_lida_antes_do_aviso(self):
+        """Quem está escrevendo relê o que foi gravado a cada pausa. Se a nota da outra aba entrou assim, a tela ainda precisa mostrar."""
+        rota = gerar("cheio", empresas()) + "#lista/1/atividade"
+        uma, outra = self.abrir(rota), self.abrir(rota)  # em dois navegadores: o que uma grava só chega à outra pelas linhas abaixo
+        lance = outra.evaluate("() => { mudar('1', r => r.notes.unshift({ t: Date.now(), text: 'Da outra aba' })); const k = LANCE + lances()[0]; return [k, localStorage.getItem(k)]; }")
+        uma.evaluate("([k, v]) => { localStorage.setItem(k, v); atualizar(); }", lance)
+        nota = uma.locator("#f-corpo").get_by_text("Da outra aba")
+        self.assertEqual(nota.count(), 0, "ainda ninguém redesenhou")
+        uma.evaluate("([key]) => dispatchEvent(new StorageEvent('storage', { key }))", lance)
+        nota.wait_for()
+        self.assertEqual(self.erros, [])
+
     def test_aba_ocupada_nao_apaga_a_nota_da_outra(self):
         """O navegador demora a contar a uma aba presa numa tarefa o que a outra gravou, e ela grava por cima."""
         rota = gerar("cheio", empresas()) + "#lista/1/atividade"
-        presa = self.abrir(rota)
-        outra = self.aba(presa.context, rota)
         nota = "mudar('%s', r => r.notes.unshift({ t: Date.now(), text: '%s' }))"
-        presa.evaluate("() => { setTimeout(() => { const ate = performance.now() + 1200; while (performance.now() < ate); %s; }, 50); }"
-                       % (nota % (2, "Da aba presa")))
-        outra.wait_for_timeout(400)
-        outra.evaluate("() => { %s; }" % (nota % (1, "Da outra aba")))
-        presa.locator("#f-corpo").get_by_text("Da outra aba").wait_for()
-        outra.evaluate("location.hash = '#lista/2/atividade'")
-        outra.locator("#f-corpo").get_by_text("Da aba presa").wait_for()
-        notas = [n["text"] for r in self.guardado(presa)["leads"].values() for n in r["notes"]]
-        self.assertEqual(sorted(notas), ["Da aba presa", "Da outra aba"])
+        for fecha in (False, True):  # a aba que gravou continua aberta, ou fecha antes de a presa acordar
+            with self.subTest(fecha=fecha):
+                presa = self.abrir(rota)
+                contexto, outra = presa.context, self.aba(presa.context, rota)
+                presa.evaluate("() => { setTimeout(() => { const ate = performance.now() + 1200; while (performance.now() < ate); %s; }, 50); }"
+                               % (nota % (2, "Da aba presa")))
+                outra.wait_for_timeout(400)
+                outra.evaluate("() => { %s; mover('3', 'ganhou'); }" % (nota % (1, "Da outra aba")))
+                if fecha:
+                    outra.close()
+                presa.locator("#f-corpo").get_by_text("Da outra aba").wait_for()
+                if not fecha:
+                    outra.evaluate("location.hash = '#lista/2/atividade'")
+                    outra.locator("#f-corpo").get_by_text("Da aba presa").wait_for()
+                    outra.close()
+                depois = self.aba(contexto, rota)
+                presa.close()
+                for volta in ("com a outra aberta", "sozinha"):
+                    self.assertEqual(depois.evaluate("EMPRESAS.flatMap(l => reg(l.id).notes.map(n => n.text)).sort()"), ["Da aba presa", "Da outra aba"], volta)
+                    self.assertEqual(depois.evaluate("reg('3').status"), "ganhou", volta)
+                    depois.reload()
+                self.assertEqual(self.erros, [])
+
+    def test_voltar_a_pagina_nao_traz_texto_velho_para_a_nota(self):
+        """O navegador guarda o que estava digitado e devolve ao voltar. Aqui quem diz o que está na caixa é o CRM."""
+        rota = gerar("cheio", empresas()) + "#lista/1/atividade"
+        pagina = self.abrir(rota)
+        caixa = "#f-corpo textarea"
+        pagina.locator(caixa).fill("Pediu para ligar cedo")
+        (PASTA / "fora.html").write_text("<!DOCTYPE html><title>Outra</title>", encoding="utf-8")
+        pagina.goto((PASTA / "fora.html").as_uri())
+        outra = self.aba(pagina.context, rota)
+        self.assertEqual(outra.locator(caixa).input_value(), "Pediu para ligar cedo", "o texto começado continua")
+        outra.get_by_role("button", name="Salvar nota").click()
+        self.avisou(outra, "Nota salva")
+        pagina.evaluate("() => { setTimeout(() => history.back()); }")  # o go_back do Playwright às vezes não percebe que a página já abriu
+        pagina.locator("#f-corpo .nota").get_by_text("Pediu para ligar cedo").wait_for()
+        self.assertEqual(pagina.locator(caixa).input_value(), "")
         self.assertEqual(self.erros, [])
 
     def test_andamento_com_outro_nome_de_agencia(self):
-        for resposta, ficam in (("Sim, trazer para cá", por_etapa()["ganhou"]), ("Não, manter separado", [])):
+        conhecidas = [lead for lead in empresas() if lead["nome"] != "Cerâmica Barroluz"]  # uma das que têm andamento não está nesta lista
+        for resposta, ficam in (("Sim, trazer as 17", por_etapa()["ganhou"]), ("Não, manter separado", [])):
             with self.subTest(resposta=resposta):
                 chave = "invictus_crm:Nome Antigo"
-                pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento(chave))
-                velha, pergunta = self.cru(pagina, chave), pagina.get_by_text("É a mesma agência?")
-                self.assertIn("17 empresas daqui têm andamento salvo com o nome “Nome Antigo”", pergunta.inner_text())
+                pagina = self.abrir(gerar("menor", conhecidas) + "#quadro", salvo=andamento(chave))
+                velha, pergunta, janela = self.cru(pagina, chave), pagina.get_by_text("Há andamento com outro nome."), pagina.locator("#janela")
                 self.assertEqual(self.na_coluna(pagina, "ganhou"), [])
-                pagina.get_by_role("button", name=resposta).click()
+                pergunta.wait_for()
+                pagina.get_by_role("button", name="Conferir").click()
+                self.assertIn("com o nome “Nome Antigo”: 17 empresas, uma delas fora desta lista.", janela.inner_text())
+                self.assertEqual(sorted(janela.locator(".velhas b").all_inner_texts()), sorted(lead["nome"] for lead in DEMO["leads"] if lead.get("status", "novo") != "novo"))
+                janela.get_by_role("button", name=resposta).click()
                 for _ in ("na hora", "ao reabrir"):
                     self.assertEqual(sorted(self.na_coluna(pagina, "ganhou")), ficam)
                     self.assertEqual(pergunta.count(), 0)
@@ -771,6 +874,37 @@ class CrmTests(unittest.TestCase):
         situacao.click()
         situacao.get_by_text("Salvo na nuvem").wait_for()
         self.assertEqual(padaria["status"], "agendado")
+        nuvem.no_ar = False
+        pagina.reload()
+        situacao.get_by_text("Sem conexão").wait_for()
+        self.assertEqual(situacao.inner_text().strip(), "Sem conexão", "sem nada por enviar, nenhum número aparece")
+
+    def test_etapa_mudada_em_dois_computadores_quem_decide_e_a_pessoa(self):
+        nuvem = Nuvem(empresas())
+        rota = gerar("nuvem", empresas(), NA_NUVEM) + "#quadro/1"
+        um, outro = (self.abrir(rota, nuvem=nuvem) for _ in range(2))
+
+        def em_dia(pagina):
+            pagina.locator(".nuvem").click()
+            pagina.locator(".nuvem").get_by_text("Salvo na nuvem").wait_for()
+
+        em_dia(um), em_dia(outro)
+        nuvem.no_ar = False
+        self.mover(um, "Ganhou")
+        self.mover(outro, "Proposta")
+        nuvem.no_ar = True
+        em_dia(um), em_dia(outro), em_dia(um)
+        for pagina in (um, outro):
+            self.assertEqual(self.na_coluna(pagina, "ganhou"), ["Padaria Trigalume"], "enquanto ninguém confere, fica a mais avançada")
+            pagina.get_by_text("1 empresa com a etapa em dúvida.").wait_for()
+        outro.get_by_role("button", name="Conferir").click()
+        outro.locator("#janela").get_by_role("button", name="Padaria Trigalume: Proposta enviada").click()
+        self.assertFalse(outro.locator("#janela").is_visible(), "era a única")
+        em_dia(outro), em_dia(um)
+        for pagina in (um, outro):
+            self.assertEqual(self.na_coluna(pagina, "proposta"), ["Padaria Trigalume"])
+            self.assertEqual(pagina.get_by_text("com a etapa em dúvida").count(), 0)
+        self.assertEqual(nuvem.linhas["Padaria Trigalume"]["status"], "proposta")
 
     def test_nuvem_zerar(self):
         nuvem = Nuvem(empresas())
@@ -785,12 +919,14 @@ class CrmTests(unittest.TestCase):
         nuvem.no_ar = True
         nuvem.gravar("Padaria Trigalume", {"status": "agendado"})  # chegou de outro computador e ainda não apareceu aqui
         self.menu(pagina, "Zerar o andamento")
-        zerar = pagina.get_by_role("button", name="Baixar cópia e zerar")
+        zerar = pagina.get_by_role("button", name="Guardar cópia e zerar")
         zerar.wait_for()
-        aviso = "3 empresas voltam para Novo, sem notas, datas nem histórico, aqui e na nuvem."
+        aviso = "3 empresas voltam para Novo, sem notas, datas, histórico nem textos começados, aqui e na nuvem."
         self.assertIn(aviso, pagina.locator("#janela").inner_text())
         copia, _ = self.baixar(pagina, zerar.click)
         self.avisou(pagina, "Andamento zerado.")
+        pagina.wait_for_timeout(1500)  # as três sobem juntas, como qualquer mudança
+        pagina.locator(".nuvem").get_by_text("Salvo na nuvem").wait_for()
         self.assertEqual({linha["status"] for linha in nuvem.linhas.values()}, {"novo"})
         na_copia = sorted(registro["status"] for registro in json.loads(copia)["leads"].values())
         self.assertEqual(na_copia, ["agendado", "ganhou", "respondeu"], "a cópia leva também o que chegou por último")

@@ -18,13 +18,20 @@ const copia = v => JSON.parse(JSON.stringify(v));
 const loja = (id, nome, mais = {}) => ({ id, nome, cidade: 'Vila Inventada', endereco_completo: `Rua das Amostras, ${id}0`, telefone: `(00) 90000-000${id}`, ...mais });
 const LOJAS = [loja(1, 'Padaria Trigalume'), loja(2, 'Oficina Brumazul'), loja(3, 'Livraria Papeluna')];
 
-/* O que o navegador guarda. Dois CRMs abertos com o mesmo armazenamento são duas abas que se enxergam na hora. */
+/* O que o navegador guarda. Como nos de verdade, o limite é a soma de tudo, e trocar por algo menor sempre cabe.
+   Dois CRMs abertos com o mesmo armazenamento são duas abas que se enxergam na hora. */
 function armazenamento(chaves = {}, limite = Infinity, aoGravar) {
   const guarda = Object.defineProperties({}, { // só as chaves gravadas aparecem em Object.keys, como no navegador
     getItem: { value: k => (Object.hasOwn(guarda, k) ? guarda[k] : null) },
-    setItem: { value: (k, v) => { if (String(v).length > guarda.limite) throw new Error('QuotaExceededError'); guarda[k] = String(v); aoGravar?.(k, guarda[k]); } },
-    removeItem: { value: k => { delete guarda[k]; } },
+    setItem: { value: (k, v) => {
+      const cresce = String(v).length - (Object.hasOwn(guarda, k) ? guarda[k].length : -k.length);
+      if (guarda.recusa(k) || cresce > 0 && guarda.ocupado() + cresce > guarda.limite) throw new Error('QuotaExceededError');
+      guarda[k] = String(v); aoGravar?.(k, guarda[k]);
+    } },
+    removeItem: { value: k => { if (Object.hasOwn(guarda, k)) { delete guarda[k]; aoGravar?.(k, null); } } },
+    ocupado: { value: () => Object.entries(guarda).reduce((n, [k, v]) => n + k.length + v.length, 0) },
     limite: { value: limite, writable: true },
+    recusa: { value: () => false, writable: true },
   });
   return Object.assign(guarda, chaves);
 }
@@ -49,7 +56,7 @@ function abrir({ leads = [], salvo, v1, chaves = {}, guarda, agora = '2026-12-23
       return { ok: status < 300, status, text: async () => JSON.stringify(corpo) };
     },
     desenhar() {}, sumirAviso() {}, temaAtual: () => 'claro', convidarV1() {}, fecharJanela() {},
-    abrirFicha: (...a) => janelas.push(['ficha', ...a]), janelaMotivo: id => janelas.push(['motivo', id]), janelaZerar: mudou => janelas.push(['zerar', !!mudou]),
+    abrirFicha: (...a) => janelas.push(['ficha', ...a]), janelaMotivo: id => janelas.push(['motivo', id]), janelaZerar: mudou => janelas.push(['zerar', !!mudou]), janelaV1: mudou => janelas.push(['v1', !!mudou]), janelaAgencia: () => janelas.push(['agencia']),
     janelaRecado: (nome, texto) => janelas.push(['recado', texto]), janelaCom: () => janelaAberta, salvarCopia: () => copias.push(crm.ver('paraCopia()')),
     avisar: (texto, botoes = []) => avisos.push({ texto: texto.s ?? texto, botoes }),
   });
@@ -63,11 +70,14 @@ function abrir({ leads = [], salvo, v1, chaves = {}, guarda, agora = '2026-12-23
     estado: id => crm.ver(`soEstado(reg(${JSON.stringify(String(id))}))`),
     nota: (id, texto) => crm.fazer(`mudar(${JSON.stringify(String(id))}, r => r.notes.unshift({ t: Date.now(), text: ${JSON.stringify(texto)}, type: 'note', msg: ${JSON.stringify(texto)} }), 'Nota salva.')`),
     notas: id => crm.r(id).notes.map(n => n.text),
+    trazerV1: quais => crm.fazer(`decidirV1(daV1().map(parV1)${quais ? `.filter(${quais})` : ''})`), // como quem marcou estas e apertou Trazer
+    lances: () => Object.keys(guarda).filter(k => k.startsWith('invictus_lance:')).sort(),
     daEmpresa: nome => crm.ver(`EMPRESAS.filter(l => l.nome === ${JSON.stringify(nome)}).map(l => ({ ...reg(l.id), id: l.id, antes: !!l.antes }))`),
     emAndamento: () => crm.ver('comAndamento().map(l => l.nome)'),
     aviso: () => avisos.at(-1)?.texto,
     desfazer: () => avisos.at(-1).botoes.find(b => b.nome === 'Desfazer').acao(),
     fecharJanela: () => { janelaAberta = false; },
+    acertarRelogio: ms => { relogio += ms; for (const e of esperas.values()) e.quando += ms; }, // alguém mexeu no relógio do computador, e as esperas não dependem dele
     async passar(ms) { // adianta o relógio e roda o que estava marcado
       const ate = relogio + ms;
       for (let vez; (vez = [...esperas].filter(([, e]) => e.quando <= ate).sort((a, b) => a[1].quando - b[1].quando)[0]);) { esperas.delete(vez[0]); relogio = Math.max(relogio, vez[1].quando); await vez[1].f(); }
@@ -79,24 +89,26 @@ function abrir({ leads = [], salvo, v1, chaves = {}, guarda, agora = '2026-12-23
 }
 
 /* No Chrome e no Safari cada aba tem a sua cópia do que está guardado, e o recado de uma para a outra leva um instante.
-   Aqui é o teste que decide quando cada recado anda. */
+   Aqui é o teste que decide quando cada recado anda, e quando uma aba fecha. */
 function navegador(opcoes) {
-  const guardado = armazenamento(), abas = [], eu = {
+  const guardado = armazenamento(), abas = [], por = (onde, { k, v }) => { if (v === null) delete onde[k]; else onde[k] = v; };
+  const eu = {
     guardado, abas,
     aba(mais) {
-      const a = { saindo: [], chegando: [], porVoltar: 0 };
-      a.guarda = armazenamento({ ...guardado }, Infinity, (k, v) => { a.porVoltar++; a.saindo.push({ de: a, k, v }); });
+      const a = { saindo: [], chegando: [], porVoltar: {} };
+      a.guarda = armazenamento({ ...guardado }, Infinity, (k, v) => { a.porVoltar[k] = (a.porVoltar[k] || 0) + 1; a.saindo.push({ de: a, k, v }); });
       a.crm = abrir({ ...opcoes, ...mais, guarda: a.guarda });
       abas.push(a);
       return a;
     },
-    sair(a) { const m = a.saindo.shift(); if (m) { guardado[m.k] = m.v; for (const b of abas) b.chegando.push(m); } return !!m; },
-    chegar(a) { // enquanto a gravação da própria aba não volta, o que vem das outras não entra na cópia dela
+    sair(a) { const m = a.saindo.shift(); if (m) { por(guardado, m); for (const b of abas) b.chegando.push(m); } return !!m; },
+    chegar(a) { // enquanto a gravação da própria aba não volta, o que vem das outras para aquela mesma chave não entra na cópia dela
       const m = a.chegando.shift();
-      if (m?.de === a) a.porVoltar--;
-      else if (m) { if (!a.porVoltar) a.guarda[m.k] = m.v; a.crm.fazer('atualizar()'); }
+      if (m?.de === a) a.porVoltar[m.k]--;
+      else if (m) { if (!a.porVoltar[m.k]) por(a.guarda, m); a.crm.fazer('atualizar()'); }
       return !!m;
     },
+    fechar(a) { while (eu.sair(a)); abas.splice(abas.indexOf(a), 1); }, // o que ela já gravou chega ao navegador; o que vinha das outras, ela não vê mais
     assentar() { for (let n = 0; abas.some(a => eu.sair(a) || eu.chegar(a)); n++) assert.ok(n < 9999, 'as abas não param de gravar uma por cima da outra'); },
   };
   return eu;
