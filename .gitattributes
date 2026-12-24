@@ -1,0 +1,14 @@
+# Fim de linha igual em qualquer computador. Só os scripts do PowerShell usam o do Windows.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+
+*.png binary
+*.gif binary
+
+# O ZIP de cada versão leva só o que serve para usar. Testes e fotos ficam no repositório.
+/.gitattributes export-ignore
+/.github export-ignore
+/tests export-ignore
+/docs/telas export-ignore
+/docs/*.png export-ignore
+/docs/*.gif export-ignore
