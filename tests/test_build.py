@@ -13,6 +13,7 @@ class BuildTests(unittest.TestCase):
             "leads": [
                 {
                     "lead_id": 2,
+                    "lead_name": "B",
                     "context_hash": "abc",
                     "generated_at": "2026-09-17T00:00:00Z",
                     "drafts": [{"variant": "direta", "message": "Olá"}],
@@ -37,6 +38,8 @@ class BuildTests(unittest.TestCase):
         mesma = {"leads": [{"id": 1, "nome": "Padaria Trigalume"}]}
         self.assertEqual(merge_outreach(mesma, {"leads": [rascunho]}), 1)
         self.assertEqual(mesma["leads"][0]["outreach_drafts"], rascunho["drafts"])
+        sem_nome = {campo: valor for campo, valor in rascunho.items() if campo != "lead_name"}
+        self.assertEqual(merge_outreach({"leads": [{"id": 1, "nome": "Padaria Trigalume"}]}, {"leads": [sem_nome]}), 0, "sem o nome, não dá para saber de quem é")
 
     def test_endereco_e_chave_da_nuvem_so_vao_completos(self):
         tudo = {"SUPABASE_URL": "https://exemplo.supabase.co", "SUPABASE_ANON_KEY": "chave-de-mentira-bem-comprida", "AGENCIA": "Minha"}

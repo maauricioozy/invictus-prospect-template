@@ -46,7 +46,7 @@ OUT = TRABALHO / "index.html"
 def merge_outreach(data: dict, outreach: dict | None) -> int:
     """Anexa rascunhos aos leads sem alterar os arquivos de origem.
 
-    Os números recomeçam do 1 a cada busca. Por isso o nome também precisa bater:
+    Os números recomeçam do 1 a cada busca. Por isso o nome precisa vir e bater:
     um rascunho antigo não pode parar na empresa que hoje tem o número dele.
     """
     if not outreach:
@@ -55,7 +55,7 @@ def merge_outreach(data: dict, outreach: dict | None) -> int:
     merged = 0
     for lead in data.get("leads", []):
         item = by_id.get(lead.get("id"))
-        if not item or item.get("lead_name", lead.get("nome")) != lead.get("nome"):
+        if not item or not item.get("lead_name") or item["lead_name"] != lead.get("nome"):
             continue
         lead["outreach_drafts"] = item.get("drafts", [])
         lead["outreach_context_hash"] = item.get("context_hash", "")
