@@ -4,6 +4,65 @@ Todas as mudanças notáveis deste projeto são registradas aqui. O formato
 segue [Keep a Changelog](https://keepachangelog.com/) e o projeto adere
 ao [SemVer](https://semver.org/).
 
+## [2.0.0] - 2026-12-24
+
+O CRM foi redesenhado do zero, em todas as telas, e funciona sem internet. Cada
+empresa virou uma lojinha que ganha cor conforme a conversa anda.
+
+**Já usava a versão 1?** Antes de fazer outra busca, refaça a página com a mesma
+lista e abra no navegador de sempre. Ela mostra exemplos das conversas antigas e
+pergunta se são daquelas empresas. Nada é apagado.
+
+### Adicionado
+- **Hoje**, a tela que abre primeiro: a próxima conversa, a fila do dia e a
+  agenda dos próximos sete dias.
+- **Lista**, a tabela com ordem, etapa, cidade e filtros que mostram quantas
+  empresas cada um tem.
+- **Funil**: quantas empresas seguem de uma etapa para a outra, em qual contato
+  elas respondem e por que se perde.
+- **Desfazer**, no aviso que aparece depois de cada mudança ou com `Ctrl` + `Z`.
+- **Cópia de segurança** em um arquivo, que abre em outro computador.
+- Depois de abrir o WhatsApp, o CRM pergunta se a mensagem foi e, com um toque,
+  muda a etapa ou conta o contato.
+- Telas próprias para o celular, com botões do tamanho do dedo.
+- Teclas para trocar de tela, passar de uma empresa para outra e mudar a etapa.
+- Exemplo com 24 empresas inventadas, em todas as etapas. Eram seis.
+- Testes das telas no Chromium, no Firefox e no motor do Safari, e testes do
+  instalador.
+
+### Alterado
+- A página não busca mais nada na internet ao abrir. Antes, sem conexão, perdia
+  as cores, as letras e o arrastar.
+- **Baixar planilha** leva só as empresas do filtro. As colunas são separadas por
+  ponto e vírgula, que o Excel em português abre direto, e um texto que comece
+  como fórmula entra como texto.
+- Com o Supabase, o topo mostra se tudo subiu. O que for feito sem conexão espera
+  e sobe depois. Notas de dois aparelhos se juntam, em vez de uma apagar a outra.
+- Com a nuvem desligada, a página não leva o endereço nem a chave do Supabase.
+- O instalador baixa só o navegador sem janela que o projeto usa e ocupa cerca de
+  500 MB. Antes, o mesmo passo baixava dois navegadores.
+- Os guias foram reescritos para quem nunca abriu um terminal.
+
+### Corrigido
+- O instalador do Windows não abria. O PowerShell que vem no Windows lia os
+  acentos do arquivo errado e parava antes da primeira linha.
+- Os guias mandavam digitar `claude < PROMPT.md`, que o PowerShell não aceita.
+  Agora, basta abrir o `claude` e pedir para ele ler o arquivo.
+- Uma busca nova não troca mais as conversas de empresa. O CRM reconhece cada uma
+  pelo endereço no Google Maps, pelo CNPJ, pelo telefone ou pelo nome. Antes,
+  usava o número dela na lista, que mudava a cada busca.
+- Quem já tinha conversa e não veio na busca nova continua no CRM.
+- Duas abas abertas ao mesmo tempo não apagam mais as anotações uma da outra.
+- Abrir o CRM com o Supabase ligado não apaga mais o que só estava no navegador.
+- Os programas aceitam as chaves novas do Supabase, `sb_publishable_` e
+  `sb_secret_`. Antes, só as antigas funcionavam, e elas serão descontinuadas no
+  começo de 2027.
+- Rascunho de mensagem só entra na empresa para a qual foi escrito.
+- A proposta de valor e o que falta no site, vindos da pesquisa com IA, chegam à
+  ficha da empresa.
+- O tema claro é legível em todas as telas, e nada fica cortado entre 360 e
+  1.920 pixels de largura.
+
 ## [1.4.1] - 2026-12-23
 
 ### Corrigido
@@ -98,14 +157,14 @@ ao [SemVer](https://semver.org/).
 ### Alterado
 - Adapters de OpenAI e xAI compartilham a mesma base; o padrão continua sendo OpenAI.
 
-## [1.2.1] — 2026-09-17
+## [1.2.1] - 2026-09-17
 
 ### Corrigido
 - Workflow legado de lint volta a ficar verde. A dívida anterior à v1.2 fica
   registrada por arquivo, enquanto o módulo novo permanece sem exceções.
 - Assinatura do adapter ajustada para atender ao flake8 sem alterar o contrato.
 
-## [1.2.0] — 2026-09-17
+## [1.2.0] - 2026-09-17
 
 ### Adicionado
 - Bancada opcional de primeira abordagem assistida por IA.
@@ -123,7 +182,7 @@ ao [SemVer](https://semver.org/).
 - Arquivos de campanha, leads, rascunhos e HTML gerado permanecem ignorados pelo Git.
 - README agora alerta explicitamente contra publicar dados reais sem controle de acesso.
 
-## [1.1.0] — 2026-09-17
+## [1.1.0] - 2026-09-17
 
 Esta versão transforma o acompanhamento pós-abordagem em um fluxo
 operacional dentro do próprio CRM. A implementação passou mais tempo em
@@ -145,7 +204,7 @@ publicada com comportamento previsível e migração sem perda do histórico.
 - O reset do pipeline também limpa agenda, cadência e motivo de perda.
 - A exportação CSV agora inclui follow-ups, próximo passo e motivo de perda.
 
-## [1.0.1] — 2026-04-24
+## [1.0.1] - 2026-04-24
 
 Patch após o primeiro smoke test end-to-end com PostgREST.
 
@@ -170,7 +229,7 @@ Patch após o primeiro smoke test end-to-end com PostgREST.
   (localStorage do CRM) para o Supabase, preservando status, notas e
   atividade entre versões.
 
-## [1.0.0] — 2026-04-24
+## [1.0.0] - 2026-04-24
 
 Primeira versão pública. Pipeline completo de prospecção B2B local com
 Claude Code, modo incremental e CRM kanban.
