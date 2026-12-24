@@ -25,6 +25,7 @@ import argparse
 import io
 import json
 import os
+import re
 import sys
 from html import escape
 from pathlib import Path
@@ -57,6 +58,22 @@ def merge_outreach(data: dict, outreach: dict | None) -> int:
         lead["outreach_generated_at"] = item.get("generated_at", "")
         merged += 1
     return merged
+
+
+def dados_js(data: dict) -> str:
+    """Prepara os dados para dentro do <script>: sem o sinal de menor, nenhum texto fecha a tag."""
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
+def texto_js(valor: str) -> str:
+    """Prepara um texto do .env para ficar entre aspas simples no JavaScript."""
+    trocas = {"\\": "\\\\", "'": "\\'", "<": "\\u003c", "\n": "\\n", "\r": ""}
+    return "".join(trocas.get(letra, letra) for letra in valor)
+
+
+def preencher(modelo: str, valores: dict[str, str]) -> str:
+    """Troca os campos numa passada só, para um texto de empresa nunca ser lido como campo."""
+    return re.sub("|".join(map(re.escape, valores)), lambda campo: valores[campo.group()], modelo)
 
 
 def main() -> int:
@@ -96,16 +113,15 @@ def main() -> int:
 
     cloud_on = bool(supabase_url and supabase_key and agencia)
 
-    leads_json = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-
-    html = tpl
-    html = html.replace("__LEADS_DATA__", leads_json)
-    html = html.replace("__SUPABASE_URL__", supabase_url)
-    html = html.replace("__SUPABASE_ANON_KEY__", supabase_key)
-    html = html.replace("__AGENCIA__", agencia.replace("'", "\\'"))
-    html = html.replace("__SEGMENTO__", segmento.replace("'", "\\'"))
-    html = html.replace("__CIDADE__", cidade.replace("'", "\\'"))
-    html = html.replace("__DESCRICAO__", escape(descricao))
+    html = preencher(tpl, {
+        "__LEADS_DATA__": dados_js(data),
+        "__SUPABASE_URL__": texto_js(supabase_url),
+        "__SUPABASE_ANON_KEY__": texto_js(supabase_key),
+        "__AGENCIA__": texto_js(agencia),
+        "__SEGMENTO__": texto_js(segmento),
+        "__CIDADE__": texto_js(cidade),
+        "__DESCRICAO__": escape(descricao),
+    })
 
     output.write_text(html, encoding="utf-8")
     kb = output.stat().st_size / 1024
