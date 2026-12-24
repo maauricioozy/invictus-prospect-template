@@ -3,7 +3,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { abrir, armazenamento, copia, loja, AGENCIA, ESTADO_141, LOJAS } = require('./crm_de_mentira.js');
+const { abrir, armazenamento, copia, loja, navegador, sorteio, AGENCIA, ESTADO_141, LOJAS } = require('./crm_de_mentira.js');
 
 const V1 = ESTADO_141.invictus_crm, daVersao1 = (mais = {}) => abrir({ leads: ESTADO_141.leads, v1: V1, ...mais });
 const DEPOIS = '2026-12-24T08:00:00'; // a hora de uma busca mais nova que a do CRM de mentira
@@ -271,6 +271,113 @@ test('duas abas: a mudança de uma não apaga a da outra, mesmo que o aviso do n
   outra.fazer("mover('3', 'respondeu')");
   const depois = abrir({ leads: LOJAS, guarda });
   assert.deepEqual([[1, 2, 3].map(id => depois.r(id).status), depois.notas(2)], [['abordado', 'ganhou', 'respondeu'], ['da primeira aba']]);
+});
+
+test('duas abas gravando no mesmo instante: a que foi atropelada percebe e junta as duas', () => {
+  const nav = navegador({ leads: LOJAS }), uma = nav.aba(), outra = nav.aba();
+  uma.crm.nota(1, 'da primeira aba');
+  outra.crm.fazer("rascunhar('1', 'nota-nova', 'texto começado'); guardarRascunho(); mover('2', 'ganhou')");
+  nav.sair(uma);
+  while (nav.sair(outra)); // a segunda gravou por cima sem saber da nota
+  assert.doesNotMatch(nav.guardado[`invictus_crm:${AGENCIA}`], /da primeira aba/, 'é este o perigo');
+  nav.assentar();
+  for (const { crm } of nav.abas) assert.deepEqual([crm.notas(1), crm.r(1).rascunho, crm.r(2).status], [['da primeira aba'], { 'nota-nova': 'texto começado' }, 'ganhou']);
+  const depois = nav.aba().crm;
+  assert.deepEqual([depois.notas(1), depois.r(2).status], [['da primeira aba'], 'ganhou'], 'e é isso que fica guardado');
+});
+
+test('texto começado numa aba e nota salva na outra, no mesmo instante: os dois ficam', () => {
+  const nav = navegador({ leads: LOJAS }), uma = nav.aba(), outra = nav.aba();
+  uma.crm.nota(1, 'da primeira aba');
+  outra.crm.fazer("rascunhar('1', 'nota-nova', 'texto começado'); guardarRascunho()");
+  nav.assentar();
+  for (const { crm } of nav.abas) assert.deepEqual([crm.notas(1), crm.r(1).rascunho], [['da primeira aba'], { 'nota-nova': 'texto começado' }]);
+});
+
+test('aba atropelada não traz de volta o que ela já tinha tirado', () => {
+  const nav = navegador({ leads: LOJAS }), uma = nav.aba(), outra = nav.aba();
+  uma.crm.fazer("rascunhar('1', 'nota-nova', 'ligar para a dona'); guardarRascunho()");
+  uma.crm.nota(2, 'nota errada');
+  nav.assentar(); // até aqui as duas sabem o mesmo
+  uma.crm.desfazer();
+  uma.crm.fazer("mudar('1', r => { r.notes.unshift({ t: Date.now(), text: 'ligar para a dona' }); esquecerRascunho(r, 'nota-nova'); })");
+  outra.crm.fazer("mover('3', 'respondeu')");
+  nav.sair(uma); nav.sair(uma); nav.sair(outra);
+  nav.assentar();
+  for (const { crm } of nav.abas) assert.deepEqual([crm.notas(1), crm.r(1).rascunho, crm.notas(2), crm.r(3).status], [['ligar para a dona'], undefined, [], 'respondeu']);
+});
+
+test('zerar numa aba enquanto a outra grava: zera assim mesmo, e só o que é novo fica', async () => {
+  const nav = navegador({ leads: LOJAS }), uma = nav.aba(), outra = nav.aba();
+  for (const id of [1, 2, 3]) uma.crm.nota(id, `antiga ${id}`);
+  uma.crm.fazer("incluirAntiga({ nome: 'Loja de outra busca', cidade: 'Vila Inventada' }, registro({ status: 'ganhou' })); gravar()");
+  nav.assentar();
+  await uma.crm.fazer('zerarMesmo(4)');
+  outra.crm.nota(2, 'nova');
+  while (nav.sair(uma));
+  nav.assentar();
+  for (const { crm } of nav.abas) assert.deepEqual([crm.emAndamento(), crm.notas(2), crm.ver('EMPRESAS.length'), crm.ver('estado.zerado') > 0], [['Oficina Brumazul'], ['nova'], 3, true]);
+});
+
+test('aba esquecida aberta há dias não acha que foi atropelada', async () => {
+  const nav = navegador({ leads: LOJAS }), esquecida = nav.aba(), outra = nav.aba();
+  esquecida.crm.nota(1, 'de dois dias atrás');
+  nav.assentar();
+  for (const { crm } of nav.abas) await crm.passar(2 * 864e5);
+  outra.crm.fazer("mudar('1', r => { r.notes = []; })");
+  nav.assentar();
+  for (const { crm } of nav.abas) assert.deepEqual([crm.notas(1), Object.keys(crm.ver('vezes')).length], [[], 1]);
+});
+
+test('ir e voltar também é decisão: vale a última mudança de etapa', async () => {
+  const nav = navegador({ leads: LOJAS }), uma = nav.aba(), outra = nav.aba();
+  uma.crm.fazer("mover('2', 'ganhou')");
+  nav.assentar(); // as duas sabem que ela ganhou
+  for (const [aba, etapa] of [[uma, 'abordado'], [outra, 'respondeu'], [uma, 'ganhou']]) {
+    for (const { crm } of nav.abas) await crm.passar(1000);
+    aba.crm.fazer(`mover('2', '${etapa}')`);
+  }
+  nav.assentar();
+  for (const { crm } of nav.abas) assert.equal(crm.r(2).status, 'ganhou');
+});
+
+test('sem espaço para gravar, e outra aba grava no meio: quando couber, as duas coisas ficam', () => {
+  const nav = navegador({ leads: LOJAS }), uma = nav.aba(), outra = nav.aba();
+  uma.guarda.limite = 10;
+  uma.crm.nota(1, 'não coube');
+  assert.equal(uma.crm.ver('semGravar'), true);
+  outra.crm.nota(2, 'da outra aba');
+  nav.assentar();
+  assert.deepEqual([uma.crm.notas(1), uma.crm.notas(2)], [['não coube'], ['da outra aba']]);
+  uma.guarda.limite = Infinity;
+  uma.crm.fazer("mover('3', 'ganhou')");
+  nav.assentar();
+  for (const crm of [...nav.abas, nav.aba()].map(a => a.crm)) assert.deepEqual([crm.notas(1), crm.notas(2), crm.r(3).status], [['não coube'], ['da outra aba'], 'ganhou']);
+});
+
+/* Com três abas gravando no mesmo instante, uma nota desfeita pode reaparecer: na dúvida, o CRM fica com a nota. */
+for (const quantas of [2, 3]) test(`${quantas} abas gravando à vontade, com os recados fora de hora: no fim todas têm tudo`, async () => {
+  for (let semente = 1; semente <= 60; semente++) {
+    const nav = navegador({ leads: LOJAS }), sorte = sorteio(semente), notas = new Set(), etapas = {};
+    for (let i = 0; i < quantas; i++) nav.aba();
+    for (let i = 0; i < 50; i++) {
+      const a = nav.abas[sorte(quantas)], id = 1 + sorte(3), texto = `nota ${i}`, [ultima] = a.crm.notas(id), era = a.crm.r(id).status;
+      for (const { crm } of nav.abas) await crm.passar(100); // o mesmo relógio para todas, e os textos começados se guardam sozinhos
+      const vez = sorte(9);
+      if (vez < 2) { a.crm.nota(id, texto); notas.add(texto); }
+      if (vez === 2) { a.crm.fazer(`mover('${id}', '${['abordado', 'respondeu', 'ganhou'][sorte(3)]}')`); if (a.crm.r(id).status !== era) etapas[id] = a.crm.r(id).status; }
+      if (vez === 3) a.crm.fazer(`rascunhar('${id}', 'nota-nova', '${texto}')`);
+      if (vez > 3 && vez < 8) nav[vez > 5 ? 'chegar' : 'sair'](a);
+      if (vez === 8 && ultima) { a.crm.fazer(`mudar('${id}', r => { r.notes = r.notes.filter(n => n.text !== '${ultima}'); })`); notas.delete(ultima); }
+    }
+    for (const { crm } of nav.abas) await crm.passar(700);
+    nav.assentar();
+    const [primeira, ...demais] = [...nav.abas, nav.aba()].map(({ crm }) => crm.ver('paraGravar().leads')), tem = new Set(Object.values(primeira).flatMap(r => r.notes.map(n => n.text)));
+    for (const outra of demais) assert.deepEqual(outra, primeira, `semente ${semente}: as abas ficaram diferentes`);
+    assert.deepEqual([...notas].filter(n => !tem.has(n)), [], `semente ${semente}: sumiu nota`);
+    if (quantas === 2) assert.deepEqual([...tem].filter(n => !notas.has(n)), [], `semente ${semente}: voltou nota que tinha sido desfeita`);
+    for (const id of Object.keys(etapas)) assert.equal(nav.abas[0].crm.r(id).status, etapas[id], `semente ${semente}: não valeu a última etapa`);
+  }
 });
 
 test('texto que está sendo escrito não some quando outra aba grava, nem volta depois de salvo', async () => {

@@ -3,7 +3,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { abrir, comNuvem, copia, loja, nuvemFalsa, ESTADO_141, LOJAS } = require('./crm_de_mentira.js');
+const { abrir, comNuvem, copia, loja, navegador, nuvemFalsa, sorteio, ESTADO_141, LOJAS } = require('./crm_de_mentira.js');
 
 const [PADARIA, OFICINA, LIVRARIA] = LOJAS;
 const textos = linha => linha.notes.map(n => n.text);
@@ -98,6 +98,71 @@ test('os dois mudaram a etapa: vale a mudança mais recente, e o histórico guar
   cedo.fazer("mover('1', 'respondeu')"); // mudou antes, e só agora conseguiu enviar
   await cedo.passar(1500);
   assert.deepEqual([falsa.linhas[0].status, cedo.r(1).status, falsa.linhas[0].activity.map(a => a.para)], ['proposta', 'proposta', ['proposta', 'respondeu']]);
+});
+
+test('um computador mudou a etapa e voltou atrás depois do outro: a decisão mais recente vale nos dois', async () => {
+  const falsa = nuvemFalsa([{ ...PADARIA, status: 'ganhou' }]), [um, outro] = await computadores(falsa);
+  um.fazer("mover('1', 'proposta')");
+  for (const crm of [um, outro]) await crm.passar(500);
+  outro.fazer("mover('1', 'respondeu')");
+  for (const crm of [um, outro]) await crm.passar(500);
+  um.fazer("mover('1', 'ganhou')");
+  await outro.passar(1500);
+  await um.passar(1500);
+  await outro.fazer('sincronizar(true)');
+  assert.deepEqual([falsa.linhas[0].status, um.r(1).status, outro.r(1).status], ['ganhou', 'ganhou', 'ganhou']);
+});
+
+test('aba atropelada junta o que é dela e envia de primeira, com a versão mais nova da nuvem', async () => {
+  const falsa = nuvemFalsa([PADARIA]), nav = navegador({ leads: LOJAS, nuvem: p => falsa.responder(p) }), uma = nav.aba(), outra = nav.aba();
+  for (const { crm } of nav.abas) { await crm.fazer('sincronizar()'); nav.assentar(); }
+  outra.crm.fazer("mover('1', 'respondeu')");
+  await outra.crm.passar(1500); // já está na nuvem, e o recado ainda não chegou à outra aba
+  uma.crm.nota(1, 'da primeira aba');
+  nav.sair(uma);
+  nav.assentar();
+  await uma.crm.passar(1500);
+  assert.deepEqual([textos(falsa.linhas[0]), falsa.linhas[0].status, gravacoes(uma.crm).length, situacao(uma.crm)], [['da primeira aba'], 'respondeu', 1, 'Salvo na nuvem']);
+});
+
+test('aba atropelada não esquece o que já tinha lido da nuvem, nem envia de novo', async () => {
+  const falsa = nuvemFalsa([PADARIA]), nav = navegador({ leads: LOJAS, nuvem: p => falsa.responder(p) }), uma = nav.aba(), outra = nav.aba();
+  for (const { crm } of nav.abas) { await crm.fazer('sincronizar()'); nav.assentar(); }
+  falsa.gravar(falsa.linhas[0], { status: 'respondeu' });
+  await uma.crm.fazer('sincronizar(true)');
+  outra.crm.fazer("rascunhar('1', 'nota-nova', 'texto começado'); guardarRascunho()"); // sem saber da etapa nova
+  while (nav.sair(uma));
+  nav.assentar();
+  for (const { crm } of nav.abas) {
+    await crm.passar(1500);
+    assert.deepEqual([crm.r(1).status, crm.r(1).rascunho, crm.r(1).versao, situacao(crm), gravacoes(crm).length], ['respondeu', { 'nota-nova': 'texto começado' }, falsa.linhas[0].updated_at, 'Salvo na nuvem', 0]);
+  }
+});
+
+test('duas abas e outro computador mexendo ao mesmo tempo: toda nota chega à nuvem e aos três', async () => {
+  for (let semente = 1; semente <= 30; semente++) {
+    const falsa = nuvemFalsa(LOJAS), nav = navegador({ leads: LOJAS, nuvem: p => falsa.responder(p) }), sorte = sorteio(semente), notas = new Set();
+    nav.aba(); nav.aba();
+    const todos = [...nav.abas.map(a => a.crm), comNuvem(falsa)];
+    for (const crm of todos) await crm.fazer('sincronizar()');
+    const mexe = () => {
+      const crm = todos[sorte(3)], id = 1 + sorte(3), texto = `nota ${notas.size + 1}`;
+      if (sorte(3)) { crm.nota(id, texto); notas.add(texto); } else crm.fazer(`mover('${id}', '${['abordado', 'respondeu', 'ganhou'][sorte(3)]}')`);
+    };
+    falsa.antes = () => { if (!sorte(5)) mexe(); const a = nav.abas[sorte(2)]; nav[sorte(2) ? 'chegar' : 'sair'](a); }; // no meio do pedido também
+    for (let i = 0; i < 25; i++) {
+      for (const crm of todos) await crm.passar(400);
+      if (sorte(2)) mexe();
+      const a = nav.abas[sorte(2)];
+      nav[sorte(2) ? 'chegar' : 'sair'](a);
+    }
+    falsa.antes = null;
+    for (let volta = 0; volta < 3; volta++) { nav.assentar(); for (const crm of todos) { await crm.passar(1500); await crm.fazer('sincronizar(true)'); } }
+    nav.assentar();
+    const quais = notas => notas.flat().sort(), todas = [...notas].sort();
+    assert.deepEqual(quais(falsa.linhas.map(textos)), todas, `semente ${semente}: faltou ou sobrou nota na nuvem`);
+    for (const crm of todos) assert.deepEqual([quais([1, 2, 3].map(crm.notas)), situacao(crm), [1, 2, 3].map(id => crm.r(id).status)], [todas, 'Salvo na nuvem', LOJAS.map(l => falsa.da(l.nome).status)], `semente ${semente}`);
+  }
 });
 
 test('o que mudou enquanto a gravação ia também sobe', async () => {

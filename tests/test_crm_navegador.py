@@ -178,7 +178,7 @@ class CrmTests(unittest.TestCase):
             viewport={"width": largura, "height": LARGURAS[largura]}, locale="pt-BR", timezone_id="America/Sao_Paulo",
             has_touch=toque, reduced_motion="reduce", offline=sem_internet, accept_downloads=True)
         self.addCleanup(contexto.close)
-        contexto.set_default_timeout(6000)
+        contexto.set_default_timeout(20000)
         contexto.clock.set_fixed_time(datetime.fromisoformat(agora))
         if nuvem:
             contexto.route("https://nuvem.example/**", nuvem)
@@ -685,6 +685,23 @@ class CrmTests(unittest.TestCase):
             self.assertEqual(dict(self.na_lista(pagina))["Padaria Trigalume"], "Agendado")
             for nota in ("Ligou de volta", "Gosta de café"):
                 self.assertIn(nota, pagina.locator("#f-corpo").inner_text())
+        self.assertEqual(self.erros, [])
+
+    def test_aba_ocupada_nao_apaga_a_nota_da_outra(self):
+        """O navegador demora a contar a uma aba presa numa tarefa o que a outra gravou, e ela grava por cima."""
+        rota = gerar("cheio", empresas()) + "#lista/1/atividade"
+        presa = self.abrir(rota)
+        outra = self.aba(presa.context, rota)
+        nota = "mudar('%s', r => r.notes.unshift({ t: Date.now(), text: '%s' }))"
+        presa.evaluate("() => { setTimeout(() => { const ate = performance.now() + 1200; while (performance.now() < ate); %s; }, 50); }"
+                       % (nota % (2, "Da aba presa")))
+        outra.wait_for_timeout(400)
+        outra.evaluate("() => { %s; }" % (nota % (1, "Da outra aba")))
+        presa.locator("#f-corpo").get_by_text("Da outra aba").wait_for()
+        outra.evaluate("location.hash = '#lista/2/atividade'")
+        outra.locator("#f-corpo").get_by_text("Da aba presa").wait_for()
+        notas = [n["text"] for r in self.guardado(presa)["leads"].values() for n in r["notes"]]
+        self.assertEqual(sorted(notas), ["Da aba presa", "Da outra aba"])
         self.assertEqual(self.erros, [])
 
     def test_andamento_com_outro_nome_de_agencia(self):

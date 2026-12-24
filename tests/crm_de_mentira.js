@@ -18,11 +18,11 @@ const copia = v => JSON.parse(JSON.stringify(v));
 const loja = (id, nome, mais = {}) => ({ id, nome, cidade: 'Vila Inventada', endereco_completo: `Rua das Amostras, ${id}0`, telefone: `(00) 90000-000${id}`, ...mais });
 const LOJAS = [loja(1, 'Padaria Trigalume'), loja(2, 'Oficina Brumazul'), loja(3, 'Livraria Papeluna')];
 
-/* O que o navegador guarda. Dois CRMs abertos com o mesmo armazenamento são duas abas. */
-function armazenamento(chaves = {}, limite = Infinity) {
+/* O que o navegador guarda. Dois CRMs abertos com o mesmo armazenamento são duas abas que se enxergam na hora. */
+function armazenamento(chaves = {}, limite = Infinity, aoGravar) {
   const guarda = Object.defineProperties({}, { // só as chaves gravadas aparecem em Object.keys, como no navegador
     getItem: { value: k => (Object.hasOwn(guarda, k) ? guarda[k] : null) },
-    setItem: { value: (k, v) => { if (String(v).length > guarda.limite) throw new Error('QuotaExceededError'); guarda[k] = String(v); } },
+    setItem: { value: (k, v) => { if (String(v).length > guarda.limite) throw new Error('QuotaExceededError'); guarda[k] = String(v); aoGravar?.(k, guarda[k]); } },
     removeItem: { value: k => { delete guarda[k]; } },
     limite: { value: limite, writable: true },
   });
@@ -78,6 +78,31 @@ function abrir({ leads = [], salvo, v1, chaves = {}, guarda, agora = '2026-12-23
   return crm;
 }
 
+/* No Chrome e no Safari cada aba tem a sua cópia do que está guardado, e o recado de uma para a outra leva um instante.
+   Aqui é o teste que decide quando cada recado anda. */
+function navegador(opcoes) {
+  const guardado = armazenamento(), abas = [], eu = {
+    guardado, abas,
+    aba(mais) {
+      const a = { saindo: [], chegando: [], porVoltar: 0 };
+      a.guarda = armazenamento({ ...guardado }, Infinity, (k, v) => { a.porVoltar++; a.saindo.push({ de: a, k, v }); });
+      a.crm = abrir({ ...opcoes, ...mais, guarda: a.guarda });
+      abas.push(a);
+      return a;
+    },
+    sair(a) { const m = a.saindo.shift(); if (m) { guardado[m.k] = m.v; for (const b of abas) b.chegando.push(m); } return !!m; },
+    chegar(a) { // enquanto a gravação da própria aba não volta, o que vem das outras não entra na cópia dela
+      const m = a.chegando.shift();
+      if (m?.de === a) a.porVoltar--;
+      else if (m) { if (!a.porVoltar) a.guarda[m.k] = m.v; a.crm.fazer('atualizar()'); }
+      return !!m;
+    },
+    assentar() { for (let n = 0; abas.some(a => eu.sair(a) || eu.chegar(a)); n++) assert.ok(n < 9999, 'as abas não param de gravar uma por cima da outra'); },
+  };
+  return eu;
+}
+const sorteio = semente => { let x = semente * 7919; return n => (x = (x * 48271) % 2147483647) % n; }; // sempre a mesma sequência para a mesma semente
+
 /* Um Supabase de mentira, com o que importa do verdadeiro: devolve só as colunas pedidas, no máximo mil linhas,
    muda updated_at a cada gravação, põe hora nas datas e devolve as chaves do JSON em outra ordem.
    antes e depois rodam em volta de cada pedido, para o teste atrasar, falhar ou gravar no meio. */
@@ -112,4 +137,4 @@ function nuvemFalsa(linhas = [], mais = {}) {
 }
 const comNuvem = (falsa, mais = {}) => abrir({ leads: LOJAS, nuvem: p => falsa.responder(p), ...mais });
 
-module.exports = { abrir, armazenamento, comNuvem, copia, loja, nuvemFalsa, AGENCIA, ESTADO_141, LOJAS };
+module.exports = { abrir, armazenamento, comNuvem, copia, loja, navegador, nuvemFalsa, sorteio, AGENCIA, ESTADO_141, LOJAS };

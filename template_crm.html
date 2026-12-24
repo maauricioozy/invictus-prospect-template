@@ -1252,18 +1252,18 @@ const marca = x => `${x.t}|${x.text || x.msg}`;
 const marcas = r => [...r.notes, ...r.activity].map(marca);
 const ordenado = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x); // a nuvem devolve as chaves em outra ordem
 const igual = (a, b) => ordenado(a) === ordenado(b);
-const GRUPOS = [ // campos que mudam juntos, e as anotações que dizem quando foi
-  { campos: ['status', 'motivo_perda', 'followup_num'], tipos: ['status', 'perda', 'followup'] },
-  { campos: ['proximo_passo_em', 'proximo_passo_tipo', 'proximo_passo_nota'], tipos: ['agenda', 'status', 'followup'] },
+const GRUPOS = [ // campos que mudam juntos, as anotações que só eles deixam e as que dizem quando foi
+  { campos: ['status', 'motivo_perda', 'followup_num'], suas: ['status', 'perda', 'followup'], tipos: ['status', 'perda', 'followup'] },
+  { campos: ['proximo_passo_em', 'proximo_passo_tipo', 'proximo_passo_nota'], suas: ['agenda'], tipos: ['agenda', 'status', 'followup'] },
 ];
 const recorte = (r, campos) => Object.fromEntries(campos.map(c => [c, r[c]]));
-/* base é como estava quando os dois lados eram iguais. O que só um lado mudou, fica. Se os dois mudaram a mesma
-   coisa, vale a mudança mais recente. Notas e histórico se somam, menos o que um dos lados tirou. */
+/* base é como estava quando os dois lados eram iguais. O que só um lado mudou, fica, e quem foi e voltou também mudou.
+   Se os dois mudaram a mesma coisa, vale a mudança mais recente. Notas e histórico se somam, menos o que um dos lados tirou. */
 function tresLados(aqui, la, base = registro({})) {
   const junto = {}, quando = (r, tipos) => Math.max(0, ...r.activity.filter(a => tipos.includes(a.type)).map(a => a.t));
-  for (const { campos, tipos } of GRUPOS) {
-    const [a, b, c] = [aqui, la, base].map(r => recorte(r, campos));
-    Object.assign(junto, igual(a, c) ? b : igual(b, c) ? a : quando(la, tipos) > quando(aqui, tipos) ? b : a);
+  for (const { campos, suas, tipos } of GRUPOS) {
+    const [a, b, c] = [aqui, la, base].map(r => ({ tem: recorte(r, campos), suas: quando(r, suas), em: quando(r, tipos) })), mudou = x => !igual(x.tem, c.tem) || x.suas > c.suas;
+    Object.assign(junto, (!mudou(a) || mudou(b) && b.em > a.em ? b : a).tem);
   }
   const escolha = v => { const [a, b, c] = [aqui, la, base].map(r => r.outreach_state[v]); return igual(a, c) ? b : igual(b, c) ? a : (b?.t || 0) > (a?.t || 0) ? b : a; };
   junto.outreach_state = Object.fromEntries([...new Set([aqui, la].flatMap(r => Object.keys(r.outreach_state)))].map(v => [v, escolha(v)]).filter(([, s]) => s));
@@ -1303,6 +1303,7 @@ const fichaMinima = r => ({ nome: r.nome, cidade: maiuscula(r.quem.cidade), cnpj
 const listarCidades = () => { CIDADES = [...new Set(EMPRESAS.map(l => l.cidade).filter(Boolean))].sort((a, b) => a.localeCompare(b)); };
 function montar(lido) {
   const { leads, guardados, ...resto } = lido || {};
+  delete resto.vezes;
   estado = { ...resto, leads: {} }; EMPRESAS = []; porId = new Map();
   const salvos = [...Object.entries(leads || {}).map(([id, r]) => registro({ ...r, id })), ...emLista(guardados).map(registro)].filter(r => r.quem && valeGuardar(r));
   const { pares, sobras } = casar(salvos, DO_ARQUIVO), zerado = estado.zerado > Date.parse(LEADS.gerado_em); // quem zerou depois desta busca não quer de volta o andamento que veio nela
@@ -1323,18 +1324,57 @@ const tirarVazias = () => montar(JSON.parse(JSON.stringify(paraGravar()))); // e
 
 let gravado = null, semGravar = false, relogioRascunho;
 const comRascunho = new Set(); // empresas com texto digitado que ainda não foi para o navegador
+/* O navegador leva um instante para contar a uma aba o que a outra gravou, e nesse instante uma pode gravar por cima da
+   outra sem saber. Por isso cada gravação leva a conta de quantas vezes cada aba já gravou: { aba: [vezes, quando] }.
+   Se chega uma versão que não conta a última gravação desta aba, ela foi atropelada e refaz ali o que ficou de fora. */
+const ABA = `aba-${Math.random().toString(36).slice(2, 8)}`, DIA = 864e5, historia = []; // historia: as últimas versões que passaram por esta aba
+let vezes = {}, gravei = 0;
+const lerVezes = v => Object.fromEntries(Object.entries(v?.vezes || {}).filter(([, x]) => Array.isArray(x)));
+function conhece(esta, outra) { // tudo o que foi gravado na outra também está nesta? Aba que não grava há um dia sai da conta
+  const em = Math.max(0, ...Object.values(esta).map(([, t]) => t));
+  return Object.entries(outra).every(([aba, [n, t]]) => (esta[aba]?.[0] || 0) >= n || em - t > DIA);
+}
+function lembrar(texto, conta) {
+  gravado = texto; vezes = conta;
+  historia.push([conta, texto]);
+  while (historia.length > 30 || historia.length > 3 && historia.length * texto?.length > 3e7) historia.shift();
+}
 function gravar() { // sem espaço para tudo, guarda ao menos as etapas e as notas
   semGravar = ![true, false].some(comDados => {
-    try { const texto = JSON.stringify(paraGravar(comDados)); if (texto !== gravado) localStorage.setItem(CHAVE, texto); gravado = texto; return true; } catch (e) { return false; }
+    try {
+      const dados = paraGravar(comDados), t = Date.now();
+      if (JSON.stringify({ vezes, ...dados }) === gravado) return true;
+      const conta = { ...Object.fromEntries(Object.entries(vezes).filter(([, x]) => t - x[1] <= DIA)), [ABA]: [++gravei, t] }, texto = JSON.stringify({ vezes: conta, ...dados });
+      localStorage.setItem(CHAVE, texto);
+      lembrar(texto, conta);
+      return true;
+    } catch (e) { return false; }
   });
   if (!semGravar) comRascunho.clear();
 }
+const comoEsta = () => ({ estado, registros: new Map(EMPRESAS.map(l => [l, reg(l.id)])) });
 function atualizar() { // outra aba pode ter gravado depois desta: antes de mudar qualquer coisa, vale o que está no navegador
-  let la, lido;
-  try { la = localStorage.getItem(CHAVE); if (!la || la === gravado || semGravar) return; lido = JSON.parse(la); } catch (e) { return; }
-  const digitado = [...comRascunho].map(id => [id, reg(id)?.rascunho]);
-  montar(lido); gravado = la;
+  let la, lido, era;
+  try { la = localStorage.getItem(CHAVE); if (!la || la === gravado) return; lido = JSON.parse(la); } catch (e) { return; }
+  const conta = lerVezes(lido), sabia = vezes, meu = (semGravar || sabia[ABA] && !conhece(conta, { [ABA]: sabia[ABA] })) && comoEsta(), digitado = [...comRascunho].map(id => [id, reg(id)?.rascunho]);
+  if (meu) { montar(JSON.parse(historia.findLast(([c]) => conhece(conta, c) && conhece(sabia, c))?.[1] ?? null)); era = comoEsta(); }
+  montar(lido); lembrar(la, conta);
+  if (meu) { refazer(meu, era); return gravar(); }
   for (const [id, texto] of digitado) if (texto && reg(id)) reg(id).rascunho = texto;
+}
+function refazer(meu, era) { // era: a última versão que as duas abas conheciam
+  for (const c of Object.keys({ ...era.estado, ...meu.estado })) if (c !== 'leads' && !igual(meu.estado[c], era.estado[c])) estado[c] = meu.estado[c];
+  for (const l of new Set([...meu.registros.keys(), ...era.registros.keys()])) {
+    const [m, e] = [meu, era].map(x => x.registros.get(l) || registro({}));
+    if (igual(m, e)) continue;
+    if (!reg(l.id)) incluir(l, registro({}));
+    const r = reg(l.id), junto = tresLados(m, r, e), novo = (Date.parse(m.versao) || 0) > (Date.parse(r.versao) || 0) ? m : r; // novo: quem falou com a nuvem por último
+    const { naNuvem, versao } = novo, base = novo.subir ? novo.base : naNuvem && soEstado(novo), subir = naNuvem ? !base || !igual(junto, base) : m.subir || r.subir;
+    const rascunho = Object.fromEntries(Object.keys({ ...r.rascunho, ...m.rascunho }).map(c => [c, (m.rascunho?.[c] === e.rascunho?.[c] ? r : m).rascunho?.[c]]).filter(([, t]) => t !== undefined));
+    Object.assign(r, structuredClone({ ...junto, naNuvem, versao, tentou: m.tentou || r.tentou, subir: subir || undefined, base: subir ? base : undefined,
+      rascunho: Object.keys(rascunho).length ? rascunho : undefined, mexido: Math.max(m.mexido || 0, r.mexido || 0) || undefined }));
+  }
+  if (EMPRESAS.some(l => l.antes && !valeGuardar(reg(l.id)))) tirarVazias();
 }
 
 /* ---------- Andamento guardado em outro lugar ---------- */
@@ -1367,7 +1407,7 @@ function abrir() { // abrir não grava nada: só a primeira mudança grava
   let texto = null, lido = null;
   try { texto = localStorage.getItem(CHAVE); } catch (e) { semGravar = true; }
   try { lido = JSON.parse(texto); } catch (e) { try { localStorage.setItem(`${CHAVE}_ilegivel`, texto); } catch (e) { semGravar = true; } }
-  gravado = texto;
+  lembrar(lido && texto, lerVezes(lido));
   montar(lido || { theme: V1.theme });
   procurarOutra();
 }
@@ -1417,7 +1457,7 @@ const retrato = empresas => new Map([...empresas].map(l => [l, structuredClone(s
 function trazer(chegam, aviso, mandam) {
   const vem = chegam.map(([l, r]) => [l || incluirAntiga(r.empresa || fichaMinima(r), registro({}), r.quem || identidade(arrumar(r.empresa))), r]), quais = [...new Set(vem.map(([l]) => l))], era = retrato(quais);
   mexer(quais.map(l => l.id), (aqui, id) => {
-    for (const [l, r] of vem) if (l.id === id) Object.assign(aqui, structuredClone(tresLados(r, aqui, mandam ? { ...soEstado(aqui), notes: [], activity: [], outreach_state: {} } : undefined)));
+    for (const [l, r] of vem) if (l.id === id) Object.assign(aqui, structuredClone({ ...tresLados(r, aqui), ...mandam && recorte(r, GRUPOS.flatMap(g => g.campos)) }));
   });
   const ficou = retrato(quais);
   avisar(aviso, [{ nome: 'Desfazer', acao: () => desfazerVarias(era, ficou) }], 30000);
