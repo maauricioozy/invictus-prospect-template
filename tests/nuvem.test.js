@@ -103,7 +103,7 @@ test('os dois mudaram a etapa: fica a mais avançada, com qualquer relógio e em
     assert.deepEqual([um, outro].map(crm => crm.r(1).proximo_passo_em), ['', ''], `${caso}: venda feita não volta para a fila de ligações`);
     assert.deepEqual(um.r(1).activity, outro.r(1).activity, `${caso}: o histórico guarda as duas, igual nos dois`);
     assert.deepEqual([um, outro].map(crm => crm.ver('emDuvida().length')), [1, 1]);
-    outro.fazer(`conferirEtapa('1', ${!!primeiro})`); // uma vez confirma, na outra fica com a que não valeu
+    outro.fazer(`conferirEtapa('1', ${!!primeiro}, duvidaDe('1'))`); // uma vez confirma, na outra fica com a que não valeu
     await outro.passar(1500);
     await um.fazer('sincronizar(true)');
     assert.deepEqual(marcados(falsa, um, outro), Array(3).fill([primeiro ? 'proposta' : 'ganhou', []]), `${caso}: conferido num, conferido nos dois`);
@@ -268,7 +268,8 @@ test('se ela deixa ler e não deixa gravar, diz isso em vez de fingir que salvou
 });
 
 test('valor fora do formato na nuvem não muda nada aqui, e o CRM diz qual linha corrigir', async () => {
-  for (const torto of [{ status: 'Vendido' }, { notes: 'ligar amanhã' }, { activity: null }, { outreach_state: [] }]) {
+  for (const torto of [{ status: 'Vendido' }, { notes: 'ligar amanhã' }, { activity: null }, { outreach_state: [] }, { outreach_state: { direta: 'aprovado' } },
+    { notes: [{ t: 5 }] }, { notes: [{ t: 5, text: ' ' }] }, { notes: [{ text: 'minha nota' }] }, { notes: [null] }, { activity: [{ t: 5, type: 'wa' }] }]) {
     const falsa = nuvemFalsa([{ ...PADARIA, status: 'respondeu', notes: [{ t: 5, text: 'minha nota' }] }]), [crm] = await computadores(falsa, 1), caso = JSON.stringify(torto);
     falsa.gravar(falsa.linhas[0], { status: 'proposta' });
     Object.assign(falsa.linhas[0], torto);

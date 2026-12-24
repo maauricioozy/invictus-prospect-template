@@ -11,6 +11,7 @@ As páginas saem do build_html_v2.py, e a nuvem é simulada dentro do navegador.
 
 from __future__ import annotations
 
+import copy
 import csv
 import io
 import json
@@ -101,7 +102,7 @@ def simples(texto: str) -> str:
 def andamento(chave: str = CHAVE) -> dict:
     """O que o navegador teria guardado de quem já vinha usando."""
     return {chave: {"leads": {str(lead["id"]): {
-        **{campo: lead[campo] for campo in DO_ANDAMENTO if campo in lead}, "id": str(lead["id"]), "nome": lead["nome"],
+        **{campo: copy.deepcopy(lead[campo]) for campo in DO_ANDAMENTO if campo in lead}, "id": str(lead["id"]), "nome": lead["nome"],
         "quem": {"nome": simples(lead["nome"]), "cidade": simples(lead["cidade"])}} for lead in DEMO["leads"]}}}
 
 
@@ -172,12 +173,12 @@ class Nuvem:
 
 
 class CrmTests(unittest.TestCase):
-    def abrir(self, url, largura=1280, toque=False, salvo=None, nuvem=None, agora=DEMO["gerado_em"]):
+    def abrir(self, url, largura=1280, toque=False, salvo=None, nuvem=None, agora=DEMO["gerado_em"], baixa=True):
         """Abre a página com o relógio parado. Sem nuvem simulada, o navegador fica sem internet."""
         sem_internet = nuvem is None and NAVEGADOR.browser_type.name != "webkit"  # sem internet, ele recusa até file://
         contexto = NAVEGADOR.new_context(
             viewport={"width": largura, "height": LARGURAS[largura]}, locale="pt-BR", timezone_id="America/Sao_Paulo",
-            has_touch=toque, reduced_motion="reduce", offline=sem_internet, accept_downloads=True)
+            has_touch=toque, reduced_motion="reduce", offline=sem_internet, accept_downloads=baixa)
         self.addCleanup(contexto.close)
         contexto.set_default_timeout(ESPERA)
         contexto.clock.set_fixed_time(datetime.fromisoformat(agora))
@@ -445,6 +446,61 @@ class CrmTests(unittest.TestCase):
         self.assertIn("0 de 2 marcadas", janela.inner_text(), "as que faltam voltam a perguntar na próxima vez")
         self.assertEqual(self.erros, [])
 
+    def test_a_duvida_que_mudou_com_a_janela_aberta_pergunta_de_novo(self):
+        """O botão vale para o que estava escrito na janela. Se outra aba mexeu no meio, nada muda sem a pessoa ver."""
+        salvo = andamento()
+        salvo[CHAVE]["leads"]["2"]["activity"].append({
+            "t": 1798110000000, "type": "conflito", "msg": "Mudou em dois lugares. Ficou Respondeu, e a outra era Agendado", "outra": {"status": "agendado"}})
+        uma = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=salvo)
+        outra, janela = self.aba(uma.context, uma.url), uma.locator("#janela")
+        etapa = "reg('2').status"
+
+        def responder():
+            janela.get_by_role("button", name="Clínica Veterinária Bichoalto: Agendado").click()
+
+        uma.get_by_role("button", name="Conferir").click()
+        outra.evaluate("mudar('2', r => { r.proximo_passo_em = '2026-12-30'; })")
+        responder()
+        janela.get_by_text("Alguma coisa mudou enquanto esta janela estava aberta.").wait_for()
+        self.assertEqual(uma.evaluate(etapa), "respondeu")
+        outra.evaluate("mover('2', 'proposta')")
+        responder()
+        self.avisou(uma, "Já estava conferido: Clínica Veterinária Bichoalto em Proposta enviada.")
+        self.assertEqual((uma.evaluate(etapa), janela.is_visible(), self.erros), ("proposta", False, []))
+
+    def test_janelas_em_tela_baixa(self):
+        """No celular deitado e na tela pequena, os botões ficam à vista e a lista inteira aparece rolando."""
+        a_vista = """e => {
+          const { x, y, width, height, bottom } = e.getBoundingClientRect();
+          return y >= 0 && bottom <= innerHeight && e.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }"""
+        pagina = self.abrir(gerar("antigo", ANTIGO["leads"], gerado_em="2026-12-23T08:00:00") + "#lista", salvo=DA_VERSAO_1, agora="2026-12-24T10:00:00")
+        janela, botoes = pagina.locator("#janela"), pagina.locator("#janela .jan-pe button")
+        parou = "Promise.all(document.getAnimations().map(a => a.finished))"
+        for largura, altura in ((320, 568), (667, 375), (812, 375), (1280, 400)):
+            with self.subTest(tela=f"{largura}x{altura}"):
+                pagina.set_viewport_size({"width": largura, "height": altura})
+                pagina.reload()
+                pagina.evaluate(parou)
+                self.assertEqual([botao.evaluate(a_vista) for botao in botoes.all()], [True, True])
+                pagina.mouse.move(largura / 2, altura / 2)
+                ultima = janela.get_by_role("checkbox").last
+                for _ in range(40):
+                    if ultima.evaluate(a_vista):
+                        break
+                    pagina.mouse.wheel(0, 300)
+                    pagina.wait_for_timeout(50)
+                self.assertEqual([item.evaluate(a_vista) for item in (ultima, *botoes.all())], [True] * 3)
+                pagina.keyboard.press("Escape")
+                for abre in (pagina.get_by_role("button", name="Mais opções"), pagina.get_by_role("button", name="Buscar empresa")):
+                    abre.click()
+                    pagina.evaluate(parou)
+                    caixa = janela.bounding_box()
+                    self.assertGreaterEqual(caixa["y"], 0)
+                    self.assertLessEqual(caixa["y"] + caixa["height"], altura)
+                    pagina.keyboard.press("Escape")
+        self.assertEqual(self.erros, [])
+
     # ---------- Usar no dia a dia ----------
 
     def test_teclado(self):
@@ -650,13 +706,13 @@ class CrmTests(unittest.TestCase):
         self.assertEqual((self.erros, self.pedidos), ([], []))
 
     def test_o_que_foi_zerado_volta_pelo_menu(self):
-        """O arquivo baixado pode se perder. A cópia que fica no navegador tem tudo, inclusive o texto que nem virou nota."""
+        """O arquivo pode se perder ou nem ser baixado. A cópia que fica no navegador tem tudo, até o texto que nem virou nota."""
         rota = gerar("cheio", empresas())
-        pagina = self.abrir(rota + "#lista/3/atividade", salvo=andamento())
+        pagina = self.abrir(rota + "#lista/3/atividade", salvo=andamento(), baixa=False)
         pagina.locator("#f-corpo textarea").fill("Comecei a escrever")
         self.menu(pagina, "Zerar o andamento")
         self.assertIn("18 empresas voltam para Novo", pagina.locator("#janela").inner_text(), "17 com andamento e uma só com o texto começado")
-        self.baixar(pagina, pagina.get_by_role("button", name="Guardar cópia e zerar").click)
+        pagina.get_by_role("button", name="Guardar cópia e zerar").click()
         self.avisou(pagina, "Andamento zerado.")
         self.assertEqual(pagina.locator("#f-corpo textarea").input_value(), "")
         pagina.reload()
@@ -837,6 +893,52 @@ class CrmTests(unittest.TestCase):
         pagina.reload()
         for nota in ("Não coube", "Agora coube"):
             self.assertIn(nota, pagina.locator("#f-corpo").inner_text())
+
+    def test_navegador_quase_sem_espaco_diz_o_que_fazer(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#lista/1/atividade", salvo=andamento())
+        pagina.evaluate("""() => {
+          const { setItem } = Storage.prototype, [tudo, pouco] = [2, 0].map(n => JSON.stringify(paraGravar(n)).length);
+          Storage.prototype.setItem = function (chave, texto) {
+            if (!window.sobrouEspaco && texto.length > (tudo + pouco) / 2) throw new DOMException('cheio', 'QuotaExceededError');
+            setItem.call(this, chave, texto);
+          };
+        }""")
+        faixa = pagina.get_by_text("Este navegador está quase sem espaço. Use o CRM em uma aba só e salve uma cópia de segurança.")
+        for nota, apertado in (("Coube por pouco", True), ("Coube com folga", False)):
+            pagina.locator("#f-corpo textarea").fill(nota)
+            pagina.get_by_role("button", name="Salvar nota").click()
+            self.avisou(pagina, "Nota salva.")
+            self.assertEqual(faixa.is_visible(), apertado)
+            if apertado:
+                copia, _ = self.baixar(pagina, pagina.get_by_role("button", name="Salvar cópia de segurança").click)
+                self.assertIn(nota, textos(json.loads(copia)["leads"]["1"]["notes"]))
+            pagina.evaluate("window.sobrouEspaco = true")
+        pagina.reload()
+        for nota in ("Coube por pouco", "Coube com folga"):
+            self.assertIn(nota, pagina.locator("#f-corpo").inner_text())
+        self.assertEqual(self.erros, [])
+
+    def test_sem_espaco_nenhum_o_aviso_traz_o_botao_da_copia(self):
+        """No celular a ficha cobre a faixa do topo. O aviso não pode dizer que salvou, e a cópia fica a um toque."""
+        pagina = self.abrir(gerar("cheio", empresas()) + "#lista/1/atividade", 375, toque=True, salvo=andamento())
+        pagina.evaluate("""() => {
+          const { setItem } = Storage.prototype;
+          Storage.prototype.setItem = function (chave, texto) {
+            if (chave.startsWith('invictus_lance:') && !window.sobrouEspaco) throw new DOMException('cheio', 'QuotaExceededError');
+            setItem.call(this, chave, texto);
+          };
+        }""")
+        pagina.locator("#f-corpo textarea").fill("Não coube sozinha")
+        pagina.get_by_role("button", name="Salvar nota").tap()
+        self.avisou(pagina, "Está na tela, mas este navegador ficou sem espaço para guardar com segurança.")
+        copia, _ = self.baixar(pagina, pagina.get_by_role("button", name="Salvar cópia agora").tap)
+        self.assertIn("Não coube sozinha", textos(json.loads(copia)["leads"]["1"]["notes"]))
+        pagina.evaluate("window.sobrouEspaco = true")
+        pagina.locator("#f-corpo textarea").fill("Agora coube")
+        pagina.get_by_role("button", name="Salvar nota").tap()
+        self.avisou(pagina, "Nota salva.")
+        self.assertEqual(pagina.evaluate("esperando.size"), 0, "a que esperava também foi guardada")
+        self.assertEqual(self.erros, [])
 
     # ---------- Nuvem ----------
 

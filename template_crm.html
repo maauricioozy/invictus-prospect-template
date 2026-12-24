@@ -541,7 +541,6 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
 .jan.alta:not([open]){display:none}
 .jan.alta>*{flex:none}
 .jan.alta>.velhas{flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:0} /* só a lista rola: os botões ficam sempre à vista */
-.jan.alta>.velhas:has(>:nth-child(3)){min-height:132px}
 .jan>.velhas:last-child{margin-bottom:-12px;border-bottom:0}
 .velhas{margin:14px -28px 0;padding:4px 28px;border-block:1px solid var(--linha)}
 .velhas li,.velhas li>button{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start;gap:14px;overflow-wrap:anywhere}
@@ -578,7 +577,7 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
 .rodada b{display:block;font-weight:600}
 .rodada>:last-child{text-align:right}
 .rodada small span{white-space:nowrap}
-.jan.menu{width:344px;margin:64px var(--m) 0 auto;padding:12px 24px 20px}
+.jan.menu{width:344px;max-height:calc(100dvh - 80px);margin:64px var(--m) 0 auto;padding:12px 24px 20px}
 .jan.menu .opcoes{margin-top:0}
 .jan.menu .opcoes svg{color:var(--muda)}
 .jan.menu>p{font-size:13.500px;color:var(--muda)}
@@ -751,6 +750,14 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
 ::view-transition-old(loja),::view-transition-new(loja){width:100%;height:100%;object-fit:contain;object-position:50% 100%}
 @keyframes ficha-chega{from{opacity:0;transform:translateX(36px)}40%{opacity:1}}
 @media (max-width:1023px){@keyframes ficha-chega{from{opacity:0;transform:translateY(48px)}40%{opacity:1}}}
+@media (max-height:680px){ /* tela baixa ou celular deitado: a janela inteira rola, com os botões grudados embaixo */
+  .jan.alta{--beira:28px;max-height:calc(100dvh - 24px);overflow-y:auto}
+  .jan.alta>.velhas{flex:none;overflow:visible}
+  .jan.alta>.jan-pe{position:sticky;bottom:calc(-1*var(--beira));margin:0 calc(-1*var(--beira)) calc(-1*var(--beira));padding:14px var(--beira) 16px;border-top:1px solid var(--linha);background:var(--papel)}
+  .jan.alta>.velhas:has(+.jan-pe){border-bottom:0}
+  .jan.busca{max-height:calc(100dvh - 32px);margin-top:16px}
+}
+@media (max-height:680px) and (max-width:767px){.jan.alta{--beira:20px}}
 @keyframes sobe{from{transform:translateY(60px);opacity:0}}
 @container ficha (max-width:560px){.f-guias{padding:10px 20px}.f-guia{padding:0 10px}.trilho{margin-left:16px;margin-right:16px}.trilho button{font-size:12px;letter-spacing:-.01em}}
 @container ficha (max-width:480px){
@@ -1204,6 +1211,7 @@ function registro(v) {
     ...(v.base && { base: soEstado(registro(v.base)) }), ...(v.tentou && { tentou: soEstado(registro(v.tentou)) }),
   };
 }
+const inteiros = (lista, campo) => Array.isArray(lista) && lista.every(i => i?.t && Number.isFinite(Number(i.t)) && [i[campo], i.msg].some(t => typeof t === 'string' && t.trim())); // nota ou atividade sem data ou sem texto chegou pela metade
 const temAndamento = r => r.status !== 'novo' || r.notes.length > 0 || r.activity.length > 0 || !!r.proximo_passo_em || !!r.proximo_passo_tipo || Object.keys(r.outreach_state).length > 0;
 const valeGuardar = r => temAndamento(r) || !!r.rascunho || !!r.subir && !!r.naNuvem; // também o texto começado e o que ainda não subiu para a nuvem
 const ultimaVez = r => Math.max(0, ...[...r.notes, ...r.activity].map(x => x.t));
@@ -1249,7 +1257,9 @@ function identidade(l) {
 const QUEM = new WeakMap();
 const quemE = l => { if (!QUEM.has(l)) QUEM.set(l, identidade(l)); return QUEM.get(l); };
 const saberDe = (l, mais) => QUEM.set(l, { ...mais, ...quemE(l) });
-for (const l of DO_ARQUIVO) saberDe(l, { lista: `${LEADS.gerado_em || 'sem data'}|${l.id}` }); // na mesma lista, o mesmo número é a mesma empresa
+const impressao = s => { let a = 7, b = 11; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 0x9e3779b1); b = Math.imul(b ^ n, 0x85ebca87); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+const DESTA_LISTA = LEADS.gerado_em || `lista ${impressao(JSON.stringify(DO_ARQUIVO))}`; // sem data, o que diz qual é a lista é o conteúdo dela
+for (const l of DO_ARQUIVO) saberDe(l, { lista: `${DESTA_LISTA}|${l.id}` }); // na mesma lista, o mesmo número é a mesma empresa
 
 /* Da pista mais certa para a menos certa. "outra": se isto for diferente dos dois lados, é outra empresa.
    Sem "certa", a pista só vale quando um único registro e uma única empresa batem. */
@@ -1290,7 +1300,7 @@ const recorte = (r, campos) => Object.fromEntries(campos.map(c => [c, r[c]]));
 // Se os dois lados mudaram a etapa, fica a que vem depois nesta lista: venda não se perde, e conversa aberta vale mais que encerrada.
 const FORCA = ['novo', 'perdeu', 'sem_resposta', 'abordado', 'respondeu', 'agendado', 'proposta', 'ganhou'];
 const ENCERRADAS = ['ganhou', 'sem_resposta', 'perdeu'];
-const conflito = r => r.activity.find(a => a.type === 'conflito' && a.outra?.status !== r.status && ETAPAS.some(e => e.id === a.outra?.status));
+const conflitos = r => r.activity.filter(a => a.type === 'conflito' && a.outra?.status !== r.status && ETAPAS.some(e => e.id === a.outra?.status)), conflito = r => conflitos(r)[0];
 const semConflito = r => { r.activity = r.activity.filter(a => a.type !== 'conflito'); };
 /* base é como estava quando os dois lados eram iguais, e mandei é o que subiu para a nuvem e ficou sem resposta. O que
    só um lado mudou, fica. Notas e histórico se somam, menos o que um dos lados tirou. Se os dois mudaram a etapa, a mais
@@ -1317,7 +1327,9 @@ function tresLados(aqui, la, base = registro({}), mandei = base) {
     const [a, b, c] = [aqui, la, base].map(r => new Map(r[campo].map(x => [marca(x), x])));
     junto[campo] = [...new Map([...b, ...a])].filter(([k]) => a.has(k) && b.has(k) || !c.has(k)).map(([, x]) => x).sort((x, y) => y.t - x.t);
   }
-  const outra = dono === aqui ? la : aqui, marcada = disputa ? { t: Math.max(ultimaVez(aqui), ultimaVez(la)), type: 'conflito', msg: `Mudou em dois lugares. Ficou ${etapa(dono.status).nome}, e a outra era ${etapa(outra.status).nome}`, outra: recorte(outra, DA_CONVERSA) } : conflito(junto);
+  const outra = dono === aqui ? la : aqui, duvidas = conflitos(junto), peso = d => `${FORCA.indexOf(d.outra.status)} ${ordenado(d)}`;
+  if (disputa) duvidas.push({ t: Math.max(ultimaVez(aqui), ultimaVez(la)), type: 'conflito', msg: `Mudou em dois lugares. Ficou ${etapa(dono.status).nome}, e a outra era ${etapa(outra.status).nome}`, outra: recorte(outra, DA_CONVERSA) });
+  const marcada = duvidas.sort((a, b) => peso(a) < peso(b) ? 1 : -1)[0]; // com três decisões, a pergunta é entre as duas mais fortes, em qualquer ordem de chegada
   if (marcada) { semConflito(junto); junto.activity = [marcada, ...junto.activity].sort((x, y) => y.t - x.t); }
   return junto;
 }
@@ -1333,7 +1345,6 @@ function incluir(l, r) {
   if (l.linha === undefined && ORIGEM && r.naNuvem?.startsWith(`${ORIGEM}/`)) l.linha = r.naNuvem.slice(ORIGEM.length + 1);
   EMPRESAS.push(l); porId.set(l.id, l); estado.leads[l.id] = r;
 }
-const impressao = s => { let a = 7, b = 11; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 0x9e3779b1); b = Math.imul(b ^ n, 0x85ebca87); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
 const ANTIGAS = new Map(); // a mesma empresa continua sendo o mesmo objeto enquanto a página está aberta
 function incluirAntiga(dados, r, quem = r.quem || identidade(arrumar(dados))) { // empresa de outra busca, que já tem conversa
   const base = /^antes-/.test(r.id) ? r.id : `antes-${impressao(ordenado({ ...quem, nuvem: undefined, lista: undefined }))}`;
@@ -1349,13 +1360,13 @@ function incluirAntiga(dados, r, quem = r.quem || identidade(arrumar(dados))) { 
 // Sem espaço para guardar os dados da empresa, ao menos dá para saber quem é.
 const fichaMinima = r => ({ nome: r.nome, cidade: maiuscula(r.quem.cidade), cnpj: r.quem.cnpj, telefone: r.quem.fone, maps_url: r.quem.maps && `https://maps.google.com/?cid=${r.quem.maps}`, supabase_id: r.quem.nuvem });
 const listarCidades = () => { CIDADES = [...new Set(EMPRESAS.map(l => l.cidade).filter(Boolean))].sort((a, b) => a.localeCompare(b)); };
-const DESTA_LISTA = LEADS.gerado_em || 'sem data';
+const horaDaLista = s => /^\d{4}-/.test(s) ? Date.parse(s) : NaN;
 function montar(lido) {
   const { leads, guardados, ...resto } = lido || {};
   delete resto.contados;
   estado = { ...resto, leads: {} }; EMPRESAS = []; porId = new Map();
   const salvos = [...Object.entries(leads || {}).map(([id, r]) => registro({ ...r, id })), ...emLista(guardados).map(registro)].filter(r => r.quem && valeGuardar(r));
-  const { pares, sobras } = casar(salvos, DO_ARQUIVO), zerado = estado.zerado === DESTA_LISTA || Date.parse(DESTA_LISTA) <= Date.parse(estado.zerado); // quem zerou esta lista não quer de volta o andamento que veio nela
+  const { pares, sobras } = casar(salvos, DO_ARQUIVO), zerado = estado.zerado === DESTA_LISTA || horaDaLista(DESTA_LISTA) <= horaDaLista(estado.zerado); // quem zerou esta lista não quer de volta o andamento que veio nela
   for (const l of DO_ARQUIVO) {
     const r = pares.get(l);
     if (r) saberDe(l, r.quem);
@@ -1364,49 +1375,56 @@ function montar(lido) {
   for (const r of sobras) incluirAntiga(r.empresa || fichaMinima(r), r);
   listarCidades();
 }
-function paraGravar(comDados = true) {
-  const salvar = l => ({ ...reg(l.id), id: l.id, nome: l.nome, quem: quemE(l), empresa: comDados ? soEmpresa(l) : undefined });
+function paraGravar(dados = 2) { // 2: os dados de todas as empresas. 1: só das que saíram desta lista. 0: de nenhuma
+  const salvar = l => ({ ...reg(l.id), id: l.id, nome: l.nome, quem: quemE(l), empresa: dados > (l.antes ? 0 : 1) ? soEmpresa(l) : undefined });
   const com = EMPRESAS.filter(l => valeGuardar(reg(l.id)) && (!LEADS.demonstracao || reg(l.id).mexido)); // na demonstração, só o que a pessoa mexeu
   return { ...estado, leads: Object.fromEntries(com.filter(l => !l.antes).map(l => [l.id, salvar(l)])), guardados: com.filter(l => l.antes).map(salvar) };
 }
 const tirarVazias = () => montar(JSON.parse(JSON.stringify(paraGravar()))); // empresa de busca anterior que ficou sem andamento sai da lista
 
-let gravado = null, semGravar = false, intocavel = false, relogioRascunho; // intocavel: o que está guardado não abriu e nem coube uma cópia, então ninguém grava por cima
+let gravado = null, semGravar = false, apertado = false, intocavel = false, relogioRascunho; // intocavel: o que está guardado não abriu e nem coube uma cópia, então ninguém grava por cima
 /* Duas abas podem gravar quase juntas, e o navegador leva um instante para contar a uma o que a outra fez. Se só existisse
    o estado inteiro, a última a gravar apagaria a nota da primeira. Por isso cada mudança é gravada antes, sozinha, como um
    lance: uma chave nova, que ninguém regrava. O estado diz quais lances já contou. Quem abre o CRM, ou percebe um lance
    que ficou de fora, joga esse lance de novo, mesmo que a aba que fez a mudança já tenha fechado. */
-const LANCE = `invictus_lance:${CHAVE}:`, FICAM = 100, UMA_HORA = 36e5; // ficam os 100 últimos e todos os da última hora, para a aba que estava parada
+const doCrm = chave => `invictus_lance:${chave}:`, LANCE = doCrm(CHAVE), FICAM = 100, UMA_HORA = 36e5; // ficam os 100 últimos e todos os da última hora, para a aba que estava parada
 let contados = new Set(), firmes = new Set(), porGravar = { topo: {}, empresas: [] }, digitando = {}; // contados: já estão nesta tela. firmes: o estado gravado já conta
 const esperando = new Map(); // os lances que ainda não couberam no navegador. Têm o seu lugar na ordem, como os outros
+const ilegiveis = new Set(); // não abriram agora: ficam guardados, sem contar como vistos, e quem abrir o CRM depois tenta de novo
+let desde = new Map(); // quando esta aba soube de cada lance, por performance.now(), que não muda se alguém acertar o relógio do computador
 const nomesGuardados = () => { try { return Object.keys(localStorage); } catch (e) { return []; } };
-const lances = () => nomesGuardados().filter(k => k.startsWith(LANCE)).map(k => k.slice(LANCE.length)).filter(id => !id.includes(':')).sort();
+const lances = (chave = CHAVE) => nomesGuardados().filter(k => k.startsWith(doCrm(chave))).map(k => k.slice(doCrm(chave).length)).filter(id => !id.includes(':')).sort();
 const coube = (chave, valor) => { try { localStorage.setItem(chave, valor); return true; } catch (e) { return false; } };
 const todos = () => [...lances(), ...esperando.keys()].sort();
 function esquecerLances(quais) { for (const id of quais) { localStorage.removeItem(LANCE + id); for (const onde of [contados, firmes, esperando]) onde.delete(id); } }
 
-function gravar() { // primeiro o lance, depois o estado inteiro. Basta um dos dois caber para nada se perder
-  const existem = lances(), ha = new Set(todos()), { topo, empresas: [e, mais] } = porGravar;
+function gravar() { // primeiro o lance, depois o estado inteiro
+  const existem = lances(), ha = new Set([...existem, ...esperando.keys()].sort()), agora = performance.now(), { topo, empresas: [e, mais] } = porGravar;
+  desde = new Map(existem.map(id => [id, desde.get(id) ?? agora]));
   contados = new Set([...contados].sort().filter((id, i, { length }) => ha.has(id) || i >= length - 2 * FICAM)); // o que não se vê aqui pode estar esperando em outra aba
   if (e || Object.keys(topo).length) {
     const depoisDe = parseInt([...ha].at(-1) || 0, 36); // relógio que volta não põe a mudança nova antes da velha
-    const id = `${Math.max(Date.now(), depoisDe + 1).toString(36).padStart(9, '0')}-${Math.random().toString(36).slice(2, 8)}`;
+    const id = [Math.max(Date.now(), depoisDe + 1).toString(36).padStart(9, '0'), Date.now().toString(36), Math.random().toString(36).slice(2, 8)].join('-'); // a ordem, a hora de verdade e um sorteio
     esperando.set(id, JSON.stringify(porGravar)); contados.add(id);
     const onde = !mais && !e?.depois && !e?.empresa && !Object.keys(topo).length && [e.id, ...Object.keys(e.rascunho)].join('|');
     digitando = { onde, id, troca: onde && onde === digitando.onde && digitando.id }; // o que continua sendo digitado substitui o lance anterior
     porGravar = { topo: {}, empresas: [] };
   }
-  esquecerLances(existem.slice(0, -FICAM).filter(id => firmes.has(id) && Math.abs(Date.now() - parseInt(id, 36)) >= UMA_HORA)); // se o relógio já esteve no futuro, vale só a quantidade
-  esperando.forEach((texto, id) => { if (coube(LANCE + id, texto)) esperando.delete(id); });
-  if (digitando.troca && !esperando.has(digitando.id)) { esquecerLances([digitando.troca]); digitando.troca = null; }
-  let guardou = !esperando.size;
-  for (const comDados of intocavel ? [] : [true, false]) { // sem espaço para tudo, guarda ao menos as etapas e as notas
-    const texto = JSON.stringify({ contados: [...contados], ...paraGravar(comDados) });
+  esquecerLances(existem.slice(0, -FICAM).filter(id => firmes.has(id) && agora - desde.get(id) >= UMA_HORA));
+  const osQueEsperam = () => {
+    esperando.forEach((texto, id) => { if (coube(LANCE + id, texto)) esperando.delete(id); });
+    if (digitando.troca && !esperando.has(digitando.id)) { esquecerLances([digitando.troca]); digitando.troca = null; }
+    return !esperando.size;
+  };
+  let guardou = osQueEsperam(), inteiro = false, noEstado = false;
+  for (const dados of intocavel ? [] : [2, 1, 0]) { // sem espaço para tudo, guarda ao menos as etapas e as notas
+    if (!dados && noEstado) break; // os dados de quem saiu da lista só existem aqui: não vale perder por causa do lance
+    const texto = JSON.stringify({ contados: [...contados], ...paraGravar(dados) });
     if (texto !== gravado && !coube(CHAVE, texto)) continue;
-    gravado = texto; firmes = new Set(contados); guardou = true;
-    break;
+    gravado = texto; firmes = new Set(contados); guardou = noEstado = true;
+    if (osQueEsperam()) { inteiro = dados === 2; break; } // sem o lance, outra aba ainda poderia gravar por cima desta mudança
   }
-  semGravar = !guardou;
+  semGravar = !guardou; apertado = !inteiro;
 }
 let telaAtrasada = false; // entrou algo de outra aba, e a tela ainda não mostrou
 function atualizar() { // outra aba pode ter gravado: antes de mudar qualquer coisa, vale o que está no navegador
@@ -1415,7 +1433,7 @@ function atualizar() { // outra aba pode ter gravado: antes de mudar qualquer co
   try { texto = localStorage.getItem(CHAVE); if (texto === gravado && !novos.length) return; lido = JSON.parse(texto); } catch (e) { /* o estado não abre: valem os lances */ }
   const emOrdem = texto === gravado && [...contados].every(id => firmes.has(id) || id < novos[0]);
   const sabia = EMPRESAS.filter(l => valeGuardar(reg(l.id))).map(l => [l.id, Date.parse(reg(l.id).versao) || 0]);
-  if (!coisa(lido) || emOrdem) jogar(); else carregar(lido, texto);
+  if (!coisa(lido) || emOrdem) jogar(novos); else carregar(lido, texto);
   porGravar.empresas.forEach(refazer); Object.assign(estado, porGravar.topo); // o que está sendo digitado ainda não virou lance
   if (sabia.some(([id, v]) => v > (Date.parse(reg(id)?.versao) || 0))) lerDeNovo(); // a aba que gravou por cima sabia menos da nuvem
   telaAtrasada = true;
@@ -1425,12 +1443,10 @@ function carregar(lido, texto) { // sempre do estado gravado para a frente: assi
   gravado = texto; contados = new Set(emLista(lido.contados)); firmes = new Set(contados);
   jogar();
 }
-const porJogar = () => todos().filter(id => !contados.has(id));
-function jogar() { // os lances que o estado ainda não contou, do mais antigo para o mais novo
-  const faltam = porJogar();
+const porJogar = () => todos().filter(id => !contados.has(id) && !ilegiveis.has(id));
+function jogar(faltam = porJogar()) { // os lances que o estado ainda não contou, do mais antigo para o mais novo
   for (const id of faltam) {
-    contados.add(id);
-    try { const { topo, empresas } = JSON.parse(esperando.get(id) ?? localStorage.getItem(LANCE + id)); Object.assign(estado, topo); empresas.forEach(refazer); } catch (e) { /* um lance ilegível não segura os outros */ }
+    try { const { topo, empresas } = JSON.parse(esperando.get(id) ?? localStorage.getItem(LANCE + id)); Object.assign(estado, topo); empresas.forEach(refazer); contados.add(id); } catch (e) { ilegiveis.add(id); }
   }
   if (!faltam.length) return;
   if (EMPRESAS.some(l => l.antes && !valeGuardar(reg(l.id)))) tirarVazias(); else listarCidades();
@@ -1453,8 +1469,9 @@ function refazer({ id, nome, quem, empresa: dados, antes, depois, rascunho }) {
   l ||= incluirAntiga(dados || fichaMinima({ nome, quem }), registro({}), quem);
   const r = reg(l.id), junto = depois && structuredClone(tresLados(r, depois, antes));
   if (junto && !igual(junto, soEstado(r))) aplicar(r, () => Object.assign(r, junto));
-  for (const [campo, texto] of Object.entries(rascunho)) if (texto === null) esquecerRascunho(r, campo); else (r.rascunho ||= {})[campo] = texto;
+  porTextos(r, rascunho);
 }
+const porTextos = (r, textos) => { for (const [campo, texto] of Object.entries(textos)) if (texto === null) esquecerRascunho(r, campo); else (r.rascunho ||= {})[campo] = texto; };
 function aplicar(r, fazer) { // guarda como estava quando aqui e a nuvem eram iguais, e marca o que falta subir
   const antes = structuredClone(soEstado(r));
   if (r.naNuvem && !r.subir) r.base = structuredClone(antes);
@@ -1485,9 +1502,19 @@ function daV1() { // o que ainda não veio, cada conversa com a empresa que tem 
   return V1.registros.map(r => ({ r, l: dono(r) || !mudou && doId.get(r.id) || EMPRESAS.find(l => l.v1 === r.id) }))
     .filter(({ r, l }) => !l || (marcas(r).length ? marcas(r).some(m => !deQuem.has(m)) : !temAndamento(reg(l.id))));
 }
-const outras = () => chaves().filter(k => k.startsWith(`${CHAVE_V1}:`) && k !== CHAVE).map(k => {
-  const { leads, guardados, v1 } = lerChave(k);
-  return { nome: k.slice(CHAVE_V1.length + 1), v1, registros: [...Object.values(leads || {}), ...emLista(guardados)].map(registro).filter(r => r.quem && temAndamento(r)) };
+const outras = () => chaves().filter(k => k.startsWith(`${CHAVE_V1}:`) && k !== CHAVE).map(k => { // com os lances que o estado de lá ainda não contou
+  const { leads, guardados, contados: ja, ...topo } = lerChave(k), registros = [...Object.values(leads || {}), ...emLista(guardados)].map(registro).filter(r => r.quem);
+  for (const r of registros) QUEM.set(r, r.quem);
+  for (const lance of lances(k).filter(id => !emLista(ja).includes(id)).map(id => lerChave(doCrm(k) + id))) {
+    Object.assign(topo, lance.topo);
+    for (const { id, nome, quem, empresa: dados, antes, depois, rascunho } of emLista(lance.empresas)) {
+      let [r] = casar([{ id, quem }], registros).pares.keys();
+      if (!r) { registros.push(r = registro({ id, nome, quem, empresa: dados })); QUEM.set(r, quem); }
+      if (depois) Object.assign(r, structuredClone(tresLados(r, depois, antes)));
+      porTextos(r, rascunho);
+    }
+  }
+  return { nome: k.slice(CHAVE_V1.length + 1), v1: topo.v1, registros: registros.filter(temAndamento) };
 });
 let deOutraAgencia = null, v1EmOutra = false;
 function procurarOutra() { // andamento destas empresas salvo com outro nome de agência: pergunta antes de misturar
@@ -1498,6 +1525,7 @@ function procurarOutra() { // andamento destas empresas salvo com outro nome de 
 const v1PorConferir = () => V1.ate > (estado.v1?.ate ?? -1) && !v1EmOutra && DO_ARQUIVO.length > 0 && !(NUVEM && !nuvem.lidaEm && !nuvem.falhas) && daV1().length > 0;
 
 function abrir() { // abrir não grava nada: só a primeira mudança grava
+  for (const id of lances()) desde.set(id, performance.now() - Math.max(0, Date.now() - parseInt(id.split('-')[1], 36))); // os que já estavam aqui têm a idade que o relógio diz
   let texto = null, lido = null;
   try { texto = localStorage.getItem(CHAVE); } catch (e) { semGravar = true; }
   try { lido = JSON.parse(texto); } catch (e) { intocavel = !coube(`${CHAVE}_ilegivel`, texto); }
@@ -1529,10 +1557,14 @@ function mexer(quais, fazer) { // toda mudança passa por aqui
   if (NUVEM) sincronizarLogo();
   return sao.length > 0;
 }
+/* Depois de uma mudança. Enquanto o lance dela não couber, o aviso não diz que salvou, e o botão da cópia vem junto. */
+const contar = (aviso, botoes = [], tempo = 8000, id) => esperando.size
+  ? avisar('Está na tela, mas este navegador ficou sem espaço para guardar com segurança.', [{ nome: 'Salvar cópia agora', forte: true, acao: () => ACOES.copia() }, ...botoes], 30000, id)
+  : avisar(aviso, botoes, tempo, id);
 function mudar(id, fazer, aviso, botoes = []) {
   let antes, depois;
   const foi = mexer(id, r => { antes = structuredClone(soEstado(r)); fazer(r); depois = structuredClone(soEstado(r)); });
-  if (foi && aviso) avisar(aviso, [...botoes, { nome: 'Desfazer', acao: () => voltar(id, antes, depois) }], 8000, id);
+  if (foi && aviso) contar(aviso, [...botoes, { nome: 'Desfazer', acao: () => voltar(id, antes, depois) }], 8000, id);
 }
 function voltar(id, antes, depois) { // desfaz só o que esta mudança fez: a nota que chegou da nuvem no meio tempo fica
   atualizar();
@@ -1555,20 +1587,23 @@ function trazer(chegam, aviso, mandam) {
     }
   });
   const ficou = retrato(quais);
-  avisar(aviso, [{ nome: 'Desfazer', acao: () => desfazerVarias(era, ficou) }], 30000);
+  contar(aviso, [{ nome: 'Desfazer', acao: () => desfazerVarias(era, ficou) }], 30000);
 }
 function desfazerVarias(era, ficou) { // volta só quem ninguém mexeu depois
   atualizar();
   const voltam = [...era.keys()].filter(l => !reg(l.id) || igual(soEstado(reg(l.id)), soEstado(ficou.get(l)))), n = era.size - voltam.length;
+  let textos = 0; // os que não voltam, porque a pessoa já escreveu outro no lugar
   for (const l of voltam) if (!reg(l.id)) incluir(l, registro({ naNuvem: l.linha && `${ORIGEM}/${l.linha}` }));
   mexer(voltam.map(l => l.id), (r, id) => {
-    const { rascunho, ...resto } = structuredClone(era.get(empresa(id)));
-    if (igual(r.rascunho, ficou.get(empresa(id)).rascunho)) r.rascunho = rascunho; // o que foi digitado depois fica
-    Object.assign(r, resto);
+    const { rascunho = {}, ...resto } = structuredClone(era.get(empresa(id))), depois = ficou.get(empresa(id)).rascunho || {}, agora = r.rascunho || {};
+    const novos = Object.entries(agora).filter(([c, v]) => v !== depois[c]); // o que foi digitado depois fica
+    textos += novos.filter(([c]) => rascunho[c] && rascunho[c] !== agora[c]).length;
+    Object.assign(r, resto, { rascunho: { ...rascunho, ...Object.fromEntries(novos) } });
+    esquecerRascunho(r);
   });
   tirarVazias(); procurarOutra(); desenhar();
-  avisar(n ? `Desfeito. ${plural(n, 'empresa mudou depois e ficou como está', 'empresas mudaram depois e ficaram como estão')}.` : 'Desfeito.');
-  return !n;
+  contar(n ? `Desfeito. ${plural(n, 'empresa mudou depois e ficou como está', 'empresas mudaram depois e ficaram como estão')}.` : textos ? 'Desfeito. Ficou o texto que você começou agora, e não o que estava no lugar.' : 'Desfeito.');
+  return !n && !textos;
 }
 const parV1 = ({ r, l }) => `${r.id}|${l?.id ?? ''}`;
 function decidirV1(marcadas) { // marcadas: os pares que a pessoa conferiu. Sem nada, ela disse que não são essas
@@ -1580,11 +1615,11 @@ function decidirV1(marcadas) { // marcadas: os pares que a pessoa conferiu. Sem 
   mudarTopo({ v1: faltam ? { ...v1, ate: estado.v1?.ate ?? -1 } : v1 });
   trazer(vem.map(({ r, l }) => [l, l ? r : { ...r, empresa: { nome: `Empresa ${r.id} da lista anterior`, v1: r.id } }]), `${plural(vem.length, 'conversa trazida', 'conversas trazidas')}.${faltam ? ` ${plural(faltam, 'ficou', 'ficaram')} para conferir.` : ''}`);
 }
-function outraAgencia(sim, quantas) { // quantas: o número que a janela mostrava
+function outraAgencia(sim, vista) { // vista: o que a janela mostrava
   atualizar(); procurarOutra();
   if (!deOutraAgencia) return desenhar();
   const { nome, registros } = deOutraAgencia;
-  if (sim && registros.length !== quantas) return janelaAgencia();
+  if (vista?.nome !== nome || sim && !igual(vista, deOutraAgencia)) return janelaAgencia(true);
   if (sim) { const { pares, sobras } = casar(registros, EMPRESAS); trazer([...pares, ...sobras.map(r => [null, r])], `${plural(registros.length, 'empresa trazida', 'empresas trazidas')}.`); }
   else { mudarTopo({ separadas: [...(estado.separadas || []), nome] }); gravar(); }
   procurarOutra(); desenhar();
@@ -1592,17 +1627,17 @@ function outraAgencia(sim, quantas) { // quantas: o número que a janela mostrav
 
 /* ---------- Cópia de segurança ---------- */
 const ASSINATURA = 'crm-de-prospeccao'; // continua igual mesmo se o nome do app mudar
-function paraCopia(comDados = true) { // só desta agência, sem nada da ligação com a nuvem
-  const { leads, guardados } = paraGravar(comDados), limpo = r => ({ id: r.id, nome: r.nome, quem: r.quem, empresa: r.empresa, ...soEstado(r), rascunho: r.rascunho });
+function paraCopia(dados) { // só desta agência, sem nada da ligação com a nuvem
+  const { leads, guardados } = paraGravar(dados), limpo = r => ({ id: r.id, nome: r.nome, quem: r.quem, empresa: r.empresa, ...soEstado(r), rascunho: r.rascunho });
   return { app: ASSINATURA, versao: APP.versao, agencia: AGENCIA, salva_em: new Date().toISOString(), leads: Object.fromEntries(Object.entries(leads).map(([id, r]) => [id, limpo(r)])), guardados: guardados.map(limpo) };
 }
+const mensagensInteiras = m => m == null || coisa(m) && Object.values(m).every(s => s == null || coisa(s) && (s.text === undefined || typeof s.text === 'string'));
 const JUNTAM = ['nuvem', 'maps', 'cnpj', 'fone', 'nome', 'lista']; // sem nenhuma destas pistas, não dá para saber de que empresa é
 function lerCopia(texto) { // só entra o que esta versão salvou, e inteiro
   let x;
   try { x = JSON.parse(texto); } catch (e) { return null; }
   if (x?.app !== ASSINATURA || !/^2\./.test(x.versao) || !coisa(x.leads) || !Array.isArray(x.guardados)) return null;
-  const itens = (lista, campo) => Array.isArray(lista) && lista.every(i => Number.isFinite(i?.t) && typeof i[campo] === 'string' && i[campo].trim());
-  const certo = r => coisa(r?.quem) && JUNTAM.some(p => r.quem[p]) && ETAPAS.some(e => e.id === r.status) && itens(r.notes, 'text') && itens(r.activity, 'msg') && Object.values(r.outreach_state || {}).every(coisa) && Object.values(r.rascunho || {}).every(t => typeof t === 'string');
+  const frase = t => typeof t === 'string', certo = r => coisa(r?.quem) && JUNTAM.some(p => r.quem[p]) && Object.values(r.quem).every(frase) && ETAPAS.some(e => e.id === r.status) && inteiros(r.notes, 'text') && inteiros(r.activity, 'msg') && mensagensInteiras(r.outreach_state) && Object.values(r.rascunho || {}).every(frase);
   const registros = [...Object.values(x.leads), ...x.guardados];
   return registros.every(certo) ? { ...x, registros: registros.map(registro).filter(r => temAndamento(r) || r.rascunho) } : null;
 }
@@ -1626,9 +1661,9 @@ function rascunhar(id, campo, valor) {
 function guardarRascunho() {
   clearTimeout(relogioRascunho);
   if (!porGravar.empresas.length && !esperando.size) return;
-  const era = semGravar;
+  const era = semGravar + apertado;
   atualizar(); gravar();
-  if (era !== semGravar) desenhar();
+  if (era !== semGravar + apertado) desenhar();
 }
 function largarRascunho(id, ...campos) { // a pessoa desistiu do que estava escrevendo
   const tem = campos.filter(c => reg(id)?.rascunho?.[c] !== undefined);
@@ -1658,16 +1693,22 @@ function mover(id, para, motivo) {
   ['respondeu', 'agendado', 'proposta'].includes(para) ? [{ nome: 'Marcar próximo passo', forte: true, acao: () => abrirFicha(id, 'geral', true) }] : []);
 }
 const emDuvida = () => EMPRESAS.filter(l => conflito(reg(l.id)));
-function conferirEtapa(id, trocar) { // a etapa mudou em dois lugares e o CRM escolheu uma: a pessoa confirma ou fica com a outra
+const duvidaDe = id => { const r = reg(id), c = r && conflito(r); return c ? impressao(ordenado([recorte(r, DA_CONVERSA), c.outra])) : ''; }; // as duas decisões inteiras, com o próximo passo de cada uma
+function conferirEtapa(id, trocar, vista) { // a etapa mudou em dois lugares e o CRM escolheu uma: a pessoa confirma ou fica com a outra. vista: a dúvida que a janela mostrava
   atualizar();
-  const c = empresa(id) && conflito(reg(id));
-  if (!c) return desenhar();
+  if (!vista || duvidaDe(id) !== vista) {
+    desenhar();
+    if (empresa(id) && !duvidaDe(id)) avisar(`Já estava conferido: ${empresa(id).nome} em ${etapa(reg(id).status).nome}.`);
+    return false;
+  }
+  const c = conflito(reg(id));
   const de = reg(id).status, para = trocar ? c.outra.status : de;
   mudar(id, r => {
     semConflito(r);
     if (trocar) Object.assign(r, recorte(registro(c.outra), DA_CONVERSA));
     anotar(r, 'status', trocar ? `Movido de ${etapa(de).nome} para ${etapa(para).nome}` : `Conferido: a etapa é ${etapa(de).nome}`, { de, para }); // confirmar também é decisão
   }, `${empresa(id).nome} em ${etapa(para).nome}.`);
+  return true;
 }
 function registrarFollowup(id) {
   atualizar();
@@ -1709,8 +1750,8 @@ function abriuZap(id, variante) { // abrir a conversa não prova que a mensagem 
 const SITUACAO = { rascunho: 'Rascunho', editado: 'Editado', aprovado: 'Aprovado', bloqueado: 'Bloqueado' };
 function mensagem(l, variante) { // o texto que vale agora e a situação dele
   const d = l.outreach_drafts.find(d => d.variant === variante) || {}, s = reg(l.id).outreach_state[variante] || {}, de = impressao(`${l.outreach_context_hash || ''} ${d.message || ''}`); // a campanha e o texto que ela gerou
-  const venceu = s.text !== undefined && s.text !== d.message && (s.de ? s.de !== de : s.approved_at < Date.parse(l.outreach_generated_at)); // rascunho gerado de novo: o que foi aprovado era sobre o texto antigo
-  return { d, s, de, anterior: venceu ? s.text : s.antes || '', texto: venceu ? d.message ?? '' : s.text ?? d.message ?? '', situacao: !d.valid ? 'bloqueado' : !venceu && SITUACAO[s.status] ? s.status : 'rascunho' };
+  const outro = s.text !== d.message, venceu = s.text !== undefined && (s.de ? s.de !== de : outro && s.approved_at < Date.parse(l.outreach_generated_at)); // campanha ou texto gerados de novo: a aprovação era dos antigos, mesmo que a frase tenha saído igual
+  return { d, s, de, anterior: venceu && outro ? s.text : s.antes || '', texto: venceu ? d.message ?? '' : s.text ?? d.message ?? '', situacao: !d.valid ? 'bloqueado' : !venceu && SITUACAO[s.status] ? s.status : 'rascunho' };
 }
 function escreverMensagem(id, variante, text) {
   mexer(id, r => {
@@ -2252,7 +2293,7 @@ const explicar = e => EXPLICACOES[e.codigo] || e.codigo === 'torta' && e.message
 
 function conferir(linhas) { // coluna que falta não é coluna vazia, e valor torto não é valor: melhor parar do que apagar uma nota
   if (linhas.some(x => !x?.id || ['updated_at', ...CAMPOS].some(c => !(c in x)))) throw falha('metade', 'Faltou coluna');
-  const torta = linhas.find(x => !ETAPAS.some(e => e.id === x.status) || !Array.isArray(x.notes) || !Array.isArray(x.activity) || !coisa(x.outreach_state ?? {}));
+  const torta = linhas.find(x => !ETAPAS.some(e => e.id === x.status) || !inteiros(x.notes, 'text') || !inteiros(x.activity, 'msg') || !mensagensInteiras(x.outreach_state));
   if (torta) throw falha('torta', `Na nuvem, a etapa ou as notas de ${torta.nome || EMPRESAS.find(l => l.linha === torta.id)?.nome || 'uma empresa'} estão fora do formato. Corrija a linha ${torta.id} da tabela leads. Nada mudou aqui.`);
   return linhas;
 }
@@ -2394,11 +2435,17 @@ async function nuvemConferida(recado) { // a cópia de segurança precisa ter o 
 }
 async function abrirZerar() { if (!NUVEM || await nuvemConferida('Conferindo a nuvem antes...')) janelaZerar(); }
 const ZERADO = `invictus_zerado:${CHAVE}:`; // antes de zerar, tudo vai para uma chave destas, que só a pessoa apaga
-const zerados = () => nomesGuardados().filter(k => k.startsWith(ZERADO) && /^\d+$/.test(k.slice(ZERADO.length))).map(k => ({ chave: k, quando: Number(k.slice(ZERADO.length)), copia: lerCopia(localStorage.getItem(k)) })).filter(x => x.copia).sort((a, b) => b.quando - a.quando);
+const zerados = () => nomesGuardados().filter(k => k.startsWith(ZERADO) && /^\d+-\w+$/.test(k.slice(ZERADO.length))).map(k => ({ chave: k, quando: parseInt(k.slice(ZERADO.length)), copia: lerCopia(localStorage.getItem(k)) })).filter(x => x.copia).sort((a, b) => b.quando - a.quando);
 const paraZerar = () => EMPRESAS.filter(l => temAndamento(reg(l.id)) || reg(l.id).rascunho);
 function guardarAntes() { // devolve a chave só se a cópia estiver mesmo lá, inteira. Sem espaço, vai sem os dados das empresas
-  const chave = ZERADO + Date.now();
-  return [true, false].some(comDados => { const texto = JSON.stringify(paraCopia(comDados)); return coube(chave, texto) && localStorage.getItem(chave) === texto; }) && chave;
+  const chave = `${ZERADO}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return [2, 1, 0].some(dados => { const texto = JSON.stringify(paraCopia(dados)); return coube(chave, texto) && localStorage.getItem(chave) === texto; }) && chave;
+}
+function apagarZerado(chave) { // some de verdade: o que foi zerado também está nos lances, e o estado já contou todos eles
+  const texto = localStorage.getItem(chave);
+  atualizar(); localStorage.removeItem(chave); gravar();
+  esquecerLances(lances().filter(id => firmes.has(id)));
+  avisar('Cópia apagada.', [{ nome: 'Desfazer', acao: () => { if (coube(chave, texto)) janelaZerados(); } }], 30000);
 }
 async function zerarMesmo(quantas) {
   if (LEADS.demonstracao) {
@@ -2417,7 +2464,7 @@ async function zerarMesmo(quantas) {
   mexer(com.map(l => l.id), r => { Object.assign(r, soEstado(registro({}))); delete r.rascunho; });
   const ficou = retrato(com);
   tirarVazias(); gravar(); fecharJanela(); desenhar();
-  avisar('Andamento zerado.', [{ nome: 'Desfazer', acao: () => { if (desfazerVarias(era, ficou) && !semGravar) localStorage.removeItem(guardada); } }], 30000);
+  contar('Andamento zerado.', [{ nome: 'Desfazer', acao: () => { if (desfazerVarias(era, ficou) && !esperando.size) localStorage.removeItem(guardada); } }], 30000);
 }
 
 /* ========== 6. Avisos, janelas e busca ========== */
@@ -2520,26 +2567,28 @@ function janelaV1(mudou) { // a versão 1 guardava só o número de cada empresa
   ui.viuV1 = true;
   abrirJanela('folha alta', html`${topoJanela('Estas conversas são destas empresas?')}
     <p>A versão anterior anotava só o número de cada empresa na lista, e ele muda a cada busca. Deixe marcadas as conversas que combinam com o nome.</p>
-    ${mudou ? html`<p class="cuidado">Alguma coisa mudou enquanto esta janela estava aberta. Confira de novo.</p>` : nova && html`<p class="cuidado">Esta lista é mais nova que as conversas, então os números podem ter mudado.</p>`}
+    ${mudou ? MUDOU : nova && html`<p class="cuidado">Esta lista é mais nova que as conversas, então os números podem ter mudado.</p>`}
     <div class="velhas-topo"><span>${num(n)} de ${plural(vem.length, 'marcada', 'marcadas')}</span><button data-acao="marcar-v1" data-f="v1-todas">${todas ? 'Desmarcar todas' : 'Marcar todas'}</button></div>
     <ul class="velhas" tabindex="-1">${vem.map(x => html`<li><button role="checkbox" aria-checked="${String(ui.v1.has(parV1(x)))}" data-acao="marcar-v1" data-qual="${parV1(x)}" data-f="v1-${parV1(x)}">${antiga(x.r, x.l, 'Não está nesta lista')}<i>${ic('certo')}</i></button></li>`)}</ul>
     <div class="jan-pe"><button class="bt forte" data-acao="trazer-v1" ${!n && cru('disabled')}>${n ? `Trazer ${todas && n > 1 ? `as ${num(n)}` : num(n)}` : 'Trazer as marcadas'}</button><button class="bt" data-acao="deixar-v1">Não são essas</button></div>
     <p>O que não vier continua guardado, e dá para ver de novo pelo menu.</p>`, DA_V1);
 }
-function janelaAgencia() { // conta tudo o que vem, e não só o que está nesta lista
+const MUDOU = html`<p class="cuidado">Alguma coisa mudou enquanto esta janela estava aberta. Confira de novo.</p>`;
+function janelaAgencia(mudou) { // conta tudo o que vem, e não só o que está nesta lista
   procurarOutra();
   if (!deOutraAgencia) return janelaCom(DE_OUTRA) && fecharJanela();
+  ui.agencia = deOutraAgencia;
   const { nome, registros } = deOutraAgencia, { pares, sobras } = casar(registros, EMPRESAS), n = registros.length;
   abrirJanela('folha alta', html`${topoJanela('É a mesma agência?')}
-    <p>Neste navegador há andamento salvo ${nome ? `com o nome “${nome}”` : 'sem nome de agência'}: ${plural(n, 'empresa', 'empresas')}${sobras.length ? `, ${sobras.length === 1 ? 'uma' : num(sobras.length)} delas fora desta lista` : ''}. ${AGENCIA ? `Este CRM é de “${AGENCIA}”.` : 'Este CRM está sem nome de agência.'}</p>
+    <p>Neste navegador há andamento salvo ${nome ? `com o nome “${nome}”` : 'sem nome de agência'}: ${plural(n, 'empresa', 'empresas')}${sobras.length ? `, ${sobras.length === 1 ? 'uma' : num(sobras.length)} delas fora desta lista` : ''}. ${AGENCIA ? `Este CRM é de “${AGENCIA}”.` : 'Este CRM está sem nome de agência.'}</p>${mudou && MUDOU}
     <ul class="velhas" tabindex="-1">${[...pares, ...sobras.map(r => [null, r])].map(([l, r]) => html`<li>${antiga(r, l, 'Fora desta lista')}</li>`)}</ul>
-    <div class="jan-pe"><button class="bt" data-acao="trazer-agencia" data-quantas="${n}">Sim, trazer ${n > 1 ? `as ${num(n)}` : 'para cá'}</button><button class="bt" data-acao="separar-agencia">Não, manter separado</button></div>`, DE_OUTRA);
+    <div class="jan-pe"><button class="bt" data-acao="trazer-agencia">Sim, trazer ${n > 1 ? `as ${num(n)}` : 'para cá'}</button><button class="bt" data-acao="separar-agencia">Não, manter separado</button></div>`, DE_OUTRA);
 }
-function janelaDuvida() { // a etapa mudou em dois lugares, e o CRM ficou com uma: a pessoa diz se é essa
+function janelaDuvida(mudou) { // a etapa mudou em dois lugares, e o CRM ficou com uma: a pessoa diz se é essa
   const lista = emDuvida();
   if (!lista.length) return janelaCom(EM_DUVIDA) && fecharJanela();
-  abrirJanela('folha alta', html`${topoJanela(EM_DUVIDA)}<p>${lista.length === 1 ? 'Esta empresa mudou de etapa' : 'Estas empresas mudaram de etapa'} em dois lugares antes de um saber do outro. Escolha a etapa certa. A marcada é a que está valendo.</p>
-    <ul class="velhas" tabindex="-1">${lista.map(l => { const r = reg(l.id), opcoes = [r.status, conflito(r).outra.status]; return html`<li class="duvida">${antiga(r, l)}<div class="grupo">${opcoes.map((e, i) => html`<button class="bt" data-acao="conferir-etapa" data-id="${l.id}" data-trocar="${i || ''}" data-f="duvida-${l.id}-${i}" aria-label="${l.nome}: ${etapa(e).nome}${!i && ', a que está valendo'}">${!i && ic('certo')}${etapa(e).nome}</button>`)}</div></li>`; })}</ul>`, EM_DUVIDA);
+  abrirJanela('folha alta', html`${topoJanela(EM_DUVIDA)}<p>${lista.length === 1 ? 'Esta empresa mudou de etapa' : 'Estas empresas mudaram de etapa'} em dois lugares antes de um saber do outro. Escolha a etapa certa. A marcada é a que está valendo.</p>${mudou && MUDOU}
+    <ul class="velhas" tabindex="-1">${lista.map(l => { const r = reg(l.id), opcoes = [r.status, conflito(r).outra.status]; return html`<li class="duvida">${antiga(r, l)}<div class="grupo">${opcoes.map((e, i) => html`<button class="bt" data-acao="conferir-etapa" data-id="${l.id}" data-trocar="${i || ''}" data-vista="${duvidaDe(l.id)}" data-f="duvida-${l.id}-${i}" aria-label="${l.nome}: ${etapa(e).nome}${!i && ', a que está valendo'}">${!i && ic('certo')}${etapa(e).nome}</button>`)}</div></li>`; })}</ul>`, EM_DUVIDA);
 }
 function janelaZerados() {
   const lista = zerados();
@@ -2626,6 +2675,7 @@ function acoesDoTopo() {
 }
 function faixa() {
   if (semGravar) return html`<span>Este navegador não deixou gravar. O que você mudar agora some ao fechar a página.</span><button data-acao="copia">Salvar cópia de segurança</button>`;
+  if (apertado) return html`<span>Este navegador está quase sem espaço. Use o CRM em uma aba só e salve uma cópia de segurança.</span><button data-acao="copia">Salvar cópia de segurança</button>`;
   if (NUVEM && nuvem.erro) return html`<span>${nuvem.erro}</span><button data-acao="tentar-nuvem">Tentar de novo</button>`;
   const duvida = emDuvida().length;
   if (duvida) return html`<span>${plural(duvida, 'empresa', 'empresas')} com a etapa em dúvida.</span><button data-acao="ver-duvida">Conferir</button>`;
@@ -2857,22 +2907,18 @@ const ACOES = {
   'zerar-mesmo': d => zerarMesmo(Number(d.quantas)),
   execucoes: verBuscas,
   'tentar-nuvem': () => sincronizar(true),
-  'ver-agencia': janelaAgencia,
-  'trazer-agencia': d => { fecharJanela(); outraAgencia(true, Number(d.quantas)); },
-  'separar-agencia': () => { fecharJanela(); outraAgencia(false); },
+  'ver-agencia': () => janelaAgencia(),
+  'trazer-agencia': () => { fecharJanela(); outraAgencia(true, ui.agencia); },
+  'separar-agencia': () => { fecharJanela(); outraAgencia(false, ui.agencia); },
   'ver-v1': () => { fecharJanela(); janelaV1(); },
   'marcar-v1': d => { const todos = daV1().map(parV1); if (d.qual) ui.v1.delete(d.qual) || ui.v1.add(d.qual); else ui.v1 = new Set(ui.v1.size === todos.length ? [] : todos); janelaV1(); },
   'trazer-v1': () => { fecharJanela(); decidirV1([...ui.v1]); },
   'deixar-v1': () => { fecharJanela(); decidirV1(); },
-  'ver-duvida': janelaDuvida,
-  'conferir-etapa': d => { conferirEtapa(d.id, !!d.trocar); janelaDuvida(); },
+  'ver-duvida': () => janelaDuvida(),
+  'conferir-etapa': d => janelaDuvida(!conferirEtapa(d.id, !!d.trocar, d.vista)),
   zerados: () => { fecharJanela(); janelaZerados(); },
   'abrir-zerado': d => { fecharJanela(); copiaLida = lerCopia(localStorage.getItem(d.qual)); if (copiaLida) { atualizar(); janelaCopia(); } },
-  'apagar-zerado': d => {
-    const texto = localStorage.getItem(d.qual);
-    localStorage.removeItem(d.qual); fecharJanela();
-    avisar('Cópia apagada.', [{ nome: 'Desfazer', acao: () => { if (coube(d.qual, texto)) janelaZerados(); } }], 30000);
-  },
+  'apagar-zerado': d => { fecharJanela(); apagarZerado(d.qual); },
   conteudo: () => ($('#palco').inert ? $('#ficha') : $('#palco')).focus(),
   'fechar-janela': fecharJanela,
   aviso: d => { sumirAviso(); botoesAviso[Number(d.i)]?.acao(); },

@@ -39,14 +39,14 @@ function armazenamento(chaves = {}, limite = Infinity, aoGravar) {
 /* Abre o CRM. Relógio, armazenamento, espera e internet ficam na mão do teste.
    salvo: o que esta versão gravou. v1: o que uma versão 1 gravou. guarda: o armazenamento de outra aba. */
 function abrir({ leads = [], salvo, v1, chaves = {}, guarda, agora = '2026-12-23T10:00:00', agencia = AGENCIA, gerado = '2026-12-23T08:00:00', demonstracao, nuvem, url = 'https://nuvem.example', chave = 'chave-publica-de-mentira-123456', limite } = {}) {
-  let relogio = new Date(agora).getTime(), proximo = 1, janelaAberta = true;
+  let relogio = new Date(agora).getTime(), acertos = relogio, proximo = 1, janelaAberta = true;
   const esperas = new Map(), avisos = [], pedidos = [], janelas = [], copias = [], minha = `invictus_crm:${agencia}`;
   class Data extends Date { constructor(...a) { if (a.length) super(...a); else super(relogio); } static now() { return relogio; } }
   guarda ||= armazenamento(chaves, limite);
   if (salvo) guarda[minha] = JSON.stringify(salvo);
   if (v1) guarda.invictus_crm = JSON.stringify(v1);
   const ctx = vm.createContext({
-    Date: Data, localStorage: guarda, structuredClone, AbortSignal, console, URL,
+    Date: Data, performance: { now: () => relogio - acertos }, localStorage: guarda, structuredClone, AbortSignal, console, URL,
     setTimeout: (f, ms = 0) => { esperas.set(proximo, { f, quando: relogio + ms }); return proximo++; }, clearTimeout: n => esperas.delete(n),
     document: { querySelector: () => ({}), querySelectorAll: () => [] },
     fetch: async (endereco, pedido) => {
@@ -56,7 +56,7 @@ function abrir({ leads = [], salvo, v1, chaves = {}, guarda, agora = '2026-12-23
       return { ok: status < 300, status, text: async () => JSON.stringify(corpo) };
     },
     desenhar() {}, sumirAviso() {}, temaAtual: () => 'claro', convidarV1() {}, fecharJanela() {},
-    abrirFicha: (...a) => janelas.push(['ficha', ...a]), janelaMotivo: id => janelas.push(['motivo', id]), janelaZerar: mudou => janelas.push(['zerar', !!mudou]), janelaV1: mudou => janelas.push(['v1', !!mudou]), janelaAgencia: () => janelas.push(['agencia']),
+    abrirFicha: (...a) => janelas.push(['ficha', ...a]), janelaMotivo: id => janelas.push(['motivo', id]), janelaZerar: mudou => janelas.push(['zerar', !!mudou]), janelaZerados: () => janelas.push(['zerados']), janelaV1: mudou => janelas.push(['v1', !!mudou]), janelaAgencia: mudou => janelas.push(['agencia', !!mudou]),
     janelaRecado: (nome, texto) => janelas.push(['recado', texto]), janelaCom: () => janelaAberta, salvarCopia: () => copias.push(crm.ver('paraCopia()')),
     avisar: (texto, botoes = []) => avisos.push({ texto: texto.s ?? texto, botoes }),
   });
@@ -77,7 +77,7 @@ function abrir({ leads = [], salvo, v1, chaves = {}, guarda, agora = '2026-12-23
     aviso: () => avisos.at(-1)?.texto,
     desfazer: () => avisos.at(-1).botoes.find(b => b.nome === 'Desfazer').acao(),
     fecharJanela: () => { janelaAberta = false; },
-    acertarRelogio: ms => { relogio += ms; for (const e of esperas.values()) e.quando += ms; }, // alguém mexeu no relógio do computador, e as esperas não dependem dele
+    acertarRelogio: ms => { relogio += ms; acertos += ms; for (const e of esperas.values()) e.quando += ms; }, // alguém mexeu no relógio do computador, e as esperas não dependem dele
     async passar(ms) { // adianta o relógio e roda o que estava marcado
       const ate = relogio + ms;
       for (let vez; (vez = [...esperas].filter(([, e]) => e.quando <= ate).sort((a, b) => a[1].quando - b[1].quando)[0]);) { esperas.delete(vez[0]); relogio = Math.max(relogio, vez[1].quando); await vez[1].f(); }

@@ -182,6 +182,28 @@ test('o telefone só decide quando não há dúvida', () => {
 });
 
 /* ---------- Agências ---------- */
+test('duas listas sem data: o mesmo número não junta empresas diferentes de mesmo nome', () => {
+  const lista = (cnpj, telefone) => ({ leads: [loja(1, 'Ótica Norte', { endereco_completo: '', cnpj, telefone })], gerado: '' }), umas = lista('11222333000181', '(31) 3333-1111');
+  const crm = abrir(umas), { guarda } = crm;
+  crm.fazer("mover('1', 'ganhou')");
+  assert.deepEqual(abrir({ ...lista('99888777000166', '(31) 3333-2222'), guarda }).daEmpresa('Ótica Norte').map(r => [r.antes, r.status]), [[false, 'novo'], [true, 'ganhou']]);
+  assert.deepEqual(abrir({ ...umas, guarda }).daEmpresa('Ótica Norte').map(r => [r.antes, r.status]), [[false, 'ganhou']], 'a mesma lista, refeita, é a mesma');
+});
+
+test('o andamento de outra agência vem inteiro, até o que o estado de lá não contou', () => {
+  const nav = navegador({ leads: LOJAS, agencia: 'Antiga' }), uma = nav.aba(), outra = nav.aba();
+  uma.crm.nota(1, 'da que fechou');
+  uma.crm.fazer("mover('3', 'proposta')");
+  nav.fechar(uma);
+  outra.crm.nota(1, 'da outra');
+  nav.fechar(outra);
+  assert.deepEqual(Object.values(JSON.parse(nav.guardado['invictus_crm:Antiga']).leads).map(r => r.notes.length), [1], 'o estado de lá só tem uma nota');
+  const nova = abrir({ leads: LOJAS, guarda: nav.guardado });
+  assert.equal(nova.ver('deOutraAgencia.registros.length'), 2);
+  nova.fazer('outraAgencia(true, deOutraAgencia)');
+  assert.deepEqual([nova.notas(1).sort(), nova.r(3).status], [['da outra', 'da que fechou'], 'proposta']);
+});
+
 test('cada agência tem o seu andamento, e a cópia de uma não leva nada da outra', () => {
   const guarda = armazenamento(), a = abrir({ leads: LOJAS, guarda, agencia: 'Agência A' });
   a.nota(1, 'segredo da A');
@@ -198,13 +220,13 @@ test('a mesma agência com outro nome: pergunta, traz e dá para voltar atrás',
     antes.fazer("mover('1', 'ganhou')");
     const crm = abrir({ leads: LOJAS, guarda });
     assert.deepEqual([crm.r(1).status, crm.ver('[deOutraAgencia.nome, deOutraAgencia.quantas]')], ['novo', [nome, 1]]);
-    crm.fazer('outraAgencia(true, 5)');
-    assert.deepEqual([crm.janelas.at(-1), crm.r(1).status], [['agencia'], 'novo'], 'mudou enquanto a janela estava aberta: mostra de novo');
-    crm.fazer('outraAgencia(true, 1)');
+    crm.fazer('outraAgencia(true, { ...deOutraAgencia, registros: [] })');
+    assert.deepEqual([crm.janelas.at(-1), crm.r(1).status], [['agencia', true], 'novo'], 'mudou enquanto a janela estava aberta: mostra de novo');
+    crm.fazer('outraAgencia(true, deOutraAgencia)');
     assert.deepEqual([crm.r(1).status, crm.ver('deOutraAgencia')], ['ganhou', null]);
     crm.desfazer();
     assert.deepEqual([crm.r(1).status, crm.ver('deOutraAgencia.quantas')], ['novo', 1], 'desfez: a pergunta volta');
-    crm.fazer('outraAgencia(false)');
+    crm.fazer('outraAgencia(false, deOutraAgencia)');
     const depois = abrir({ leads: LOJAS, guarda });
     assert.deepEqual([depois.ver('deOutraAgencia'), depois.r(1).status], [null, 'novo'], 'não é a mesma: não pergunta de novo');
     assert.equal(abrir({ leads: LOJAS, guarda, agencia: nome }).r(1).status, 'ganhou', 'e a outra continua com o que é dela');
@@ -277,7 +299,8 @@ test('arquivo que não é uma cópia deste CRM é recusado, e nada muda', () => 
   crm.fazer("mover('1', 'ganhou')");
   const boa = crm.ver('paraCopia()'), antes = JSON.stringify(crm.guarda), ler = texto => crm.ver(`lerCopia(${JSON.stringify(texto)})`);
   const ruins = { 'lista de empresas': { leads: LOJAS, gerado_em: DEPOIS }, 'estado da versão 1': V1, 'guardados que não é lista': { ...boa, guardados: { x: 1 } }, 'registro sem etapa': { ...boa, guardados: [{ quem: {}, notes: [], activity: [] }] },
-    'registro sem dono': { ...boa, leads: { 1: { ...boa.leads[1], quem: undefined } } }, 'de outra versão': { ...boa, versao: '3.0.0' }, 'de outro programa': { ...boa, app: 'outro' }, 'lista solta': [1, 2], nada: null };
+    'registro sem dono': { ...boa, leads: { 1: { ...boa.leads[1], quem: undefined } } }, 'de outra versão': { ...boa, versao: '3.0.0' }, 'de outro programa': { ...boa, app: 'outro' }, 'lista solta': [1, 2], nada: null,
+    'mensagem que não é texto': { ...boa, leads: { 1: { ...boa.leads[1], outreach_state: { direta: { text: 123, status: 'editado' } } } } }, 'nome que não é texto': { ...boa, leads: { 1: { ...boa.leads[1], quem: { nome: {} } } } } };
   for (const [qual, x] of Object.entries(ruins)) assert.equal(ler(JSON.stringify(x)), null, qual);
   assert.equal(ler('{"app": "crm'), null, 'arquivo cortado');
   assert.equal(ler(JSON.stringify(boa)).registros.length, 1);
@@ -432,8 +455,8 @@ test('duas respostas diferentes ao mesmo tempo: a dúvida continua, em vez de um
   uma.crm.fazer("mover('2', 'ganhou')");
   outra.crm.fazer("mover('2', 'proposta')");
   nav.assentar();
-  uma.crm.fazer("conferirEtapa('2', false)"); // é a que ficou
-  outra.crm.fazer("conferirEtapa('2', true)"); // é a outra
+  uma.crm.fazer("conferirEtapa('2', false, duvidaDe('2'))"); // é a que ficou
+  outra.crm.fazer("conferirEtapa('2', true, duvidaDe('2'))"); // é a outra
   assert.deepEqual(duvidas(), [['ganhou', 0], ['proposta', 0]]);
   nav.assentar();
   assert.deepEqual(duvidas(), Array(2).fill(['ganhou', 1]));
@@ -453,13 +476,64 @@ test('uma aba parada enquanto a outra faz centenas de mudanças não apaga nenhu
   assert.deepEqual([crm.lances().length, abrir({ leads: LOJAS, guarda: crm.guarda }).notas(1).length], [101, 251], 'passada uma hora, ficam só os últimos');
 });
 
-test('o relógio esteve anos no futuro e voltou: as mudanças guardadas não se acumulam para sempre', () => {
-  const { crm } = navegador({ leads: LOJAS }).aba(), ANOS = 5 * 365 * 24 * 36e5;
+const ANOS = 5 * 365 * 24 * 36e5;
+test('o relógio esteve anos no futuro e voltou: as mudanças guardadas não se acumulam para sempre', async () => {
+  const { crm } = navegador({ leads: LOJAS }).aba();
   crm.acertarRelogio(ANOS);
   crm.nota(1, 'com o relógio errado');
   crm.acertarRelogio(-ANOS);
   for (let n = 1; n <= 300; n++) crm.nota(1, `nota ${n}`);
-  assert.deepEqual([crm.lances().length, abrir({ leads: LOJAS, guarda: crm.guarda }).notas(1).length], [101, 301]);
+  assert.equal(crm.lances().length, 301, 'são todas de agora: outra aba pode não ter visto nenhuma');
+  await crm.passar(36e5);
+  crm.nota(1, 'uma hora depois');
+  assert.deepEqual([crm.lances().length, abrir({ leads: LOJAS, guarda: crm.guarda }).notas(1).length], [101, 302]);
+});
+
+test('acertar o relógio do computador não apaga o que a outra aba ainda não viu', () => {
+  for (const [antes, noMeio] of [[0, 0], [ANOS, 0], [0, 2 * 36e5], [-ANOS, ANOS], [ANOS, -ANOS]]) {
+    const nav = navegador({ leads: LOJAS }), autora = nav.aba(), parada = nav.aba();
+    autora.crm.acertarRelogio(antes);
+    autora.crm.nota(1, 'nota 0');
+    autora.crm.acertarRelogio(-antes);
+    for (let n = 1; n <= 120; n++) { if (n === 110) autora.crm.acertarRelogio(noMeio); autora.crm.nota(1, `nota ${n}`); }
+    nav.fechar(autora);
+    parada.crm.nota(2, 'da parada'); // sem ter recebido nenhum recado
+    nav.fechar(parada);
+    const { crm } = nav.aba();
+    assert.deepEqual([new Set(crm.notas(1)).size, crm.notas(2)], [121, ['da parada']], `${antes} e ${noMeio}`);
+  }
+});
+
+test('quem abre o CRM no dia seguinte tira do navegador as mudanças antigas, na primeira que fizer', () => {
+  const crm = abrir({ leads: LOJAS });
+  for (let n = 1; n <= 150; n++) crm.nota(1, `nota ${n}`);
+  const depois = abrir({ leads: LOJAS, guarda: crm.guarda, agora: '2026-12-24T10:00:00' });
+  depois.nota(2, 'outro dia');
+  assert.deepEqual([depois.lances().length, depois.notas(1).length], [101, 150]);
+});
+
+test('uma mudança que não abre não conta como vista, e as outras valem: se ela voltar inteira, entra', () => {
+  const uma = abrir({ leads: LOJAS }), { guarda } = uma, de = () => abrir({ leads: LOJAS, guarda });
+  for (const texto of ['a', 'b', 'c']) uma.nota(1, texto);
+  const [, segunda] = uma.lances(), inteira = guarda[segunda];
+  delete guarda[`invictus_crm:${AGENCIA}`];
+  guarda[segunda] = inteira.slice(0, 40);
+  const outra = de();
+  assert.deepEqual(outra.notas(1), ['c', 'a']);
+  outra.nota(1, 'd');
+  guarda[segunda] = inteira;
+  assert.deepEqual(de().notas(1).sort(), ['a', 'b', 'c', 'd']);
+});
+
+test('três etapas diferentes para a mesma empresa: a pergunta é entre as duas mais fortes, em qualquer ordem de chegada', () => {
+  const crm = abrir({ leads: LOJAS }), em = etapa => { crm.fazer(`mover('1', '${etapa}')`); const r = crm.estado(1); crm.desfazer(); return r; };
+  const base = crm.estado(1), tres = ['ganhou', 'agendado', 'proposta'].map(em), junta = (a, b) => crm.ver(`tresLados(${JSON.stringify(a)}, ${JSON.stringify(b)}, ${JSON.stringify(base)})`);
+  for (const [a, b, c] of [[0, 1, 2], [0, 2, 1], [1, 2, 0], [1, 0, 2], [2, 0, 1], [2, 1, 0]].map(ordem => ordem.map(i => tres[i]))) {
+    for (const r of [junta(junta(a, b), c), junta(a, junta(b, c))]) {
+      const duvidas = r.activity.filter(x => x.type === 'conflito');
+      assert.deepEqual([r.status, duvidas.map(x => x.outra.status)], ['ganhou', ['proposta']]);
+    }
+  }
 });
 
 test('ir e voltar também é decisão: vale a última mudança de etapa', async () => {
@@ -488,22 +562,105 @@ test('sem espaço para gravar, e outra aba grava no meio: quando couber, as duas
   for (const crm of [...nav.abas, nav.aba()].map(a => a.crm)) assert.deepEqual([crm.notas(1), crm.notas(2), crm.r(3).status], [['não coube'], ['da outra aba'], 'ganhou']);
 });
 
+test('com o espaço no fim, a mudança não fica só no estado, que outra aba ainda pode regravar', () => {
+  const antiga = loja(9, 'Sapataria Velha', { proposta_valor: 'y'.repeat(900) }), leads = LOJAS.map(l => ({ ...l, proposta_valor: 'x'.repeat(900) })), antes = abrir({ leads: [antiga] });
+  antes.nota(9, 'da lista passada');
+  const nav = navegador({ leads });
+  Object.assign(nav.guardado, antes.guarda);
+  const uma = nav.aba(), outra = nav.aba();
+  uma.crm.nota(1, 'primeira');
+  nav.assentar();
+  assert.equal(uma.crm.ver('apertado'), false);
+  uma.guarda.limite = uma.guarda.ocupado() + 150; // cabe a nota no estado, mas não cabe mais um lance
+  uma.crm.nota(1, 'segunda');
+  assert.deepEqual([uma.crm.ver('esperando.size'), uma.crm.ver('semGravar'), uma.crm.ver('apertado')], [0, false, true], 'abriu espaço para o lance e avisou');
+  nav.fechar(uma);
+  outra.crm.nota(2, 'da outra aba'); // ainda não tinha visto a segunda
+  nav.assentar();
+  const { crm, guarda } = nav.aba();
+  assert.deepEqual([crm.notas(1), crm.notas(2)], [['segunda', 'primeira'], ['da outra aba']]);
+  guarda.limite = guarda.ocupado() + 60;
+  crm.nota(1, 'x'.repeat(800)); // cabe no estado, sem os dados de quem está na lista, e o lance não cabe nem assim
+  assert.deepEqual([crm.ver('esperando.size'), crm.ver('semGravar'), crm.ver('apertado')], [1, false, true]);
+  const depois = abrir({ leads, guarda });
+  assert.deepEqual([depois.notas(1).length, depois.ver(`empresa(EMPRESAS.find(l => l.nome === 'Sapataria Velha').id).proposta_valor.length`)], [3, 900], 'quem saiu da lista não perde os dados por causa do lance');
+  guarda.limite = Infinity;
+  crm.nota(1, 'folgou');
+  assert.deepEqual([crm.ver('esperando.size'), crm.ver('apertado')], [0, false]);
+});
+
+test('a mesma etapa com outro dia de retorno também é outra dúvida', () => {
+  for (const troca of ["r.proximo_passo_em = '2027-01-08'", "conflito(r).outra = { ...conflito(r).outra, proximo_passo_em: '2027-01-08' }"]) {
+    const nav = navegador({ leads: LOJAS }), { crm } = nav.aba(), outra = nav.aba();
+    crm.fazer("mover('2', 'agendado')");
+    outra.crm.fazer("mover('2', 'proposta')");
+    nav.assentar();
+    const vista = crm.ver("duvidaDe('2')");
+    crm.fazer(`mexer('2', r => { ${troca}; })`);
+    assert.deepEqual([crm.fazer(`conferirEtapa('2', true, '${vista}')`), crm.ver('emDuvida().length')], [false, 1], troca);
+  }
+});
+
+test('o que se confirma é o que estava na janela: se mudou por baixo, ela pergunta de novo', () => {
+  const nav = navegador({ leads: LOJAS }), uma = nav.aba(), outra = nav.aba();
+  uma.crm.fazer("mover('2', 'ganhou')");
+  outra.crm.fazer("mover('2', 'proposta')");
+  nav.assentar();
+  const { crm } = uma, vista = crm.ver("duvidaDe('2')"), agora = () => [crm.r(2).status, crm.ver("conflito(reg('2'))?.outra.status")];
+  crm.fazer("mexer('2', r => { conflito(r).outra = { ...conflito(r).outra, status: 'agendado' }; })");
+  assert.deepEqual([crm.fazer(`conferirEtapa('2', true, '${vista}')`), agora()], [false, ['ganhou', 'agendado']], 'a pessoa viu Proposta, e não Agendado');
+  assert.deepEqual([crm.fazer("conferirEtapa('2', true, duvidaDe('2'))"), agora()], [true, ['agendado', undefined]]);
+  assert.deepEqual([crm.fazer(`conferirEtapa('2', false, '${vista}')`), agora(), crm.aviso()], [false, ['agendado', undefined], 'Já estava conferido: Oficina Brumazul em Agendado.']);
+});
+
+test('duas agências por conferir: a resposta vale para a que estava na janela', () => {
+  const { guarda } = abrir({ leads: LOJAS, agencia: 'Agência Um' });
+  for (const agencia of ['Agência Um', 'Agência Dois']) abrir({ leads: LOJAS, guarda, agencia }).nota(1, `nota da ${agencia}`);
+  const crm = abrir({ leads: LOJAS, guarda }), vista = crm.ver('deOutraAgencia'), outra = abrir({ leads: LOJAS, guarda });
+  outra.fazer('outraAgencia(false, deOutraAgencia)'); // respondida em outra aba: agora a pergunta é sobre a segunda
+  for (const sim of [true, false]) {
+    crm.fazer(`outraAgencia(${sim}, ${JSON.stringify(vista)})`);
+    assert.deepEqual([crm.janelas.at(-1), crm.notas(1), crm.ver('estado.separadas'), crm.ver('deOutraAgencia.nome') === vista.nome], [['agencia', true], [], [vista.nome], false]);
+  }
+  abrir({ leads: LOJAS, guarda, agencia: crm.ver('deOutraAgencia.nome') }).nota(1, 'mais uma');
+  const quieta = crm.ver('deOutraAgencia');
+  crm.fazer(`outraAgencia(true, ${JSON.stringify(quieta)})`);
+  assert.deepEqual([crm.janelas.at(-1), crm.notas(1)], [['agencia', true], []], 'a mesma agência, com uma nota que a pessoa não viu');
+  crm.fazer(`outraAgencia(false, ${JSON.stringify(quieta)})`);
+  assert.equal(crm.ver('estado.separadas.length'), 2, 'para o Não, basta ser a mesma agência');
+});
+
+test('desfazer o zerar com outro texto já começado: a cópia guardada só sai quando tudo voltou', async () => {
+  for (const novo of [false, true]) {
+    const crm = abrir({ leads: LOJAS });
+    crm.nota(1, 'combinado');
+    crm.fazer("rascunhar('1', 'nota-nova', 'texto antigo'); rascunhar('1', 'tipo', 'Ligar'); guardarRascunho()");
+    await crm.fazer('zerarMesmo(1)');
+    if (novo) crm.fazer("rascunhar('1', 'nota-nova', 'texto novo'); guardarRascunho()");
+    crm.desfazer();
+    assert.deepEqual([crm.notas(1), crm.r(1).rascunho, crm.ver('zerados().length')], [['combinado'], { tipo: 'Ligar', 'nota-nova': novo ? 'texto novo' : 'texto antigo' }, novo ? 1 : 0]);
+    assert.deepEqual(abrir({ leads: LOJAS, guarda: crm.guarda }).r(1).rascunho, crm.r(1).rascunho);
+  }
+});
+
 /* O navegador entrega os recados quando quer, abas fecham no meio e o relógio do computador pula. Nada disso pode perder uma
-   nota, trazer de volta a que foi desfeita, nem tirar uma venda sem que tenha mudado a etapa quem sabia dela. */
+   nota, trazer de volta a que foi desfeita, nem tirar uma venda sem que tenha mudado a etapa quem sabia dela. Em metade das
+   vezes a aba fecha sem espaço para terminar de guardar: aí vale tudo o que a tela disse que estava salvo. */
 for (const quantas of [2, 3]) test(`${quantas} abas gravando à vontade, fechando, sem espaço e com o relógio pulando: no fim todas têm tudo`, async () => {
-  for (let semente = 1; semente <= 80; semente++) {
-    const nav = navegador({ leads: LOJAS }), sorte = sorteio(semente), notas = new Set(), escolhida = {}, vendida = {};
+  for (let semente = 1; semente <= 120; semente++) {
+    const nav = navegador({ leads: LOJAS }), sorte = sorteio(semente), notas = new Set(), escolhida = {}, vendida = {}, folga = semente % 2, porUmFio = new Set();
     for (let i = 0; i < quantas; i++) nav.aba();
     for (let i = 0; i < 70; i++) {
       const a = nav.abas[sorte(quantas)], id = 1 + sorte(3), texto = `nota ${i}`, [ultima] = a.crm.notas(id), era = a.crm.r(id).status, emDuvida = () => a.crm.ver(`!!conflito(reg('${id}'))`), perguntou = emDuvida(), vez = sorte(13);
       for (const { crm } of nav.abas) await crm.passar(100); // o mesmo relógio para todas, e os textos começados se guardam sozinhos
-      if (vez < 2) { a.crm.nota(id, texto); notas.add(texto); }
+      if (vez < 2) { a.crm.nota(id, texto); notas.add(texto); if (!folga && a.crm.aviso() !== 'Nota salva.') porUmFio.add(texto); }
       if (vez === 12) a.guarda.limite = a.guarda.limite === Infinity ? a.guarda.ocupado() : Infinity;
-      if (vez === 2) a.crm.fazer(sorte(3) ? `mover('${id}', '${['abordado', 'respondeu', 'ganhou'][sorte(3)]}')` : `conferirEtapa('${id}', ${!!sorte(2)})`);
+      if (vez === 2) a.crm.fazer(sorte(3) ? `mover('${id}', '${['abordado', 'respondeu', 'ganhou'][sorte(3)]}')` : `conferirEtapa('${id}', ${!!sorte(2)}, duvidaDe('${id}'))`);
       if (vez === 3) a.crm.fazer(`rascunhar('${id}', 'nota-nova', '${texto}')`);
       if (vez > 3 && vez < 9) nav[vez > 6 ? 'chegar' : 'sair'](a);
-      if (vez === 9 && ultima) { a.crm.fazer(`mudar('${id}', r => { r.notes = r.notes.filter(n => n.text !== '${ultima}'); })`); if (!a.crm.notas(id).includes(ultima)) notas.delete(ultima); }
-      if (vez === 10 && !sorte(3)) { a.guarda.limite = Infinity; a.crm.fazer('guardarRascunho()'); nav.fechar(a); nav.aba(); }
+      if (vez === 9 && ultima) { a.crm.fazer(`mudar('${id}', r => { r.notes = r.notes.filter(n => n.text !== '${ultima}'); })`); if (!a.crm.notas(id).includes(ultima)) notas.delete(ultima); if (!folga && a.crm.ver('esperando.size')) porUmFio.add(ultima); }
+      if (vez === 2 && !folga && a.crm.ver('esperando.size')) porUmFio.add(String(id));
+      if (vez === 10 && !sorte(3)) { if (folga) a.guarda.limite = Infinity; a.crm.fazer('guardarRascunho()'); nav.fechar(a); nav.aba(); }
       if (vez === 11 && !sorte(3)) { const salto = (sorte(5) - 2) * 864e5; for (const { crm } of nav.abas) crm.acertarRelogio(salto); }
       const ficou = nav.abas.includes(a) ? a.crm.r(id).status : era;
       if (vez === 2 && (ficou !== era || perguntou && !emDuvida())) { escolhida[id] = ficou; vendida[id] = ficou === 'ganhou' || vendida[id] && era !== 'ganhou'; }
@@ -512,9 +669,9 @@ for (const quantas of [2, 3]) test(`${quantas} abas gravando à vontade, fechand
     nav.assentar();
     const todas = [...nav.abas, nav.aba()].map(a => a.crm), [primeira, ...demais] = todas.map(crm => crm.ver('paraGravar().leads')), tem = new Set(Object.values(primeira).flatMap(r => r.notes.map(n => n.text)));
     for (const outra of demais) assert.deepEqual(outra, primeira, `semente ${semente}: as abas ficaram diferentes`);
-    assert.deepEqual([...notas].filter(n => !tem.has(n)), [], `semente ${semente}: sumiu nota`);
-    assert.deepEqual([...tem].filter(n => !notas.has(n)), [], `semente ${semente}: voltou nota que tinha sido desfeita`);
-    for (const id of Object.keys(escolhida)) {
+    assert.deepEqual([...notas].filter(n => !tem.has(n) && !porUmFio.has(n)), [], `semente ${semente}: sumiu nota`);
+    assert.deepEqual([...tem].filter(n => !notas.has(n) && !porUmFio.has(n)), [], `semente ${semente}: voltou nota que tinha sido desfeita`);
+    for (const id of Object.keys(escolhida).filter(id => !porUmFio.has(id))) {
       const { status } = todas[0].r(id);
       if (vendida[id]) assert.equal(status, 'ganhou', `semente ${semente}: sumiu a venda da empresa ${id}`);
       assert.ok(status === escolhida[id] || todas[0].ver(`!!conflito(reg('${id}'))`), `semente ${semente}: ficou ${status}, a última escolha foi ${escolhida[id]}, e ninguém perguntou`);
@@ -677,6 +834,10 @@ test('a campanha mudou e a IA escreveu a mesma frase: o texto aprovado era da ca
   crm.fazer("escreverMensagem('1', 'direta', 'Só para a primeira campanha.'); aprovarMensagem('1', 'direta')");
   assert.deepEqual(vale(abrir({ leads: da('primeira'), salvo: crm.salvo() })), ['aprovado', 'Só para a primeira campanha.', '']);
   assert.deepEqual(vale(abrir({ leads: da('segunda'), salvo: crm.salvo() })), ['rascunho', 'Olá, tudo bem?', 'Só para a primeira campanha.']);
+  const semMexer = abrir({ leads: da('primeira') });
+  semMexer.fazer("aprovarMensagem('1', 'direta')");
+  assert.deepEqual(vale(abrir({ leads: da('primeira'), salvo: semMexer.salvo() })), ['aprovado', 'Olá, tudo bem?', '']);
+  assert.deepEqual(vale(abrir({ leads: da('segunda'), salvo: semMexer.salvo() })), ['rascunho', 'Olá, tudo bem?', ''], 'aprovada sem mexer também era da outra campanha');
 });
 
 /* ---------- Guardar ---------- */
@@ -698,7 +859,8 @@ test('a mudança coube no estado e não coube sozinha: se outra aba grava por ci
   const nav = navegador({ leads: LOJAS }), uma = nav.aba(), outra = nav.aba();
   uma.guarda.recusa = k => k.startsWith('invictus_lance:');
   uma.crm.nota(1, 'só no estado');
-  assert.equal(uma.crm.ver('semGravar'), false, 'está guardada');
+  assert.deepEqual([uma.crm.ver('semGravar'), uma.crm.ver('apertado')], [false, true], 'está guardada, por um fio');
+  assert.deepEqual([uma.crm.aviso(), [...uma.crm.avisos.at(-1).botoes].map(b => b.nome)], ['Está na tela, mas este navegador ficou sem espaço para guardar com segurança.', ['Salvar cópia agora', 'Desfazer']], 'o aviso não diz que salvou, e traz o botão da cópia');
   outra.crm.nota(2, 'por cima');
   while (nav.sair(uma));
   nav.assentar();
@@ -814,13 +976,25 @@ test('antes de zerar, uma cópia fica no próprio navegador; sem espaço para el
   crm.guarda.limite = 300;
   await crm.fazer('zerarMesmo(2)');
   assert.deepEqual([crm.r(1).status, crm.janelas.at(-1)[0], crm.copias.length, crm.ver('zerados().length')], ['ganhou', 'recado', 0, 0]);
-  const leva = comDados => crm.ver(`JSON.stringify(paraCopia(${comDados})).length`);
-  crm.guarda.limite = crm.guarda.ocupado() + (leva(true) + leva(false)) / 2; // só cabe sem os dados das empresas
+  const leva = dados => crm.ver(`JSON.stringify(paraCopia(${dados})).length`);
+  crm.guarda.limite = crm.guarda.ocupado() + (leva(2) + leva(0)) / 2; // só cabe sem os dados das empresas
   await crm.fazer('zerarMesmo(2)');
   assert.deepEqual([crm.emAndamento(), crm.ver('temAndamento(reg(2)) || !!reg(2).rascunho'), crm.ver('zerados().length')], [[], false, 1]);
   const depois = abrir({ leads: LOJAS, guarda: crm.guarda }); // fechou e abriu: o botão Desfazer já não existe
   depois.fazer('juntarCopia(zerados()[0].copia)');
   assert.deepEqual([depois.r(1).status, depois.notas(1), depois.r(2).rascunho], ['ganhou', ['combinado'], { 'nota-nova': 'comecei a escrever' }]);
+});
+
+test('zerar duas vezes no mesmo instante guarda as duas cópias, e apagar a cópia tira mesmo a conversa do navegador', async () => {
+  const crm = abrir({ leads: LOJAS });
+  for (const texto of ['a primeira conversa', 'a segunda conversa']) { crm.nota(1, texto); await crm.fazer('zerarMesmo(1)'); }
+  const copias = crm.ver('zerados()');
+  assert.deepEqual(copias.flatMap(x => x.copia.registros.flatMap(r => r.notes.map(n => n.text))).sort(), ['a primeira conversa', 'a segunda conversa']);
+  for (const { chave } of copias) crm.fazer(`apagarZerado('${chave}')`);
+  assert.doesNotMatch(JSON.stringify(crm.guarda), /conversa/);
+  assert.deepEqual(abrir({ leads: LOJAS, guarda: crm.guarda }).emAndamento(), []);
+  crm.desfazer();
+  assert.equal(crm.ver('zerados().length'), 1, 'apagou sem querer: ainda dá para desfazer');
 });
 
 test('zerar vale também para o andamento que veio na lista, até a busca seguinte', async () => {
