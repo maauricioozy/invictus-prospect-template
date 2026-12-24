@@ -592,7 +592,13 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
 /* ========== Larguras ========== */
 @media (min-width:1500px){:root{--m:56px}}
 @container (min-width:1400px){.foco{grid-template-columns:minmax(0,1fr) 360px}.foco .cena{--k:2.900}.foco-texto{padding:32px 38px 36px}.foco h2{font-size:40px}}
-@media (min-width:1024px){.com-ficha .barra-total{display:none}}
+@media (min-width:1024px){
+  .com-ficha .barra-total{display:none}
+  #aviso{left:auto;right:var(--m);transform:translateY(16px)}
+  #aviso.visivel{transform:none}
+  .com-ficha #aviso{left:24px;right:auto;max-width:min(600px,calc(100vw - 596px))}
+}
+@media (max-width:767px){.so-largo{display:none}}
 @media (max-width:1279px){:root{--m:32px}h1{font-size:50px}#ficha{width:540px}.buscar kbd{display:none}.foco-texto{padding:24px 24px 26px}}
 @media (max-width:1240px){.nuvem span{display:none}.nuvem{width:40px;padding:0;justify-content:center}}
 @media (max-width:1023px){
@@ -688,7 +694,9 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
   .teclas{display:none}
   .jan.busca{width:100vw;max-width:none;max-height:100dvh;height:100dvh;margin:0;border-radius:0}
   .achado .prazo{font-size:12.500px}
-  #aviso{bottom:92px;flex-wrap:wrap;width:max-content;padding:8px 8px 8px 18px}
+  #aviso{bottom:92px;flex-wrap:wrap;width:max-content;gap:6px 8px;padding:8px 8px 8px 16px}
+  #aviso p{padding-right:4px}
+  #aviso .bt{padding:0 10px;font-size:14px}
   .com-ficha #aviso{bottom:88px}
 }
 /* A loja vai da rua, do cartão ou da linha até a ficha. */
@@ -1305,7 +1313,7 @@ function mudar(id, fazer, aviso, botoes = []) {
   fazer(reg(id));
   const novas = marcas(reg(id)).filter(m => !eram.has(m));
   tocou(id);
-  if (aviso) avisar(aviso, [...botoes, { nome: 'Desfazer', acao: () => voltar(id, antes, novas) }]);
+  if (aviso) avisar(aviso, [...botoes, { nome: 'Desfazer', acao: () => voltar(id, antes, novas) }], 8000, id);
 }
 function voltar(id, antes, novas) { // sai só o que esta mudança criou: a nota que chegou da nuvem no meio tempo fica
   const agora = reg(id), fica = x => !novas.includes(marca(x));
@@ -1347,7 +1355,7 @@ function registrarFollowup(id) {
     anotar(r, 'followup', `Follow-up ${n} registrado`);
     if (n === 3) { r.status = 'sem_resposta'; limparPasso(r); anotar(r, 'status', 'Movido de Abordado para Sem resposta', { de: 'abordado', para: 'sem_resposta' }); }
     else Object.assign(r, { proximo_passo_em: somar(hoje(), 2), proximo_passo_tipo: `Follow-up ${n + 1}`, proximo_passo_nota: '' });
-  }, n === 3 ? `Terceiro follow-up feito. ${empresa(id).nome} foi para Sem resposta.` : `Follow-up ${n} registrado. O próximo ficou para ${paraQuando(somar(hoje(), 2))}.`);
+  }, n === 3 ? `Terceiro follow-up feito. ${empresa(id).nome} foi para Sem resposta.` : html`Follow-up ${n} registrado.<span class="so-largo"> O próximo ficou para ${paraQuando(somar(hoje(), 2))}.</span>`);
 }
 function guardarPasso(id, em, tipo, nota) {
   tipo = tipo.trim(); nota = nota.trim();
@@ -1362,14 +1370,14 @@ function concluirPasso(id) {
   mudar(id, r => {
     anotar(r, 'agenda', `Próximo passo concluído: ${r.proximo_passo_tipo || 'sem título'}`);
     limparPasso(r);
-  }, 'Feito. Qual é o próximo passo?', [{ nome: 'Marcar agora', forte: true, acao: () => abrirFicha(id, 'geral', true) }]);
+  }, html`Feito<span class="so-largo">: ${empresa(id).nome}</span>.`, [{ nome: 'Marcar próximo passo', forte: true, acao: () => abrirFicha(id, 'geral', true) }]);
 }
 function abriuZap(id, variante) { // abrir a conversa não prova que a mensagem foi enviada, então a etapa só muda se a pessoa confirmar
-  const r = reg(id);
+  const r = reg(id), pergunta = `Mandou a mensagem para ${empresa(id).nome}?`;
   anotar(r, 'wa', variante ? `WhatsApp aberto com o rascunho ${variante}` : 'WhatsApp aberto');
   tocou(id);
-  if (r.status === 'novo') avisar('Mandou a mensagem?', [{ nome: 'Sim, marcar como Abordado', forte: true, acao: () => mover(id, 'abordado') }], 60000);
-  else if (r.status === 'abordado' && r.followup_num < 3 && r.proximo_passo_em && r.proximo_passo_em <= hoje()) avisar('Mandou a mensagem?', [{ nome: 'Sim, registrar follow-up', forte: true, acao: () => registrarFollowup(id) }], 60000);
+  if (r.status === 'novo') avisar(pergunta, [{ nome: 'Sim, marcar como Abordado', forte: true, acao: () => mover(id, 'abordado') }], 60000, id);
+  else if (r.status === 'abordado' && r.followup_num < 3 && r.proximo_passo_em && r.proximo_passo_em <= hoje()) avisar(pergunta, [{ nome: 'Sim, registrar follow-up', forte: true, acao: () => registrarFollowup(id) }], 60000, id);
 }
 
 /* ---------- Filtros e busca ---------- */
@@ -1966,10 +1974,10 @@ function situacaoDaNuvem() {
 }
 
 /* ========== 6. Avisos, janelas e busca ========== */
-let relogioAviso, botoesAviso = [];
-function avisar(texto, botoes = [], tempo = 8000) {
+let relogioAviso, botoesAviso = [], avisoDe = null;
+function avisar(texto, botoes = [], tempo = 8000, de = null) { // de: a empresa de que o aviso fala
   const a = $('#aviso');
-  botoesAviso = botoes;
+  botoesAviso = botoes; avisoDe = de && String(de);
   pintar(a, html`<p>${texto}</p>${botoes.length > 0 && html`<div class="grupo">${botoes.map((b, i) => html`<button class="bt ${b.forte && 'forte'}" data-acao="aviso" data-i="${i}">${b.nome}</button>`)}</div>`}`);
   a.classList.add('visivel');
   clearTimeout(relogioAviso);
@@ -2188,6 +2196,7 @@ function desenhar() {
   andar(pes, telaPintada === qual);
   f.hidden = !aberta;
   document.body.classList.toggle('com-ficha', !!aberta);
+  if (aberta && ESTREITA.matches && avisoDe && avisoDe !== ui.ficha) sumirAviso(); // a ficha cobre a tela: aviso de outra empresa confundiria
   $('.topo').inert = $('.rodape').inert = palco.inert = !!aberta && ESTREITA.matches;
   if (aberta) pintar(f, ficha(), fichaPintada !== ui.ficha);
   if (aberta && fichaPintada !== ui.ficha) { f.scrollTop = 0; $('.aberto', palco)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }

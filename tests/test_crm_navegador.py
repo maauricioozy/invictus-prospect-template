@@ -200,6 +200,17 @@ class CrmTests(unittest.TestCase):
                 self.assertNotIn(nome, self.na_coluna(pagina, "abordado"))
                 self.assertEqual(self.erros, [])
 
+    def test_aviso_deixa_livre_a_proxima_conversa(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#hoje", 375, toque=True, salvo=andamento())
+        pagina.locator(".foco-acoes").get_by_role("button", name="Feito").tap()
+        aviso, zap = pagina.locator("#aviso.visivel"), pagina.locator(".foco-acoes .bt").first
+        self.assertIn("Feito.", aviso.inner_text())
+        self.assertLessEqual(zap.bounding_box()["y"] + zap.bounding_box()["height"], aviso.bounding_box()["y"])
+        pagina.locator(".foco h2 button").tap()  # a ficha cobre a tela, e o aviso falava de outra empresa
+        self.assertTrue(pagina.locator("#ficha").is_visible())
+        self.assertEqual(aviso.count(), 0)
+        self.assertEqual(self.erros, [])
+
     def test_planilha_copia_de_seguranca_e_zerar(self):
         pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento())
         ganhou = sorted(self.na_coluna(pagina, "ganhou"))
