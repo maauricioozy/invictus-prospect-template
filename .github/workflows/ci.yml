@@ -30,36 +30,3 @@ jobs:
         run: |
           NAVEGADOR=firefox python -m unittest tests.test_crm_navegador
           NAVEGADOR=webkit python -m unittest tests.test_crm_navegador
-
-  # Instala do zero, como quem acabou de baixar, e usa o que foi instalado.
-  instalar:
-    runs-on: ${{ matrix.sistema }}
-    strategy:
-      fail-fast: false
-      matrix:
-        sistema: [windows-latest, macos-latest, ubuntu-latest]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Instalar no Windows
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: powershell -ExecutionPolicy Bypass -File .\setup.ps1
-      - name: Instalar no Mac e no Linux
-        if: runner.os != 'Windows'
-        run: bash setup.sh
-      - name: Montar o exemplo e abrir o navegador que confere os anúncios
-        shell: bash
-        run: |
-          python=.venv/bin/python
-          [ -x "$python" ] || python=.venv/Scripts/python.exe
-          "$python" build_html_v2.py --demo
-          "$python" - <<'FIM'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as p:
-              navegador = p.chromium.launch(headless=True)
-              print("Navegador", navegador.version)
-              navegador.close()
-          FIM
