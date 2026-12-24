@@ -426,10 +426,9 @@ col.c-etapa{width:164px}col.c-passo,col.c-atividade{width:180px}col.c-google{wid
 #ficha{flex:none;width:600px;margin:0 16px 16px 0;overflow-y:auto;scrollbar-width:thin;container-type:inline-size;container-name:ficha;outline:0;border-radius:22px;background:var(--papel);box-shadow:0 1px 3px rgba(var(--sombra),.1),0 30px 70px -30px rgba(var(--sombra),.5)}
 .f-nav{position:sticky;top:0;z-index:3;display:flex;align-items:center;height:56px;margin-bottom:-56px;padding:0 12px}
 .f-nav .n{margin-left:4px;color:var(--tinta2);white-space:nowrap}
-.f-nav strong{flex:1;min-width:0;margin:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 16px/1.300 var(--titulo);opacity:0}
-.f-nav::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--papel);opacity:0}
-@supports (animation-timeline:scroll()){.f-nav::before,.f-nav strong{animation:surge linear both;animation-timeline:scroll(nearest);animation-range:76px 116px}}
-@supports not (animation-timeline:scroll()){.f-nav::before,.f-nav strong{opacity:1}.f-nav{margin-bottom:0}}
+.f-nav strong{flex:1;min-width:0;margin:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 16px/1.300 var(--titulo);opacity:0;transition:opacity .16s}
+.f-nav::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--papel);opacity:0;transition:opacity .16s}
+.rolou .f-nav::before,.rolou .f-nav strong{opacity:1}
 .f-cena{--k:.9;justify-content:space-between;gap:12px;min-height:172px;padding:0 52px 24px 32px;background-size:100% 2px,34px 22px,100% 24px,1500px 330px,auto}
 .f-nome{align-self:center;min-width:0;padding:50px 0 10px}
 .f-nome h2{font-size:29px;line-height:1.040;letter-spacing:-.02em;overflow-wrap:anywhere}
@@ -740,7 +739,7 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
   .col-topo .ic{margin:-2px -8px 0 auto;opacity:1}
 }
 @media (hover:none){.teclas{display:none}.lote:hover .casa,.item:hover{transform:none}}
-@media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}.ceu i{opacity:var(--nuvens,1);animation:none!important}.f-nav::before,.f-nav strong{animation-duration:auto!important}}
+@media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}.ceu i{opacity:var(--nuvens,1);animation:none!important}}
 @media print{
   body{height:auto;overflow:visible;display:block}
   .ceu,.topo-acoes,.guias,.rodape,.barra,.rua,.f-acoes,.f-barra,.linha-bt,.foco-acoes,#aviso{display:none!important}
@@ -2199,7 +2198,7 @@ function desenhar() {
   if (aberta && ESTREITA.matches && avisoDe && avisoDe !== ui.ficha) sumirAviso(); // a ficha cobre a tela: aviso de outra empresa confundiria
   $('.topo').inert = $('.rodape').inert = palco.inert = !!aberta && ESTREITA.matches;
   if (aberta) pintar(f, ficha(), fichaPintada !== ui.ficha);
-  if (aberta && fichaPintada !== ui.ficha) { f.scrollTop = 0; $('.aberto', palco)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  if (aberta && fichaPintada !== ui.ficha) { f.scrollTop = 0; f.classList.remove('rolou'); $('.aberto', palco)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   caberNaBarra();
   telaPintada = qual; fichaPintada = ui.ficha; diaPintado = hoje();
   document.title = [aberta ? aberta.nome : tela().nome, AGENCIA || APP.nome].join(' · ');
@@ -2489,6 +2488,7 @@ setInterval(() => { document.documentElement.dataset.hora = horaDoCeu(); if (dia
 ESTREITA.addEventListener('change', desenhar);
 for (const m of [CELULAR, MEDIA]) m.addEventListener('change', desenhar);
 addEventListener('resize', caberNaBarra);
+$('#ficha').addEventListener('scroll', e => { const f = e.currentTarget; f.classList.toggle('rolou', f.scrollTop > 90); }, { passive: true }); // o nome sobe para o topo
 document.fonts.ready.then(caberNaBarra);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', desenhar);
 

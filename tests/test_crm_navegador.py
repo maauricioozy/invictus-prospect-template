@@ -5,6 +5,7 @@ Precisa do Chromium do Playwright:
     python -m playwright install chromium
 
 Sem ele, estes testes são pulados. Na integração contínua, a falta dele é erro.
+Para repetir no Firefox ou no motor do Safari, instale e escolha: NAVEGADOR=firefox ou NAVEGADOR=webkit.
 As páginas saem do build_html_v2.py, e a nuvem é simulada dentro do navegador.
 """
 
@@ -43,12 +44,13 @@ def setUpModule():
         from playwright.sync_api import sync_playwright
         motor = sync_playwright().start()
         unittest.addModuleCleanup(motor.stop)
-        NAVEGADOR = motor.chromium.launch(channel="chromium")
+        qual = os.getenv("NAVEGADOR") or "chromium"
+        NAVEGADOR = getattr(motor, qual).launch(**{"channel": "chromium"} if qual == "chromium" else {})
     except Exception as erro:
         unittest.doModuleCleanups()
         if os.getenv("CI"):
             raise
-        raise unittest.SkipTest("falta o Chromium: python -m playwright install chromium") from erro
+        raise unittest.SkipTest("falta o navegador: python -m playwright install chromium") from erro
     unittest.addModuleCleanup(NAVEGADOR.close)
     pasta = tempfile.TemporaryDirectory()
     unittest.addModuleCleanup(pasta.cleanup)
@@ -85,9 +87,10 @@ def andamento() -> dict:
 class CrmTests(unittest.TestCase):
     def abrir(self, url, largura=1280, toque=False, salvo=None, nuvem=None, agora=DEMO["gerado_em"]):
         """Abre a página com o relógio parado. Sem nuvem simulada, o navegador fica sem internet."""
+        sem_internet = nuvem is None and NAVEGADOR.browser_type.name != "webkit"  # sem internet, ele recusa até file://
         contexto = NAVEGADOR.new_context(
             viewport={"width": largura, "height": LARGURAS[largura]}, locale="pt-BR", timezone_id="America/Sao_Paulo",
-            has_touch=toque, reduced_motion="reduce", offline=nuvem is None, accept_downloads=True)
+            has_touch=toque, reduced_motion="reduce", offline=sem_internet, accept_downloads=True)
         self.addCleanup(contexto.close)
         contexto.set_default_timeout(6000)
         if nuvem:
@@ -199,6 +202,17 @@ class CrmTests(unittest.TestCase):
                 pagina.locator("#janela").get_by_role("button", name="Agendado").tap()
                 self.assertNotIn(nome, self.na_coluna(pagina, "abordado"))
                 self.assertEqual(self.erros, [])
+
+    def test_nome_da_empresa_sobe_para_o_topo_ao_rolar_a_ficha(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#quadro/1", salvo=andamento())
+        nome = pagina.locator(".f-nav strong")
+        self.assertEqual(nome.evaluate("e => getComputedStyle(e).opacity"), "0")
+        pagina.locator("#ficha").evaluate(
+            "f => new Promise(foi => { f.addEventListener('scroll', () => setTimeout(foi), { once: true }); f.scrollTo(0, 400); })")
+        self.assertEqual(nome.evaluate("e => getComputedStyle(e).opacity"), "1")
+        pagina.get_by_role("button", name="Próxima empresa").click()
+        self.assertEqual(nome.evaluate("e => getComputedStyle(e).opacity"), "0")
+        self.assertEqual(self.erros, [])
 
     def test_aviso_deixa_livre_a_proxima_conversa(self):
         pagina = self.abrir(gerar("cheio", empresas()) + "#hoje", 375, toque=True, salvo=andamento())
