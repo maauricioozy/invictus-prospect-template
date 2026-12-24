@@ -310,6 +310,24 @@ class PipelineLocalTests(unittest.TestCase):
                 self.assertIn(f'<meta property="og:description" content="{descricao}">', html)
                 self.assertIn('id="trilha"></div>', html)
 
+    def test_crm_sem_agencia_nao_leva_a_chave_da_nuvem(self):
+        nuvem = "SUPABASE_URL=https://exemplo.supabase.co\nSUPABASE_ANON_KEY=chave-de-mentira-bem-comprida\n"
+        leads = [{"id": 1, "nome": "Oficina Brumazul"}, {"id": 2, "nome": "Padaria Trigalume"}]
+        rascunhos = [{"lead_id": n, "lead_name": nome, "drafts": [{"variant": "direta", "message": f"Mensagem para {nome}."}]}
+                     for n, nome in ((1, "Padaria Trigalume"), (2, "Padaria Trigalume"))]
+        for arquivo, itens in (("leads_final.json", leads), ("outreach_drafts.json", rascunhos)):
+            (self.projeto / arquivo).write_text(json.dumps({"leads": itens}), encoding="utf-8")
+        for agencia, ligada in (("", False), ("AGENCIA=Minha\n", True)):
+            with self.subTest(agencia=agencia):
+                (self.projeto / ".env").write_text(nuvem + agencia, encoding="utf-8")
+                saida = self.rodar("build_html_v2.py")
+                html = (self.projeto / "index.html").read_text(encoding="utf-8")
+                self.assertEqual("exemplo.supabase.co" in html, ligada)
+                self.assertEqual("chave-de-mentira" in html, ligada)
+                self.assertEqual("precisa de SUPABASE_URL, SUPABASE_ANON_KEY e AGENCIA" in saida, not ligada)
+                self.assertIn("Rascunhos de fora: 1", saida)
+                self.assertEqual(html.count("Mensagem para Padaria Trigalume."), 1)
+
     def test_demo_nao_leva_dados_do_env(self):
         (self.projeto / "examples").mkdir()
         shutil.copy(RAIZ / "examples/leads_demo.json", self.projeto / "examples")
