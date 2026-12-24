@@ -49,7 +49,7 @@ except ImportError:
     print("[erro] requests não instalado. Rode: pip install requests")
     sys.exit(1)
 
-from pasta_trabalho import cabecalhos_supabase, pasta_trabalho
+from pasta_trabalho import cabecalhos_supabase, ler_leads, pasta_trabalho
 
 
 BASE = Path(__file__).parent
@@ -144,16 +144,10 @@ def carregar_local(path: Path) -> list[dict]:
 def buscar_remoto(cfg: dict) -> list[dict]:
     """Busca todos os leads existentes da agência."""
     print(f"[info] Buscando leads existentes da agência '{cfg['agencia']}'...")
-    url = f"{cfg['url']}/rest/v1/leads"
-    params = {
-        "agencia": f"eq.{cfg['agencia']}",
-        "select": "id,external_id,cnpj,whatsapp_numero,nome,segmento,status,novo_nesta_rodada",
-    }
-    resp = requests.get(url, headers=cabecalhos_supabase(cfg["key"]), params=params, timeout=30)
-    if resp.status_code != 200:
-        print(f"[erro] HTTP {resp.status_code} ao buscar: {resp.text[:200]}")
-        sys.exit(1)
-    leads = resp.json()
+    leads = ler_leads(
+        cfg["url"], cfg["key"], cfg["agencia"],
+        "id,external_id,cnpj,whatsapp_numero,nome,segmento,status,novo_nesta_rodada",
+    )
     print(f"[info] {len(leads)} leads existentes na nuvem")
     return leads
 

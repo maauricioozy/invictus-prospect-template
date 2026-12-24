@@ -4,6 +4,14 @@ Todas as mudanças notáveis deste projeto são registradas aqui. O formato
 segue [Keep a Changelog](https://keepachangelog.com/) e o projeto adere
 ao [SemVer](https://semver.org/).
 
+## [2.0.1] - 2026-12-24
+
+### Corrigido
+- Com mais de 1.000 empresas na nuvem, o `fase_sync_supabase.py` e o
+  `consolidate_v2.py` leem todas. Antes, viam no máximo 1.000 e tratavam as
+  outras como se não existissem. Se a leitura falhar no meio, o programa para e
+  não grava nada.
+
 ## [2.0.0] - 2026-12-24
 
 O CRM foi redesenhado do zero, em todas as telas, e funciona sem internet. Cada

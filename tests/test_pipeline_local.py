@@ -1,8 +1,8 @@
 """Roda as fases em uma pasta limpa, com empresas fictícias e serviços simulados.
 
-Nenhuma chamada sai do computador: os sites e a Evolution API são servidores
-locais; o Google, a BrasilAPI e o Playwright são substituídos dentro de cada
-processo.
+Nenhuma chamada sai do computador: os sites, a Evolution API e o Supabase são
+servidores locais; o Google, a BrasilAPI e o Playwright são substituídos dentro
+de cada processo.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -19,6 +20,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
 
 from pasta_trabalho import cabecalhos_supabase
 
@@ -31,7 +33,7 @@ WA_AURORA, WA_HORIZONTE, WA_SERRA = "5531900000001", "5531900000002", "553190000
 
 VARIAVEIS_DO_PROJETO = (
     "PASTA_TRABALHO", "GOOGLE_PLACES_API_KEY", "EVOLUTION_API_URL", "EVOLUTION_API_KEY", "EVOLUTION_INSTANCE",
-    "OUTREACH_DRAFTS", "SUPABASE_URL", "SUPABASE_ANON_KEY", "AGENCIA", "SEGMENTO", "CIDADE",
+    "OUTREACH_DRAFTS", "SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "AGENCIA", "SEGMENTO", "CIDADE",
 )
 
 GOOGLE_SIMULADO = """
@@ -135,6 +137,42 @@ class ServicoLocal(BaseHTTPRequestHandler):
         pass
 
 
+class SupabaseLocal(ServicoLocal):
+    """Tabela leads. Como a verdadeira, tem um teto de linhas por pedido, e o que empata na ordem vem de qualquer jeito."""
+
+    def do_GET(self):
+        busca = dict(parse_qsl(urlsplit(self.path).query))
+        self.server.leituras.append(busca)
+        if len(self.server.leituras) == self.server.falha_na:
+            if self.server.falha == "erro":
+                self.responder(500, "application/json", '{"message": "erro inventado"}')
+            else:  # a internet cai com a página pela metade
+                self.send_response(200)
+                self.send_header("Content-Length", "100000")
+                self.end_headers()
+                self.wfile.write(b'[{"id": "0000')
+            return
+        colunas, (campo, _, sentido) = busca.pop("select"), busca.pop("order", "").partition(".")
+        limite, pulo = (int(busca.pop(nome, padrao)) for nome, padrao in (("limit", self.server.teto), ("offset", 0)))
+        filtros = [(coluna, *condicao.split(".", 1)) for coluna, condicao in busca.items()]
+        linhas = [linha for linha in self.server.linhas if all(
+            {"eq": linha[coluna] == valor, "gt": linha[coluna] > valor}[como] for coluna, como, valor in filtros)]
+        random.Random(len(self.server.leituras)).shuffle(linhas)
+        if campo:
+            linhas.sort(key=lambda linha: linha[campo], reverse=sentido == "desc")
+        pagina = linhas[pulo:][:min(limite, self.server.teto)]
+        if colunas != "*":
+            pagina = [{coluna: linha[coluna] for coluna in colunas.split(",")} for linha in pagina]
+        self.responder(200, "application/json", json.dumps(pagina))
+
+    def do_POST(self):
+        corpo = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.gravacoes.append((self.command, self.path, corpo))
+        self.responder(201 if self.command == "POST" else 200, "application/json", "[]")
+
+    do_PATCH = do_POST
+
+
 class PipelineLocalTests(unittest.TestCase):
     def setUp(self):
         temporaria = tempfile.TemporaryDirectory()
@@ -149,14 +187,32 @@ class PipelineLocalTests(unittest.TestCase):
         self.outra_pasta = base / "terminal"
         self.outra_pasta.mkdir()
 
-    def servidor(self, paginas=None):
-        servidor = ThreadingHTTPServer(("127.0.0.1", 0), ServicoLocal)
+    def servidor(self, paginas=None, atende=ServicoLocal):
+        servidor = ThreadingHTTPServer(("127.0.0.1", 0), atende)
         servidor.paginas, servidor.pedidos = paginas or {}, []
         threading.Thread(target=servidor.serve_forever, daemon=True).start()
         self.addCleanup(servidor.server_close)
         self.addCleanup(servidor.shutdown)
         servidor.url = f"http://127.0.0.1:{servidor.server_port}"
         return servidor
+
+    def supabase(self, falha="", falha_na=0, teto=1000):
+        """Nuvem com 2.500 empresas da agência e três de outra, já ligada no .env."""
+        nuvem = self.servidor(atende=SupabaseLocal)
+        nuvem.falha, nuvem.falha_na, nuvem.teto, nuvem.leituras, nuvem.gravacoes = falha, falha_na, teto, [], []
+        # A prioridade cai em degraus de 500 empresas. A última é a última por prioridade e também por id.
+        nuvem.linhas = [{
+            "id": f"{n:08}-0000-4000-8000-000000000000", "external_id": str(n % 50 + 1), "segmento": "geral",
+            "agencia": "Agência Exemplo" if n < 2500 else "Outra Agência", "nome": f"Empresa Inventada {n}",
+            "cnpj": None, "whatsapp_numero": f"553290000{n:04}", "priority_score": 5 - n // 500,
+            "status": "novo", "notes": [], "activity": [], "novo_nesta_rodada": False,
+        } for n in range(2503)]
+        (self.projeto / ".env").write_text(
+            f"SUPABASE_URL={nuvem.url}\nSUPABASE_ANON_KEY=teste\nAGENCIA=\"Agência Exemplo\"\n", encoding="utf-8")
+        return nuvem
+
+    def leads_final(self):
+        return json.loads((self.projeto / "leads_final.json").read_text(encoding="utf-8"))["leads"]
 
     def rodar(self, script, *argumentos, simulado="", codigo=0, **variaveis):
         ambiente = {k: v for k, v in os.environ.items() if k not in VARIAVEIS_DO_PROJETO}
@@ -394,6 +450,66 @@ class PipelineLocalTests(unittest.TestCase):
                            EVOLUTION_API_KEY="outra", EVOLUTION_INSTANCE="principal")
         self.assertIn("HTTP 401", saida)
         self.assertFalse((self.projeto / "wa_validado.json").exists())
+
+    def test_consolidar_da_nuvem_traz_todas_as_empresas(self):
+        for teto in (1000, 400):  # o teto padrão do Supabase e um menor, que cada projeto pode escolher
+            with self.subTest(teto=teto):
+                nuvem = self.supabase(teto=teto)
+                self.rodar("consolidate_v2.py", "--source=supabase")
+                leads = self.leads_final()
+                self.assertEqual(sorted(lead["supabase_id"] for lead in leads), [linha["id"] for linha in nuvem.linhas[:2500]])
+                prioridades = [lead["priority_score"] for lead in leads]
+                self.assertEqual(prioridades, sorted(prioridades, reverse=True))
+
+    def test_enviar_para_a_nuvem_reconhece_todas_as_empresas(self):
+        nuvem = self.supabase()
+        antigas = [nuvem.linhas[n] for n in (0, 1000, 2499)]
+        locais = [{"nome": linha["nome"], "whatsapp_numero": linha["whatsapp_numero"]} for linha in antigas]
+        locais.append({"nome": "Empresa Recém-Aberta", "whatsapp_numero": WA_AURORA})
+        (self.projeto / "leads_final.json").write_text(json.dumps({"leads": locais}), encoding="utf-8")
+        self.assertIn("2500 leads existentes na nuvem", self.rodar("fase_sync_supabase.py"))
+        inseridas = [linha["nome"] for metodo, caminho, corpo in nuvem.gravacoes
+                     if (metodo, caminho) == ("POST", "/rest/v1/leads") for linha in corpo]
+        atualizadas = [caminho for metodo, caminho, _ in nuvem.gravacoes if metodo == "PATCH"]
+        self.assertEqual(inseridas, ["Empresa Recém-Aberta"])
+        self.assertEqual(atualizadas, [f"/rest/v1/leads?id=eq.{linha['id']}" for linha in antigas])
+        self.assertEqual([lead["novo_nesta_rodada"] for lead in self.leads_final()], [False, False, False, True])
+
+    def test_hybrid_traz_a_etapa_de_qualquer_empresa_da_nuvem(self):
+        (self.projeto / "leads_bh_merged.csv").write_text(f"nome,whatsapp\nSerra Digital,{WA_SERRA}\n", encoding="utf-8")
+        nuvem = self.supabase()
+        nuvem.linhas[2499].update(whatsapp_numero=WA_SERRA, status="proposta", notes=[{"t": 1, "text": "Pediu desconto"}])
+        self.rodar("consolidate_v2.py", "--source=hybrid")
+        [lead] = self.leads_final()
+        self.assertEqual((lead["status"], lead["notes"][0]["text"]), ("proposta", "Pediu desconto"))
+
+    def test_nuvem_que_nem_comeca_a_responder(self):
+        """Quem depende dela para. O hybrid segue com os arquivos da rodada, e avisa."""
+        (self.projeto / "leads_bh_merged.csv").write_text(f"nome,whatsapp\nSerra Digital,{WA_SERRA}\n", encoding="utf-8")
+        for falha, motivo in (("erro", "HTTP 500"), ("queda", "Confira a internet")):
+            with self.subTest(falha=falha):
+                (self.projeto / "leads_final.json").write_text('{"leads": []}', encoding="utf-8")
+                for script, *argumentos in (["fase_sync_supabase.py"], ["consolidate_v2.py", "--source=supabase"]):
+                    self.supabase(falha=falha, falha_na=1)
+                    self.assertIn(motivo, self.rodar(script, *argumentos, codigo=1))
+                    self.assertEqual(self.leads_final(), [])
+                self.supabase(falha=falha, falha_na=1)
+                self.assertIn("apenas dados locais", self.rodar("consolidate_v2.py", "--source=hybrid"))
+                self.assertEqual([lead["nome"] for lead in self.leads_final()], ["Serra Digital"])
+
+    def test_nuvem_que_falha_na_segunda_pagina_nao_deixa_gravar_nada(self):
+        lista = self.projeto / "leads_final.json"
+        lista.write_text(json.dumps({"leads": [{"nome": "Empresa Inventada 2499"}]}), encoding="utf-8")
+        antes = lista.read_bytes()
+        for falha, motivo in (("erro", "HTTP 500"), ("queda", "Confira a internet")):
+            for script, *argumentos in (["fase_sync_supabase.py"], ["consolidate_v2.py", "--source=supabase"],
+                                        ["consolidate_v2.py", "--source=hybrid"]):
+                with self.subTest(falha=falha, script=script, argumentos=argumentos):
+                    nuvem = self.supabase(falha=falha, falha_na=2)
+                    saida = self.rodar(script, *argumentos, codigo=1)
+                    self.assertIn(motivo, saida)
+                    self.assertIn("parou depois de 1000 empresas. Nada foi gravado.", saida)
+                    self.assertEqual((len(nuvem.leituras), nuvem.gravacoes, lista.read_bytes()), (2, [], antes))
 
 
 class ChaveDoSupabaseTests(unittest.TestCase):

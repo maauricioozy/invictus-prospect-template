@@ -30,7 +30,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from pasta_trabalho import RAIZ, cabecalhos_supabase, pasta_trabalho
+from pasta_trabalho import RAIZ, LeituraPelaMetade, ler_leads, pasta_trabalho
 
 if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
@@ -229,11 +229,6 @@ def consolidar_supabase() -> tuple[list, dict]:
     except ImportError:
         print("[erro] python-dotenv não instalado. Rode: pip install python-dotenv")
         sys.exit(1)
-    try:
-        import requests
-    except ImportError:
-        print("[erro] requests não instalado. Rode: pip install requests")
-        sys.exit(1)
 
     env_path = RAIZ / ".env"
     if not env_path.exists():
@@ -252,20 +247,8 @@ def consolidar_supabase() -> tuple[list, dict]:
         print("[erro] SUPABASE_URL, chave e AGENCIA são obrigatórios no .env")
         sys.exit(1)
 
-    headers = cabecalhos_supabase(key)
-    params = {
-        "agencia": f"eq.{agencia}",
-        "select": "*",
-        "order": "priority_score.desc",
-    }
-    resp = requests.get(f"{url}/rest/v1/leads", headers=headers, params=params, timeout=60)
-    if resp.status_code != 200:
-        print(f"[erro] HTTP {resp.status_code}: {resp.text[:200]}")
-        sys.exit(1)
-
-    leads = resp.json()
     final = []
-    for r in leads:
+    for r in ler_leads(url, key, agencia):
         external_id = r.get("external_id")
         try:
             lid = int(external_id) if external_id else None
@@ -336,6 +319,8 @@ def consolidar_hybrid() -> tuple[list, dict]:
     locais, stats_local = consolidar_local()
     try:
         remotos, _ = consolidar_supabase()
+    except LeituraPelaMetade:
+        raise  # com parte da nuvem, a etapa e as notas das outras empresas sumiriam da lista
     except SystemExit:
         print("[aviso] Supabase indisponível, retornando apenas dados locais.")
         return locais, stats_local

@@ -50,6 +50,47 @@ def cabecalhos_supabase(chave: str) -> dict[str, str]:
     return cabecalhos
 
 
+class LeituraPelaMetade(SystemExit):
+    """A nuvem parou de responder no meio da lista. Quem chamou não segue com o que veio."""
+
+
+def ler_leads(url: str, chave: str, agencia: str, colunas: str = "*") -> list[dict]:
+    """Todas as empresas da agência no Supabase. Ou vem a lista inteira, ou o programa para.
+
+    O Supabase entrega no máximo 1.000 linhas por pedido, e cada projeto pode ter um teto menor. Por isso a leitura
+    só acaba quando uma página vem vazia. Cada página começa depois do último id lido: uma empresa que entra ou sai
+    no meio não faz outra ser pulada.
+    """
+    try:
+        import requests
+    except ImportError:
+        print("[erro] requests não instalado. Rode: pip install requests")
+        sys.exit(1)
+
+    leads: list[dict] = []
+    busca = {"agencia": f"eq.{agencia}", "select": colunas, "order": "id", "limit": 1000}
+    while True:
+        try:
+            resp = requests.get(f"{url}/rest/v1/leads", headers=cabecalhos_supabase(chave), params=busca, timeout=60)
+            pagina = resp.json() if resp.status_code == 200 else None
+        except requests.RequestException as exc:  # sem conexão, demora, resposta cortada ou que não é JSON
+            erro = f"A nuvem não respondeu por inteiro ({type(exc).__name__}). Confira a internet e o SUPABASE_URL do .env."
+            break
+        if not isinstance(pagina, list):
+            erro = f"HTTP {resp.status_code} ao buscar as empresas na nuvem: {resp.text[:200]}"
+            break
+        if not pagina:
+            return leads
+        leads += pagina
+        busca["id"] = f"gt.{pagina[-1]['id']}"
+
+    print(f"[erro] {erro}")
+    if not leads:
+        sys.exit(1)
+    print(f"       A leitura parou depois de {len(leads)} empresas. Nada foi gravado. Rode de novo.")
+    raise LeituraPelaMetade(1)
+
+
 def pasta_trabalho() -> Path:
     """Pasta dos dados da rodada, criada se ainda não existir."""
     # Caminho relativo parte da raiz do projeto; vazio é a própria raiz.
