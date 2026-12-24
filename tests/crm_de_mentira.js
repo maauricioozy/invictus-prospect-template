@@ -84,7 +84,7 @@ function abrir({ leads = [], salvo, v1, chaves = {}, guarda, agora = '2026-12-23
       relogio = ate;
     },
   };
-  vm.runInContext(`'use strict'; const LEADS = ${JSON.stringify(dados)}; const CRM_CONFIG = ${JSON.stringify(config)};\n${MIOLO}`, ctx, { filename: 'template_crm.html' });
+  vm.runInContext(`'use strict'; const LEADS = ${JSON.stringify(dados)}; const CRM_CONFIG = ${JSON.stringify(config)};\n${MIOLO}\nabrir();`, ctx, { filename: 'template_crm.html' });
   return crm;
 }
 

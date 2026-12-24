@@ -57,6 +57,9 @@ uma ao lado da empresa, e só traz as que você deixar marcadas. Nada é apagado
   usava o número dela na lista, que mudava a cada busca.
 - Quem já tinha conversa e não veio na busca nova continua no CRM.
 - Duas abas abertas ao mesmo tempo não apagam mais as anotações uma da outra.
+- No Chrome, a página aberta direto do computador às vezes aparecia sem nada do que
+  estava guardado, e o que se anotava nela sumia ao recarregar. Agora o CRM espera
+  o navegador terminar de abrir a página antes de ler.
 - Abrir o CRM com o Supabase ligado não apaga mais o que só estava no navegador.
 - Os programas aceitam as chaves novas do Supabase, `sb_publishable_` e
   `sb_secret_`. Antes, só as antigas funcionavam, e elas serão descontinuadas no

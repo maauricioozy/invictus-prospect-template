@@ -1492,11 +1492,12 @@ function mudarTopo(campos) { // o que não é de nenhuma empresa: tema, colunas 
 /* ---------- Andamento guardado em outro lugar ---------- */
 const chaves = () => LEADS.demonstracao ? [] : nomesGuardados();
 const lerChave = k => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
-const V1 = (() => { // só tem o número da empresa na lista, e ele muda a cada busca: quem confere é a pessoa
+let V1 = { registros: [], ate: -1 };
+function lerV1() { // só tem o número da empresa na lista, e ele muda a cada busca: quem confere é a pessoa
   const nomes = chaves(), qual = nomes.includes(CHAVE_V1) ? CHAVE_V1 : nomes.find(k => k.endsWith('_crm_bh_2026_04_22'));
   const { leads, theme } = qual ? lerChave(qual) : {}, registros = Object.entries(leads || {}).map(([id, r]) => registro({ ...r, id })).filter(temAndamento);
   return { theme, registros, ate: Math.max(-1, ...registros.map(ultimaVez)) };
-})();
+}
 function daV1() { // o que ainda não veio, cada conversa com a empresa que tem aquele número hoje
   const deQuem = new Map(EMPRESAS.flatMap(l => marcas(reg(l.id)).map(m => [m, l]))), doId = new Map(DO_ARQUIVO.map(l => [l.id, l]));
   const dono = r => marcas(r).map(m => deQuem.get(m)).find(Boolean), mudou = V1.registros.some(r => dono(r) && !dono(r).antes && dono(r).id !== r.id); // uma conversa já trazida está em outro número: a lista não é mais a mesma
@@ -1525,7 +1526,13 @@ function procurarOutra() { // andamento destas empresas salvo com outro nome de 
 }
 const v1PorConferir = () => V1.ate > (estado.v1?.ate ?? -1) && !v1EmOutra && DO_ARQUIVO.length > 0 && !(NUVEM && !nuvem.lidaEm && !nuvem.falhas) && daV1().length > 0;
 
+/* Com a página aberta do computador, o Chrome atende a leitura do que está guardado até antes de registrar que a página abriu. Aí a aba
+   nasce desligada: vê tudo vazio, e o que ela grava some ao recarregar. Já uma pergunta da página, ele só responde depois de registrar.
+   Por isso o CRM pergunta qualquer coisa e espera a resposta, que leva uns 10 ms, antes da primeira leitura. Sem resposta, abre assim mesmo. */
+const navegadorPronto = () => Promise.race([(async () => navigator.storage?.persisted?.())().catch(() => {}), new Promise(ok => setTimeout(ok, 5000))]);
+
 function abrir() { // abrir não grava nada: só a primeira mudança grava
+  V1 = lerV1();
   for (const id of lances()) desde.set(id, performance.now() - Math.max(0, Date.now() - parseInt(id.split('-')[1], 36))); // os que já estavam aqui têm a idade que o relógio diz
   let texto = null, lido = null;
   try { texto = localStorage.getItem(CHAVE); } catch (e) { semGravar = true; }
@@ -1533,11 +1540,10 @@ function abrir() { // abrir não grava nada: só a primeira mudança grava
   carregar(coisa(lido) ? lido : { theme: V1.theme }, coisa(lido) ? texto : null);
   procurarOutra();
 }
-abrir();
 
 const ui = {
   tela: 'hoje', ficha: null, guia: 'geral', texto: '', cidade: '', etapa: '', filtros: new Set(),
-  ordem: { campo: 'prio', desce: true }, recolhidas: new Set(estado.tela?.recolhidas || ['sem_resposta', 'perdeu']),
+  ordem: { campo: 'prio', desce: true }, recolhidas: new Set(['sem_resposta', 'perdeu']),
   coluna: '', dia: '', pulados: new Set(), mostrar: {}, editandoPasso: false, carregando: false,
 };
 
@@ -2947,6 +2953,7 @@ document.addEventListener('click', e => {
   if (!alvo || alvo.disabled || e.detail > 1 && DE_UMA_VEZ.includes(acao)) return;
   if (alvo.tagName === 'TR' && String(getSelection())) return; // estava selecionando texto na Lista
   if (alvo.tagName !== 'A' || acao === 'conteudo') e.preventDefault();
+  if (!estado) return; // ainda não abriu
   const noFoco = alvo.closest('.foco');
   largarCampo();
   atualizar();
@@ -2975,6 +2982,7 @@ document.addEventListener('input', e => {
   else if (e.target.form?.dataset.envio === 'passo') rascunhar(ui.ficha, e.target.name, v);
 });
 document.addEventListener('keydown', e => {
+  if (!estado) return; // ainda não abriu
   const j = $('#janela'), digitando = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName), tecla = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && tecla === 'k') { e.preventDefault(); return janelaBusca(); }
   const desfazer = botoesAviso.findIndex(b => b.nome === 'Desfazer');
@@ -3039,36 +3047,42 @@ document.addEventListener('pointerup', () => { if (arrasto?.andou) soltar(arrast
 document.addEventListener('pointercancel', () => { if (arrasto?.andou) soltar(null); else arrasto = null; });
 
 /* ---------- Começo ---------- */
-addEventListener('popstate', () => { fecharJanela(); lerRota(); ui.editandoPasso = false; desenhar(); });
-addEventListener('storage', e => { if (!e.key || e.key === CHAVE || e.key.startsWith(LANCE)) atualizar(); if (telaAtrasada) desenhar(); }); // outra aba deste CRM gravou
-addEventListener('pageshow', e => { if (e.persisted) { atualizar(); desenhar(); } }); // voltou pelo botão do navegador, com a tela de antes
-addEventListener('pagehide', guardarRascunho);
-document.addEventListener('visibilitychange', () => { if (document.hidden) return guardarRascunho(); atualizar(); desenhar(); sincronizar(); });
-setInterval(() => { document.documentElement.dataset.hora = horaDoCeu(); if (diaPintado !== hoje()) desenhar(); }, 60000); // virou o dia com a página aberta
-ESTREITA.addEventListener('change', desenhar);
-for (const m of [CELULAR, MEDIA]) m.addEventListener('change', desenhar);
-addEventListener('resize', () => { caberNaBarra(); placasInteiras(); });
-$('#ficha').addEventListener('scroll', e => { const f = e.currentTarget; f.classList.toggle('rolou', f.scrollTop > 90); }, { passive: true }); // o nome sobe para o topo
-document.fonts.ready.then(() => { caberNaBarra(); placasInteiras(); });
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', desenhar);
+async function comecar() {
+  await navegadorPronto();
+  abrir();
+  if (estado.tela?.recolhidas) ui.recolhidas = new Set(estado.tela.recolhidas);
+  addEventListener('popstate', () => { fecharJanela(); lerRota(); ui.editandoPasso = false; desenhar(); });
+  addEventListener('storage', e => { if (!e.key || e.key === CHAVE || e.key.startsWith(LANCE)) atualizar(); if (telaAtrasada) desenhar(); }); // outra aba deste CRM gravou
+  addEventListener('pageshow', e => { if (e.persisted) { atualizar(); desenhar(); } }); // voltou pelo botão do navegador, com a tela de antes
+  addEventListener('pagehide', guardarRascunho);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return guardarRascunho(); atualizar(); desenhar(); sincronizar(); });
+  setInterval(() => { document.documentElement.dataset.hora = horaDoCeu(); if (diaPintado !== hoje()) desenhar(); }, 60000); // virou o dia com a página aberta
+  ESTREITA.addEventListener('change', desenhar);
+  for (const m of [CELULAR, MEDIA]) m.addEventListener('change', desenhar);
+  addEventListener('resize', () => { caberNaBarra(); placasInteiras(); });
+  $('#ficha').addEventListener('scroll', e => { const f = e.currentTarget; f.classList.toggle('rolou', f.scrollTop > 90); }, { passive: true }); // o nome sobe para o topo
+  document.fonts.ready.then(() => { caberNaBarra(); placasInteiras(); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', desenhar);
 
-$('#marca-nome').textContent = AGENCIA || APP.nome;
-$('#trilha').textContent = LEADS.demonstracao ? 'Demonstração com empresas inventadas' : [maiuscula(CRM_CONFIG.segmento.trim()), CRM_CONFIG.cidade.trim()].filter(Boolean).join(' em ');
-lerRota();
-if (NUVEM) {
-  ui.carregando = !EMPRESAS.some(l => temAndamento(reg(l.id)));
-  setTimeout(() => { if (ui.carregando) { ui.carregando = false; desenhar(); } }, 8000);
-  addEventListener('online', sincronizar);
+  $('#marca-nome').textContent = AGENCIA || APP.nome;
+  $('#trilha').textContent = LEADS.demonstracao ? 'Demonstração com empresas inventadas' : [maiuscula(CRM_CONFIG.segmento.trim()), CRM_CONFIG.cidade.trim()].filter(Boolean).join(' em ');
+  lerRota();
+  if (NUVEM) {
+    ui.carregando = !EMPRESAS.some(l => temAndamento(reg(l.id)));
+    setTimeout(() => { if (ui.carregando) { ui.carregando = false; desenhar(); } }, 8000);
+    addEventListener('online', sincronizar);
+  }
+  document.body.classList.add('chegando');
+  setTimeout(() => document.body.classList.remove('chegando'), 2000);
+  desenhar();
+  { // a chegada começa na primeira loja que aparece, não na primeira da rua
+    const r = $('.rua');
+    r?.style.setProperty('--de', [...r.children].findIndex(l => l.offsetLeft + l.offsetWidth > r.scrollLeft) + 1);
+  }
+  sincronizar();
+  if (!NUVEM) convidarV1();
 }
-document.body.classList.add('chegando');
-setTimeout(() => document.body.classList.remove('chegando'), 2000);
-desenhar();
-{ // a chegada começa na primeira loja que aparece, não na primeira da rua
-  const r = $('.rua');
-  r?.style.setProperty('--de', [...r.children].findIndex(l => l.offsetLeft + l.offsetWidth > r.scrollLeft) + 1);
-}
-sincronizar();
-if (!NUVEM) convidarV1();
+comecar();
 </script>
 </body>
 </html>

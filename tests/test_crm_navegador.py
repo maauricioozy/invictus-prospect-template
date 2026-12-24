@@ -56,6 +56,16 @@ CORTADOS = """() => {
 }"""
 
 
+# O Chrome quando demora a registrar que a página abriu: quem lê antes de ele responder fica com uma aba vazia, desligada do que está guardado.
+DEMORADO = """(() => {
+  const guardado = Object.getOwnPropertyDescriptor(window, 'localStorage').get;
+  const vazia = Object.create({ getItem: () => null, setItem(k, v) { this[k] = String(v); }, removeItem(k) { delete this[k]; } });
+  let respondeu = false, desligada = false;
+  Object.defineProperty(navigator, 'storage', { value: { persisted: () => new Promise(ok => setTimeout(() => ok(respondeu = true), 700)) } });
+  Object.defineProperty(window, 'localStorage', { get: () => (desligada ||= !respondeu) ? vazia : guardado.call(window) });
+})()"""
+
+
 def setUpModule():
     global NAVEGADOR, PASTA
     try:
@@ -184,19 +194,32 @@ class CrmTests(unittest.TestCase):
         contexto.clock.set_fixed_time(datetime.fromisoformat(agora))
         if nuvem:
             contexto.route("https://nuvem.example/**", nuvem)
-        if salvo:
-            em_texto = json.dumps({chave: json.dumps(valor, ensure_ascii=False) for chave, valor in salvo.items()})
-            contexto.add_init_script(f"if (!localStorage.length) Object.assign(localStorage, {em_texto})")
         self.erros, self.pedidos = [], []
-        return self.aba(contexto, url)
+        return self.aba(contexto, url, salvo)
 
-    def aba(self, contexto, url):
+    def aba(self, contexto, url, salvo=None):
         pagina = contexto.new_page()
+        if salvo:  # guarda com o CRM já aberto, sem a nuvem, e recarrega. Gravado por outra aba, poderia não ter chegado ainda
+            pagina.route("https://**", lambda pedido: pedido.abort())
+            pagina.goto(url)
+            self.pronta(pagina)
+            pagina.evaluate("([tudo, url]) => { localStorage.clear(); Object.assign(localStorage, tudo); history.replaceState(null, '', url); }",
+                            [{chave: json.dumps(valor, ensure_ascii=False) for chave, valor in salvo.items()}, url])
+            pagina.unroute("https://**")
         pagina.on("pageerror", lambda erro: self.erros.append(str(erro)))
         pagina.on("console", lambda linha: self.erros.append(linha.text) if linha.type in ("error", "warning") else None)
         pagina.on("request", lambda p: self.pedidos.append(p.url) if p.url.startswith("http") else None)
-        pagina.goto(url)
+        pagina.reload() if salvo else pagina.goto(url)
+        self.pronta(pagina)
         return pagina
+
+    def pronta(self, pagina):
+        """Espera o CRM se desenhar: ele só lê o que está guardado depois que o navegador responde."""
+        pagina.wait_for_function("() => document.querySelector('#palco')?.childElementCount")
+
+    def recarregar(self, pagina):
+        pagina.reload()
+        self.pronta(pagina)
 
     def cru(self, pagina, chave):
         return pagina.evaluate("chave => localStorage.getItem(chave)", chave)
@@ -391,7 +414,7 @@ class CrmTests(unittest.TestCase):
                 self.assertEqual(dict(self.na_lista(pagina)), etapas)
                 self.assertFalse(janela.is_visible())
                 self.assertEqual(self.cru(pagina, CHAVE_V1), velha, "a versão 1 continua com o que é dela")
-                pagina.reload()
+                self.recarregar(pagina)
         pagina.get_by_role("button", name="Clínica Veterinária Bichoalto", exact=True).click()
         pagina.get_by_role("tab", name="Atividade").click()
         pagina.locator("#f-corpo textarea").fill("Pediu para ligar cedo")
@@ -413,7 +436,7 @@ class CrmTests(unittest.TestCase):
         self.assertIn(esta, janela.inner_text(), "a pessoa vê o nome de hoje ao lado da nota antiga")
         janela.get_by_role("button", name="Não são essas").click()
         self.avisou(pagina, "Elas continuam guardadas.")
-        pagina.reload()
+        self.recarregar(pagina)
         self.assertFalse(janela.is_visible(), "respondeu uma vez, não pergunta de novo")
         self.assertEqual({etapa for _, etapa in self.na_lista(pagina)}, {"Novo"})
         self.assertEqual(self.cru(pagina, CHAVE_V1), velha)
@@ -442,7 +465,7 @@ class CrmTests(unittest.TestCase):
                 self.assertEqual({nome: etapas[nome] for nome in trocadas}, dict.fromkeys(trocadas, "novo"))
                 self.assertEqual({nome: etapa for nome, etapa in etapas.items() if nome not in trocadas},
                                  {lead["nome"]: antes[str(lead["id"])]["status"] for lead in ANTIGO["leads"] if lead["nome"] not in trocadas})
-                pagina.reload()
+                self.recarregar(pagina)
         self.assertIn("0 de 2 marcadas", janela.inner_text(), "as que faltam voltam a perguntar na próxima vez")
         self.assertEqual(self.erros, [])
 
@@ -480,7 +503,7 @@ class CrmTests(unittest.TestCase):
         for largura, altura in ((320, 568), (667, 375), (812, 375), (1280, 400)):
             with self.subTest(tela=f"{largura}x{altura}"):
                 pagina.set_viewport_size({"width": largura, "height": altura})
-                pagina.reload()
+                self.recarregar(pagina)
                 pagina.evaluate(parou)
                 self.assertEqual([botao.evaluate(a_vista) for botao in botoes.all()], [True, True])
                 pagina.mouse.move(largura / 2, altura / 2)
@@ -552,7 +575,7 @@ class CrmTests(unittest.TestCase):
         pagina.mouse.up()  # desistiu: soltou no mesmo lugar
         pagina.evaluate("() => new Promise(foi => setTimeout(foi, 50))")
         self.assertFalse(pagina.locator("#ficha").is_visible(), "soltar o cartão não abre a ficha")
-        pagina.reload()
+        self.recarregar(pagina)
         self.assertEqual([etapa for etapa in ETAPAS if nome in self.na_coluna(pagina, etapa)], ["abordado"])
         self.assertEqual(self.erros, [])
 
@@ -570,7 +593,7 @@ class CrmTests(unittest.TestCase):
                 for _ in ("na hora", "ao reabrir"):
                     onde = [etapa for etapa in ETAPAS for item in self.na_coluna(pagina, etapa) if item == nome]
                     self.assertEqual(onde, ["agendado"], "aparece uma vez só, na etapa escolhida")
-                    pagina.reload()
+                    self.recarregar(pagina)
                 self.assertEqual(self.erros, [])
 
     def test_nome_da_empresa_sobe_para_o_topo_ao_rolar_a_ficha(self):
@@ -606,7 +629,7 @@ class CrmTests(unittest.TestCase):
         pagina.get_by_role("button", name="Marcar").click()
         self.assertEqual((o_que.input_value(), quando.input_value()), ("", ""), "cancelar joga o texto fora")
         o_que.fill("Visita")
-        pagina.reload()
+        self.recarregar(pagina)
         pagina.get_by_role("button", name="Marcar").click()
         self.assertEqual(o_que.input_value(), "Visita", "fechar a página no meio não perde o que estava escrito")
         pagina.get_by_role("button", name="Em uma semana").click()
@@ -629,7 +652,7 @@ class CrmTests(unittest.TestCase):
         self.assertEqual(campo.input_value(), "Oi, tudo bem? " + original)
         aprovar.click()
         self.assertIn("Aprovado", pagina.locator("#f-corpo").inner_text())
-        pagina.reload()
+        self.recarregar(pagina)
         self.assertEqual(campo.input_value(), "Oi, tudo bem? " + original)
         self.assertIn("Aprovado", pagina.locator("#f-corpo").inner_text())
         self.assertEqual(self.erros, [])
@@ -694,13 +717,13 @@ class CrmTests(unittest.TestCase):
         copia, nome = self.baixar(pagina, pagina.get_by_role("button", name="Guardar cópia e zerar").click)
         self.assertTrue(nome.endswith(".json"), nome)
         self.avisou(pagina, "Andamento zerado.")
-        pagina.reload()
+        self.recarregar(pagina)
         self.assertEqual(sorted(self.na_coluna(pagina, "novo")), sorted(lead["nome"] for lead in DEMO["leads"]))
         self.abrir_copia(pagina, copia)
         pagina.get_by_role("button", name="Abrir cópia", exact=True).click()
         self.avisou(pagina, "17 empresas trazidas da cópia.")
         self.assertEqual(campos(self.guardado(pagina)["leads"]), campos(antes))
-        pagina.reload()
+        self.recarregar(pagina)
         for etapa in ("novo", "abordado", "respondeu", "agendado", "proposta", "ganhou"):
             self.assertEqual(sorted(self.na_coluna(pagina, etapa)), por_etapa()[etapa])
         self.assertEqual((self.erros, self.pedidos), ([], []))
@@ -715,7 +738,7 @@ class CrmTests(unittest.TestCase):
         pagina.get_by_role("button", name="Guardar cópia e zerar").click()
         self.avisou(pagina, "Andamento zerado.")
         self.assertEqual(pagina.locator("#f-corpo textarea").input_value(), "")
-        pagina.reload()
+        self.recarregar(pagina)
         self.menu(pagina, "O que já foi zerado")
         pagina.locator("#janela").get_by_role("button", name="Trazer de volta").click()
         pagina.get_by_role("button", name="Abrir cópia", exact=True).click()
@@ -725,7 +748,7 @@ class CrmTests(unittest.TestCase):
         pagina.locator("#janela").get_by_role("button", name="Apagar").click()
         self.avisou(pagina, "Cópia apagada.")
         pagina.goto(rota + "#quadro")
-        pagina.reload()
+        self.recarregar(pagina)
         self.assertEqual(sorted(self.na_coluna(pagina, "ganhou")), por_etapa()["ganhou"])
         pagina.get_by_role("button", name="Mais opções").click()
         self.assertEqual(pagina.get_by_role("button", name="O que já foi zerado").count(), 0)
@@ -797,7 +820,7 @@ class CrmTests(unittest.TestCase):
         uma.keyboard.press("Control+z")
         self.avisou(uma, "Esta empresa mudou depois disso, então nada foi desfeito.")
         for pagina in (uma, outra):
-            pagina.reload()
+            self.recarregar(pagina)
             self.assertEqual(dict(self.na_lista(pagina))["Padaria Trigalume"], "Agendado")
             for nota in ("Ligou de volta", "Gosta de café"):
                 self.assertIn(nota, pagina.locator("#f-corpo").inner_text())
@@ -839,13 +862,27 @@ class CrmTests(unittest.TestCase):
                 for volta in ("com a outra aberta", "sozinha"):
                     self.assertEqual(depois.evaluate("EMPRESAS.flatMap(l => reg(l.id).notes.map(n => n.text)).sort()"), ["Da aba presa", "Da outra aba"], volta)
                     self.assertEqual(depois.evaluate("reg('3').status"), "ganhou", volta)
-                    depois.reload()
+                    self.recarregar(depois)
                 self.assertEqual(self.erros, [])
+
+    def test_colunas_recolhidas_continuam_assim_ao_reabrir(self):
+        def recolhidas():
+            return pagina.locator(".col.recolhida").evaluate_all("colunas => colunas.map(c => c.dataset.etapa).sort()")
+        pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento())
+        self.assertEqual(recolhidas(), ["perdeu", "sem_resposta"])
+        for etapa in ("sem_resposta", "ganhou"):  # abre uma e recolhe outra
+            pagina.locator(f"[data-acao=recolher][data-qual={etapa}]").click()
+        self.assertEqual(recolhidas(), ["ganhou", "perdeu"])
+        self.recarregar(pagina)
+        self.assertEqual(recolhidas(), ["ganhou", "perdeu"])
+        self.assertEqual(self.erros, [])
 
     def test_voltar_a_pagina_nao_traz_texto_velho_para_a_nota(self):
         """O navegador guarda o que estava digitado e devolve ao voltar. Aqui quem diz o que está na caixa é o CRM."""
         rota = gerar("cheio", empresas()) + "#lista/1/atividade"
         pagina = self.abrir(rota)
+        # sem ter a quem perguntar, como em um site sem https, o CRM se desenha antes de o navegador devolver o texto
+        pagina.add_init_script("Object.defineProperty(navigator, 'storage', { value: undefined })")
         caixa = "#f-corpo textarea"
         pagina.locator(caixa).fill("Pediu para ligar cedo")
         (PASTA / "fora.html").write_text("<!DOCTYPE html><title>Outra</title>", encoding="utf-8")
@@ -875,9 +912,31 @@ class CrmTests(unittest.TestCase):
                 for _ in ("na hora", "ao reabrir"):
                     self.assertEqual(sorted(self.na_coluna(pagina, "ganhou")), ficam)
                     self.assertEqual(pergunta.count(), 0)
-                    pagina.reload()
+                    self.recarregar(pagina)
                 self.assertEqual(self.cru(pagina, chave), velha)
                 self.assertEqual(self.erros, [])
+
+    def test_a_primeira_leitura_espera_o_navegador(self):
+        rota = gerar("cheio", empresas()) + "#quadro"
+        contexto = self.abrir(rota, salvo=andamento()).context
+        contexto.add_init_script(DEMORADO)
+        pagina = contexto.new_page()
+        pagina.on("pageerror", lambda erro: self.erros.append(str(erro)))
+        pagina.goto(rota)
+        pagina.keyboard.press("Control+k")  # ainda não abriu: a tecla e o link que já está na página não fazem nada, nem erro
+        pagina.locator("[data-acao=conteudo]").evaluate("link => link.click()")
+        self.pronta(pagina)
+        self.assertGreater(len(self.na_coluna(pagina, "ganhou")), 0)
+        self.assertEqual(self.erros, [])
+
+    def test_sem_resposta_do_navegador_abre_assim_mesmo(self):
+        rota = gerar("cheio", empresas()) + "#quadro"
+        contexto = self.abrir(rota).context
+        for jeito in ("undefined", "{ persisted: () => Promise.reject(Error('não')) }", "{ persisted() { throw Error('não'); } }", "{ persisted: () => new Promise(() => {}) }"):
+            with self.subTest(jeito=jeito):
+                contexto.add_init_script(f"Object.defineProperty(navigator, 'storage', {{ value: {jeito}, configurable: true }})")
+                self.aba(contexto, rota)
+        self.assertEqual(self.erros, [])
 
     def test_navegador_sem_espaco_avisa_e_se_recupera(self):
         pagina = self.abrir(gerar("cheio", empresas()) + "#lista/1/atividade")
@@ -890,7 +949,7 @@ class CrmTests(unittest.TestCase):
             pagina.get_by_role("button", name="Salvar nota").click()
             self.assertEqual(aviso.is_visible(), sem_espaco)
             pagina.evaluate("localStorage.removeItem('ocupado-0')")
-        pagina.reload()
+        self.recarregar(pagina)
         for nota in ("Não coube", "Agora coube"):
             self.assertIn(nota, pagina.locator("#f-corpo").inner_text())
 
@@ -913,7 +972,7 @@ class CrmTests(unittest.TestCase):
                 copia, _ = self.baixar(pagina, pagina.get_by_role("button", name="Salvar cópia de segurança").click)
                 self.assertIn(nota, textos(json.loads(copia)["leads"]["1"]["notes"]))
             pagina.evaluate("window.sobrouEspaco = true")
-        pagina.reload()
+        self.recarregar(pagina)
         for nota in ("Coube por pouco", "Coube com folga"):
             self.assertIn(nota, pagina.locator("#f-corpo").inner_text())
         self.assertEqual(self.erros, [])
@@ -968,7 +1027,7 @@ class CrmTests(unittest.TestCase):
         nuvem.no_ar = False
         self.mover(pagina, "Agendado")
         situacao.get_by_text("1 mudança por enviar").wait_for()
-        pagina.reload()
+        self.recarregar(pagina)
         self.assertIn("Padaria Trigalume", self.na_coluna(pagina, "agendado"), "sem conexão, a mudança fica neste navegador")
         situacao.get_by_text("1 mudança por enviar").wait_for()
         self.assertEqual(padaria["status"], "ganhou")
@@ -977,7 +1036,7 @@ class CrmTests(unittest.TestCase):
         situacao.get_by_text("Salvo na nuvem").wait_for()
         self.assertEqual(padaria["status"], "agendado")
         nuvem.no_ar = False
-        pagina.reload()
+        self.recarregar(pagina)
         situacao.get_by_text("Sem conexão").wait_for()
         self.assertEqual(situacao.inner_text().strip(), "Sem conexão", "sem nada por enviar, nenhum número aparece")
 
