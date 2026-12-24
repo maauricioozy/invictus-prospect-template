@@ -18,9 +18,9 @@ jobs:
       - name: Install flake8
         run: python -m pip install --upgrade pip flake8
       - name: Run flake8
-        # E501: line too long — toleramos linhas longas em strings JSON/SQL
-        # W503: line break before binary operator — convenção atual permitida
-        # E203: whitespace before ':' — conflita com PEP 8 + black
+        # E501: line too long. Toleramos linhas longas em strings JSON/SQL
+        # W503: line break before binary operator. Convenção atual, permitida
+        # E203: whitespace before ':'. Conflita com PEP 8 + black
         run: |
           flake8 . \
             --count \

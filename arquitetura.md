@@ -1,8 +1,8 @@
-# Arquitetura — Invictus Prospect Template
+# Arquitetura
 
 ## Visão geral
 
-Pipeline de nove fases que transforma a entrada "segmento + cidade" em um CRM kanban navegável com 50 leads enriquecidos.
+Nove fases transformam "segmento e cidade" em um CRM com 50 empresas pesquisadas. As oito primeiras são programas em Python que passam arquivos um para o outro. A nona monta a página.
 
 ```
              INPUT: "certificado digital Belo Horizonte"
@@ -104,11 +104,10 @@ Pipeline de nove fases que transforma a entrada "segmento + cidade" em um CRM ka
  │  build_html_v2.py                                     │
  │  Lê template_crm.html + leads_final.json e, quando     │
  │  existir, outreach_drafts.json.                        │
- │  Substitui placeholder __LEADS_DATA__ pelo JSON.      │
+ │  Coloca as empresas dentro da página.                 │
  │  SAÍDA: index.html (autocontido)                      │
  │                                                        │
- │  vercel --prod                                        │
- │  Deploy em CDN global. SAÍDA: https://[slug].vercel.app│
+ │  Publicar na Vercel, com login, é opcional.           │
  └───────────────────────────────────────────────────────┘
 ```
 
@@ -116,17 +115,17 @@ Pipeline de nove fases que transforma a entrada "segmento + cidade" em um CRM ka
 
 | Fase | Tecnologia | Custo | Rate limit |
 |------|------------|-------|------------|
-| 01 — extrator | Python + requests + Google Places Text Search v1 | 1.000 consultas gratuitas por mês, depois US$ 35 por 1.000 | Cota do Google Cloud |
-| 02 — merge | Python puro (csv, json) | Zero | N/A |
-| 03 — scrape CNPJ | Python + requests + regex | Zero | Oito threads em paralelo |
-| 04 — BrasilAPI | Python + requests + brasilapi.com.br | Zero | Três req/seg |
-| 05 — rapport via IA | Claude Code (cinco subagentes paralelos) | Plano Claude Code atual | N/A |
-| 06 — validar WhatsApp | Python + requests + Evolution API self-hosted | VPS (R$ 20 a R$ 30/mês) | N/A |
-| 07 — Meta Ad Library | Playwright + Chromium headless | Zero | Delay de três a cinco segundos |
-| 08 — consolidate | Python puro | Zero | N/A |
-| Outreach opcional | OpenAI Responses API + Pydantic | Conforme modelo e volume | Conforme modelo |
-| 09 — build HTML | Python puro (substituição de template) | Zero | N/A |
-| Deploy | Vercel no plano gratuito | Zero | Ilimitado para estático |
+| 01, extrator | Python + requests + Google Places Text Search v1 | 1.000 consultas gratuitas por mês, depois US$ 35 por 1.000 | Cota do Google Cloud |
+| 02, merge | Python puro (csv, json) | Zero | N/A |
+| 03, CNPJ no site | Python + requests + regex | Zero | Oito threads em paralelo |
+| 04, BrasilAPI | Python + requests + brasilapi.com.br | Zero | Três req/seg |
+| 05, pesquisa com IA | Claude Code (cinco subagentes paralelos) | Plano Claude Code atual | N/A |
+| 06, WhatsApp | Python + requests + Evolution API self-hosted | VPS (R$ 20 a R$ 30/mês) | N/A |
+| 07, anúncios no Meta | Playwright + Chromium headless | Zero | Delay de três a cinco segundos |
+| 08, consolidação | Python puro | Zero | N/A |
+| Mensagens (opcional) | OpenAI ou xAI, pela Responses API, e Pydantic | Conforme modelo e volume | Conforme modelo |
+| 09, montar a página | Python puro (substituição de template) | Zero | N/A |
+| Publicar (opcional) | Vercel no plano gratuito | Zero | N/A |
 
 ## Dados consumidos e produzidos por fase
 
@@ -167,120 +166,115 @@ Deploy  consome: index.html
 Deploy  produz:  URL na Vercel, com login (opcional)
 ```
 
-## Anatomia do HTML final
+## Como o CRM é feito
 
-```
-index.html (~220 KB)
-│
-├── <head>
-│   ├── Tailwind CDN
-│   ├── Sortable.js CDN
-│   ├── Google Fonts (Plus Jakarta Sans + Inter + JetBrains Mono)
-│   └── CSS custom (~6 KB: scrollbar, animações, chips, cards, dossiê)
-│
-├── <body>
-│   ├── Topbar fixo (logo, breadcrumb, stats, search, ações)
-│   ├── Filter bar sticky (chips, dropdown de cidade, contador)
-│   ├── Kanban horizontal scroll (seis colunas de 320 px cada)
-│   ├── Dossier slide-in à direita (50 vw, quatro abas)
-│   ├── Command palette modal (Cmd K ou Ctrl K)
-│   ├── Confirm modal (reset)
-│   └── Toast
-│
-├── <script>const LEADS = {...180 KB de dados...};</script>
-├── <script src="sortable.min.js"></script>
-└── <script>(function() { ...app JS 20 KB... })();</script>
-```
+O CRM inteiro é o `template_crm.html`: HTML, CSS, fontes e JavaScript puro, sem framework, sem biblioteca e sem etapa de build. O `build_html_v2.py` troca sete marcas por dados e grava o `index.html`.
 
-## Estado persistido no localStorage
+| Marca | O que entra |
+|---|---|
+| `__LEADS_DATA__` | as empresas do `leads_final.json`, com os rascunhos de mensagem |
+| `__AGENCIA__`, `__SEGMENTO__`, `__CIDADE__` | os valores do `.env` |
+| `__DESCRICAO__` | o texto que aparece ao compartilhar o link |
+| `__SUPABASE_URL__`, `__SUPABASE_ANON_KEY__` | endereço e chave pública da nuvem, ou vazio se ela estiver desligada |
 
-Chave: `invictus_crm` (renomeie conforme sua execução). Se ela ainda não existir, o
-CRM lê a chave usada até a versão 1.3.2.
+Com 24 empresas, a página tem cerca de 450 KB, e dois terços disso são fixos: visual, fontes e código.
+
+### As partes do arquivo
+
+O JavaScript está em sete blocos, na ordem em que um usa o outro:
+
+| Bloco | O que faz |
+|---|---|
+| 1. Base | HTML seguro contra texto malicioso, datas, busca sem acento, ícones e o desenho das lojas e da rua |
+| 2. Estado | o que você anotou: ler, gravar, desfazer, juntar abas e reconhecer empresas |
+| 3. Telas | Hoje, Quadro, Lista e Funil |
+| 4. Ficha | a ficha da empresa e as cinco guias |
+| 5. Nuvem | a sincronização com o Supabase, quando está ligada |
+| 6. Avisos, menus e janelas | avisos, busca rápida, filtros, cópia de segurança |
+| 7. Ações | cliques, teclado, arrastar e o endereço de cada tela (`#quadro`, `#lista/12/dor`) |
+
+Toda mudança segue o mesmo caminho: a ação chama `mexer()`, que relê o que está gravado, muda uma empresa e grava. Depois, `desenhar()` monta a tela e troca só o que ficou diferente, para não perder o foco nem o texto em digitação.
+
+A página tem uma política de segurança de conteúdo (CSP) que só libera conexão com o endereço do Supabase configurado. Sem ele, o navegador bloqueia qualquer pedido à internet.
+
+## Onde as conversas ficam
+
+No `localStorage` do navegador, na chave `invictus_crm:<nome da agência>`. O exemplo usa a chave `invictus_crm_demonstracao`, para não se misturar com as suas.
 
 ```json
 {
+  "vezes": { "aba-k3x9q2": [14, 1798096229641] },
+  "theme": "dark",
   "leads": {
-    "1": { "status": "novo", "notes": [], "activity": [] },
     "2": {
-      "status": "abordado",
-      "notes": [{"t": 1730000000000, "text": "..."}],
-      "activity": [{"t": 1730000000000, "type": "status", "msg": "..."}]
+      "id": "2",
+      "nome": "Clínica Veterinária Bichoalto",
+      "quem": {
+        "maps": "1234567890",
+        "fone": "00900000002",
+        "nome": "clinica veterinaria bichoalto",
+        "cidade": "vila inventada",
+        "rua": "rua das amostras 20 jardim aurora vila inventada"
+      },
+      "status": "respondeu",
+      "notes": [{ "t": 1798029060000, "type": "note", "text": "Pediu para ligar depois das 14h" }],
+      "activity": [
+        { "t": 1798028760000, "type": "status", "msg": "Movido de Abordado para Respondeu", "de": "abordado", "para": "respondeu" }
+      ],
+      "followup_num": 0,
+      "proximo_passo_em": "2026-12-26",
+      "proximo_passo_tipo": "Ligação",
+      "proximo_passo_nota": "",
+      "motivo_perda": "",
+      "outreach_state": {},
+      "mexido": 1798096229641,
+      "empresa": { "nome": "Clínica Veterinária Bichoalto", "cidade": "Vila Inventada" }
     }
   },
-  "theme": "dark"
+  "guardados": []
 }
 ```
 
-## Fluxo de interação do usuário
+- **`leads`** guarda só quem tem andamento. O resto vem do `leads_final.json`.
+- **`quem`** é a identidade da empresa. O número dela na lista muda a cada busca, então a página procura cada registro pelo endereço no Google Maps, depois pelo CNPJ, pelo telefone e por nome com cidade e rua. 
+- **`empresa`** é uma cópia dos dados públicos. Com ela, quem não veio na busca nova continua no CRM. O exemplo acima mostra só dois campos.
+- **`guardados`** leva os registros que ainda não têm empresa correspondente.
+- **`vezes`** conta as gravações de cada aba. Quando duas abas gravam quase juntas, uma percebe que não viu a gravação da outra e junta as duas a partir da última versão que ambas conheciam. As notas dos dois lados ficam.
 
-```
-1. Usuário abre o CRM pela primeira vez
-   → loadState() retorna initialState() (todos em "Novo")
-   → renderHeaderStats() + renderKanban()
+A versão 1 usava a chave `invictus_crm`, só com o número da empresa. A versão 2 nunca altera essa chave: ela mostra os exemplos e só traz as conversas depois que a pessoa confirma.
 
-2. Usuário arrasta um card de "Novo" para "Abordado"
-   → Sortable.js dispara onEnd
-   → state.leads[id].status = "abordado"
-   → activity.unshift({type: "status", msg: "movido..."})
-   → saveState()
-   → toast()
+## Como a nuvem funciona
 
-3. Usuário clica no card
-   → openDossier(leadId) com animação slide-in
-   → renderiza as quatro abas
-   → aba padrão: Visão Geral
+O navegador é sempre o primeiro lugar onde tudo é gravado. Com o Supabase ligado, cada registro guarda também a versão da linha que leu (`updated_at`) e como ele estava antes da mudança.
 
-4. Usuário pode abrir o WhatsApp diretamente ou aprovar um rascunho opcional
-   → sem rascunho, abre wa.me/NUMERO em nova aba
-   → com rascunho aprovado, abre wa.me/NUMERO?text=MENSAGEM
-   → nenhum dos caminhos executa o envio
-   → activity.unshift({type: "wa", msg: "WhatsApp aberto"})
-   → saveState()
+1. Ao enviar, a página pede para gravar só se a linha ainda estiver na versão lida.
+2. Se outro aparelho mexeu nela, a página lê de novo, junta os três retratos (antes, aqui e lá) e tenta outra vez. Notas e atividades dos dois lados se somam. Na etapa e nas datas, vale a decisão mais recente.
+3. Sem conexão, o que mudou espera e sobe depois. O topo mostra quantas mudanças faltam.
+4. Com a página aberta, ela procura novidades a cada minuto.
 
-5. Usuário digita nota na aba Atividade
-   → notes.unshift({t: now, text})
-   → saveState()
-   → renderDossierBody()
+## O caminho de uma conversa
 
-6. Usuário aperta Cmd K (ou Ctrl K)
-   → openPalette()
-   → input ganha foco
-   → lista mostra três ações rápidas + até 20 leads filtrados
-
-7. Usuário digita "marcelo" na palette
-   → filtra leads em tempo real (match em nome, dono, bairro, nicho)
-   → setas navegam
-   → Enter abre o lead selecionado
-
-8. Usuário clica em Export CSV
-   → gera blob com 14 colunas (id, nome, dono, cnpj, cidade, telefone,
-     wa, wa_ativo, ig, site, status, notas, score)
-   → download forçado
-```
+1. A tela **Hoje** monta a fila: primeiro os retornos vencidos e os de hoje, começando por quem está mais perto de fechar. Depois, as empresas novas, pela prioridade.
+2. A pessoa abre o WhatsApp. O CRM registra que abriu e pergunta se a mensagem foi. Só a resposta muda a etapa.
+3. Ao marcar **Abordado**, o primeiro follow-up entra na agenda do dia seguinte. São até três, e depois do terceiro a empresa vai para **Sem resposta**.
+4. **Ganhou** e **Perdeu** saem da fila. Quem perdeu leva o motivo, que alimenta o Funil.
+5. Toda mudança dá para desfazer, e cada uma entra na atividade da empresa.
 
 ## Metas de qualidade por fase
 
 | Fase | Métrica | Meta |
 |------|---------|------|
 | 01 | Empresas brutas | 80 a 120 |
-| 02 | Leads filtrados (regional + nicho) | 50 ou mais |
-| 03 | Taxa de CNPJ encontrado | 40 a 60 por cento |
-| 04 | Taxa BrasilAPI com sucesso | 80 a 95 por cento |
-| 05 | Leads com três ou mais pontos de rapport | 90 por cento ou mais |
-| 05 | Leads com dono identificado | 50 por cento ou mais |
-| 06 | Taxa de WhatsApp real | 70 por cento ou mais |
-| 07 | Taxa de confirmação do Playwright | 90 por cento ou mais |
+| 02 | Empresas depois do filtro | 50 ou mais |
+| 03 | CNPJ encontrado | 40 a 60 por cento |
+| 04 | Respostas da BrasilAPI | 80 a 95 por cento |
+| 05 | Empresas com três ou mais pontos de rapport | 90 por cento ou mais |
+| 05 | Empresas com dono identificado | 50 por cento ou mais |
+| 06 | WhatsApp confirmado | 70 por cento ou mais |
+| 07 | Consultas concluídas no Meta | 90 por cento ou mais |
 | 08 | Tamanho do `leads_final.json` | 100 a 300 KB |
-| 09 | Tamanho do `index.html` | 150 a 300 KB |
-| 09 | Tempo de carregamento | Abaixo de dois segundos |
-| Deploy | Tempo total | Abaixo de 30 segundos |
+| 09 | Tamanho do `index.html` | 450 a 700 KB |
 
-## Extensões possíveis
+## Ideias para depois
 
-- Google Search SERP via Playwright com proxies rotativos (para checar anúncios Google).
-- Bulk actions no CRM (seleção múltipla + mover em lote).
-- Tab "Relatório" com funil de conversão entre colunas.
-- Sincronização entre dispositivos via Supabase no free tier (opt-in).
-- Replicar em outras cidades ou nichos (trocar apenas o `PROMPT.md` e rerodar).
-- Importação manual de leads fora do Google Maps.
-- Relatórios agregados: taxa de conversão por status, tempo médio no pipeline, top leads mais movimentados.
+Estão no [CONTRIBUTING.md](CONTRIBUTING.md#ideias-abertas).
