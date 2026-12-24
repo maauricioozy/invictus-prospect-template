@@ -2656,6 +2656,8 @@ const ACOES = {
   aviso: d => { sumirAviso(); botoesAviso[Number(d.i)]?.acao(); },
 };
 const DE_UMA_VEZ = ['concluir', 'followup', 'adiar', 'mover']; // o segundo toque de um clique duplo cairia na empresa seguinte
+// Nem sempre o clique num botão tira o cursor do campo, e campo com cursor não é redesenhado: a nota salva continuaria escrita.
+const largarCampo = () => document.activeElement?.matches('input, textarea, select') && document.activeElement.blur();
 document.addEventListener('click', e => {
   if (arrasto?.andou) return;
   const alvo = e.target.closest('[data-acao]'), acao = alvo?.dataset.acao;
@@ -2663,6 +2665,7 @@ document.addEventListener('click', e => {
   if (alvo.tagName === 'TR' && String(getSelection())) return; // estava selecionando texto na Lista
   if (alvo.tagName !== 'A' || acao === 'conteudo') e.preventDefault();
   const noFoco = alvo.closest('.foco');
+  largarCampo();
   atualizar();
   ACOES[acao]?.(alvo.dataset, alvo);
   if (noFoco && DE_UMA_VEZ.includes(acao)) $('.foco [data-f="foco"]')?.focus({ preventScroll: true });
@@ -2674,6 +2677,7 @@ $('#janela').addEventListener('click', e => { // clicar fora fecha
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, id = f.dataset.id, campo = n => f.elements[n].value;
+  largarCampo();
   if (f.dataset.envio === 'passo') { ui.editandoPasso = false; guardarPasso(id, campo('em'), campo('tipo'), campo('nota'), true); $('#ficha [data-f="editar-passo"]')?.focus(); }
   if (f.dataset.envio === 'nota' && campo('nota').trim()) { const texto = campo('nota').trim(); mudar(id, r => { r.notes.unshift({ t: Date.now(), text: texto, type: 'note', msg: texto }); esquecerRascunho(r, 'nota-nova'); }, 'Nota salva.'); }
 });

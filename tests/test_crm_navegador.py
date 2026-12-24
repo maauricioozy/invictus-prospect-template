@@ -548,6 +548,24 @@ class CrmTests(unittest.TestCase):
         self.assertIn("Aprovado", pagina.locator("#f-corpo").inner_text())
         self.assertEqual(self.erros, [])
 
+    def test_botao_que_nao_tira_o_cursor_do_campo(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#lista/1/atividade", agora="2026-12-24T10:00:00")
+        pagina.evaluate("addEventListener('mousedown', e => e.preventDefault(), true)")  # nenhum clique mexe no foco
+        nota, quando = pagina.locator("#f-corpo textarea"), pagina.locator("#ficha [name=em]")
+        filtro = pagina.get_by_role("searchbox", name="Filtrar empresas")
+        nota.fill("Só uma vez")
+        pagina.get_by_role("button", name="Salvar nota").click()
+        self.assertEqual((nota.input_value(), len(self.guardado(pagina)["leads"]["1"]["notes"])), ("", 1))
+        pagina.get_by_role("tab", name="Visão geral").click()
+        pagina.get_by_role("button", name="Marcar").click()
+        quando.fill("2027-03-15")
+        pagina.get_by_role("button", name="Em uma semana").click()
+        self.assertEqual(quando.input_value(), "2026-12-31")
+        filtro.fill("zzz")
+        pagina.get_by_role("button", name="Limpar").click()
+        self.assertEqual((filtro.input_value(), len(self.na_lista(pagina))), ("", 24))
+        self.assertEqual(self.erros, [])
+
     # ---------- Planilha e cópia de segurança ----------
 
     def test_planilha_traz_o_que_a_tela_mostra(self):
