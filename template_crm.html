@@ -96,7 +96,7 @@ code{padding:2px 7px;border-radius:7px;background:var(--chao);font:500 13px/1.6 
 .ceu i+i{background-image:var(--nuvem-perto);animation-duration:130s,1.2s}
 @keyframes passa{to{transform:translateX(-1800px)}}
 @keyframes surge{to{opacity:var(--nuvens,1)}}
-[data-tema=escuro] body:is([data-tela=quadro],[data-tela=lista]){--nuvens:.42}
+[data-tema=escuro] body:is([data-tela=quadro],[data-tela=lista]) .ceu{--nuvens:.42}
 body:not([data-tela=hoje]) .ceu{-webkit-mask-image:linear-gradient(#000 42%,transparent);mask-image:linear-gradient(#000 42%,transparent)}
 body[data-tela=quadro] .ceu,body[data-tela=lista] .ceu{height:210px}
 body[data-tela=funil] .ceu{height:330px}
@@ -187,7 +187,7 @@ kbd{padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--tinta) 
 @keyframes levanta{from{transform:translateY(20px) scaleY(.2);opacity:0}}
 @keyframes aparece{from{opacity:0}}
 .lote .arvore,.lote .poste,.lote .bici,.lote .banco{margin-bottom:calc(var(--k)*-4px)}
-.lote .placa{position:absolute;left:0;bottom:calc(var(--k)*72px);padding:0 9px;border-radius:4px;background:#2d4f86;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 1px 2px rgba(var(--sombra),.3);color:#fff;font:600 11.500px/20px var(--titulo);white-space:nowrap}
+.lote .placa{position:absolute;left:0;bottom:calc(var(--k)*72px);padding:0 9px;border-radius:4px;background:#2d4f86;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 1px 2px rgba(var(--sombra),.3);color:#fff;font:600 11.500px/20px var(--titulo);white-space:nowrap;transition:opacity .2s}
 .lote .placa::after{content:"";position:absolute;left:12px;top:100%;width:3px;height:calc(var(--k)*72px);background:#a3abb3;border-radius:0 0 2px 2px}
 [data-tema=escuro] .lote .placa{background:#3c63a3}
 [data-tema=escuro] .lote .placa::after{background:#3a4152}
@@ -404,7 +404,8 @@ col.c-etapa{width:164px}col.c-passo,col.c-atividade{width:180px}col.c-google{wid
 .medida{display:grid;align-items:center;gap:0 16px;min-height:52px;border-bottom:1px solid var(--linha)}
 .medida b{font-weight:600;text-align:right}
 .medida small{display:block;font-weight:400}
-.halteres{grid-template-columns:minmax(0,1.200fr) minmax(0,1.300fr) 84px}
+.halteres{grid-template-columns:minmax(0,1.200fr) minmax(0,1.300fr) 104px}
+.halteres b{white-space:nowrap}
 .halter{position:relative;height:18px;margin:0 9px}
 .halter::before{content:"";position:absolute;inset:8px -9px;border-radius:2px;background:var(--linha)}
 .halter u{position:absolute;left:var(--p,0);left:calc(var(--p)*1%);top:2px;width:14px;height:14px;margin-left:-7px;border:2.500px solid var(--tinta);border-radius:50%;background:var(--papel)}
@@ -412,7 +413,8 @@ col.c-etapa{width:164px}col.c-passo,col.c-atividade{width:180px}col.c-google{wid
 .unidades{grid-template-columns:minmax(0,1fr) minmax(0,1.500fr) 32px;align-items:end}
 .unidades>span,.unidades>b{padding-bottom:14px}
 .unidades .fileira{padding-top:8px}
-.unidades .casinha{width:calc(var(--w)/122*30px);box-shadow:none}
+.unidades .fileira{flex-wrap:nowrap}
+.unidades .casinha{width:calc(var(--w)/122*min(99cqw/var(--n,16),30px));box-shadow:none}
 .livre{color:var(--muda)}
 .quadrinho .livre{margin-top:16px}
 .dias{display:flex;align-items:flex-end;gap:5px;height:104px;margin-top:22px;border-bottom:1px solid var(--linha)}
@@ -530,6 +532,13 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
 .jan h2{font-size:24px;line-height:1.200;letter-spacing:-.01em;outline:0}
 .jan-topo .ic{margin:-6px -10px 0 0}
 .jan>p{margin-top:10px;color:var(--tinta2)}
+.jan>.cuidado{padding:12px 16px;border-radius:12px;background:var(--alerta-chao);color:var(--alerta);font-weight:500}
+.velhas{display:grid;gap:14px;margin:18px 0}
+.velhas li{display:flex;align-items:flex-end;gap:14px}
+.velhas li>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.velhas b{display:block;font-weight:600}
+.velhas small{display:block}
+.velhas q{display:block;margin-top:2px;color:var(--tinta2)}
 .jan-pe{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .jan-campos{display:grid;gap:12px;margin-top:16px}
 .jan-campos:empty{display:none}
@@ -629,7 +638,7 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
   .foco-texto{padding:16px 20px 20px}
   .foco dl{gap:10px;margin-top:14px}
   .foco h2{font-size:29px}
-  .foco-acoes{margin-top:16px}
+  .foco-acoes{margin-top:10px}
   .foco-acoes .bt{flex:1 1 auto;padding:0 12px}
   .bloco{padding:20px 16px 18px}
   .linha{grid-template-columns:46px minmax(0,1fr) auto;gap:0 12px}
@@ -681,7 +690,7 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
   .taxa{padding-bottom:8px}
   .legenda{gap:10px 16px}
   .quadrinho{padding:20px 18px 22px}
-  .halteres{grid-template-columns:minmax(0,1fr) 84px;padding:10px 0}
+  .halteres{grid-template-columns:minmax(0,1fr) auto;padding:10px 0}
   .halteres .halter{grid-column:1/3;grid-row:2;margin-top:6px}
   .unidades{grid-template-columns:minmax(0,1fr) auto;padding-top:10px}
   .unidades>span,.unidades>b{padding-bottom:0}
@@ -738,6 +747,12 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
   .item-nome{padding-right:26px}
   .col-topo .ic{margin:-2px -8px 0 auto;opacity:1}
 }
+@media (pointer:coarse) and (min-width:768px) and (max-width:900px){ /* quatro colunas e o começo da quinta, que mostra que há mais para o lado */
+  .quadro{scroll-snap-type:x proximity;scroll-padding-left:var(--m)}
+  .col{scroll-snap-align:start}
+  .col:not(.recolhida){flex:0 0 calc((100% - 100px)/4)}
+  .item-nome{-webkit-line-clamp:3}
+}
 @media (hover:none){.teclas{display:none}.lote:hover .casa,.item:hover{transform:none}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}.ceu i{opacity:var(--nuvens,1);animation:none!important}}
 @media print{
@@ -757,7 +772,7 @@ dialog::backdrop{background:rgba(52,68,92,.36);animation:surge .2s both}
 </style>
 </head>
 <body>
-<a class="pular" href="#palco">Ir para o conteúdo</a>
+<a class="pular" href="#palco" data-acao="conteudo">Ir para o conteúdo</a>
 <svg id="tintas" width="0" height="0" aria-hidden="true"></svg>
 <div class="ceu" aria-hidden="true"><i></i><i></i></div>
 <header class="topo">
@@ -809,12 +824,12 @@ const digitos = s => String(s ?? '').replace(/\D/g, '');
 const emLista = v => Array.isArray(v) ? v.filter(x => x != null && x !== '') : v ? [v] : [];
 const num = (n, casas = 0) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
 const plural = (n, um, varios) => `${num(n)} ${n === 1 ? um : varios}`;
-const maiuscula = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+const maiuscula = s => s ? String(s)[0].toUpperCase() + String(s).slice(1) : '';
 const extenso = (n, feminino) => n > 10 ? num(n)
   : [feminino ? 'nenhuma' : 'nenhum', feminino ? 'uma' : 'um', feminino ? 'duas' : 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'][n];
 
 // A Receita entrega tudo em maiúsculas.
-const gritado = s => s && s === s.toUpperCase() && /[A-ZÀ-Ý]{3}/.test(s);
+const gritado = s => typeof s === 'string' && s === s.toUpperCase() && /[A-ZÀ-Ý]{3}/.test(s);
 const frase = s => gritado(s) ? maiuscula(s.toLowerCase()) : s || '';
 const nomeProprio = s => gritado(s) ? s.toLowerCase().replace(/(^|\s)(?!(?:da|de|do|das|dos|e)\s)\S/g, c => c.toUpperCase()) : s || '';
 
@@ -826,8 +841,9 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')
 const dia = s => { const [a, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(a, m - 1, d); };
 const hoje = () => iso(new Date());
 const somar = (s, n) => { const d = dia(s); d.setDate(d.getDate() + n); return iso(d); };
+const mesQueVem = s => { const d = dia(s), n = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); };
 const distancia = s => Math.round((dia(s) - dia(hoje())) / 864e5);
-const dataValida = s => /^\d{4}-\d{2}-\d{2}/.test(s || '') && !isNaN(dia(s));
+const dataValida = s => /^\d{4}-\d{2}-\d{2}/.test(s || '') && iso(dia(s)) === String(s).slice(0, 10); // 30 de fevereiro não existe
 const diaMes = s => `${dia(s).getDate()} ${MESES[dia(s).getMonth()]}${Math.abs(distancia(s)) > 300 ? ` ${dia(s).getFullYear()}` : ''}`;
 const dataInteira = s => dataValida(s) ? dia(s).toLocaleDateString('pt-BR') : '';
 
@@ -1130,34 +1146,42 @@ function naPorta(l, aberta = true) { // a mesma porta da rua, de perto
 }
 
 /* ========== 2. Dados e estado ==========
-   LEADS traz as empresas da última busca. As etapas, notas e datas ficam no navegador, na chave
-   invictus_crm, em leads[id], no mesmo formato das versões anteriores. O id recomeça do 1 a cada busca,
-   então cada registro leva junto a identidade da empresa (quem) e uma cópia dos dados dela (empresa).
-   É isso que mantém uma conversa em andamento quando a busca seguinte traz outra lista. */
+   LEADS traz as empresas da última busca. Etapas, notas e datas ficam no navegador, numa chave por agência:
+   invictus_crm:<agência>. O número da empresa recomeça do 1 a cada busca, então cada registro leva junto a
+   identidade dela (quem) e uma cópia dos dados (empresa). É isso que mantém a conversa com a empresa certa
+   quando a lista muda. As versões 1 gravavam em invictus_crm só com o número: essa chave é lida e fica como está. */
 const AGENCIA = CRM_CONFIG.agencia.trim();
 const NUVEM = /^https?:\/\//.test(CRM_CONFIG.supabaseUrl) && CRM_CONFIG.supabaseAnonKey.length > 20 && !!AGENCIA && !LEADS.demonstracao;
-const CHAVE = LEADS.demonstracao ? 'invictus_crm_demonstracao' : 'invictus_crm';
+const ORIGEM = CRM_CONFIG.supabaseUrl.replace(/\/+$/, '');
+const CHAVE_V1 = 'invictus_crm';
+const CHAVE = LEADS.demonstracao ? `${CHAVE_V1}_demonstracao` : `${CHAVE_V1}:${AGENCIA}`;
 const CAMPOS = ['status', 'notes', 'activity', 'followup_num', 'proximo_passo_em', 'proximo_passo_tipo', 'proximo_passo_nota', 'motivo_perda', 'outreach_state'];
 
 const soEstado = v => Object.fromEntries(CAMPOS.map(c => [c, v[c]]));
-const soEmpresa = l => Object.fromEntries(Object.entries(l).filter(([c, v]) => !CAMPOS.includes(c) && c !== 'antes' && v != null && v !== ''));
+const soEmpresa = l => Object.fromEntries(Object.entries(l).filter(([c, v]) => ![...CAMPOS, 'antes', 'linha'].includes(c) && v != null && v !== ''));
 function registro(v) {
+  v = v && typeof v === 'object' ? v : {};
   const itens = (x, campo) => emLista(x).filter(i => typeof i === 'object').map(i => ({ ...i, t: Number(i.t) || 0, [campo]: String(i[campo] ?? '') })), texto = x => String(x ?? '');
   return {
     ...v, status: ETAPAS.some(e => e.id === v.status) ? v.status : 'novo', notes: itens(v.notes, 'text'), activity: itens(v.activity, 'msg'), followup_num: Number(v.followup_num) || 0,
     proximo_passo_em: dataValida(v.proximo_passo_em) ? String(v.proximo_passo_em).slice(0, 10) : '', proximo_passo_tipo: texto(v.proximo_passo_tipo),
     proximo_passo_nota: texto(v.proximo_passo_nota), motivo_perda: texto(v.motivo_perda), outreach_state: v.outreach_state && typeof v.outreach_state === 'object' ? v.outreach_state : {},
+    ...(v.base && { base: soEstado(registro(v.base)) }),
   };
 }
 const temAndamento = r => r.status !== 'novo' || r.notes.length > 0 || r.activity.length > 0 || !!r.proximo_passo_em || !!r.proximo_passo_tipo || Object.keys(r.outreach_state).length > 0;
-const valeGuardar = r => temAndamento(r) || !!r.subir || !!r.rascunho; // também o que ainda não subiu para a nuvem e o texto começado
+const valeGuardar = r => temAndamento(r) || !!r.rascunho || !!r.subir && !!r.naNuvem; // também o texto começado e o que ainda não subiu para a nuvem
+const ultimaVez = r => Math.max(0, ...[...r.notes, ...r.activity].map(x => x.t));
 
 const SEM_NOME = 'Empresa sem nome';
-// A pesquisa é feita com IA: o que devia ser lista às vezes chega como texto solto.
+// A pesquisa é feita com IA: onde devia vir um texto às vezes chega uma lista, e onde devia vir uma lista, um texto.
+const simples = v => v && typeof v === 'object' ? Object.values(v).filter(x => x && typeof x !== 'object').join(', ') : v;
+const textos = o => Object.fromEntries(Object.entries(o).map(([c, v]) => [c, CAMPOS.includes(c) ? v : simples(v)]));
 function arrumar(l) {
-  const ig = l.instagram && typeof l.instagram === 'object' ? l.instagram : {};
-  return { ...l, nome: /[\p{L}\p{N}]/u.test(l.nome ?? '') ? String(l.nome).trim() : SEM_NOME, rapport_humano: emLista(l.rapport_humano), gancho_dor: emLista(l.gancho_dor), socios_cnpj: emLista(l.socios_cnpj),
-    outreach_drafts: emLista(l.outreach_drafts).filter(d => d.variant), instagram: { ...ig, posts_recentes: emLista(ig.posts_recentes) } };
+  const ig = l.instagram && typeof l.instagram === 'object' ? l.instagram : {}, lista = v => emLista(v).map(simples).filter(Boolean), nome = simples(l.nome) ?? '';
+  const socio = s => typeof s === 'object' ? textos(s) : { nome: String(s) };
+  return { ...textos(l), nome: /[\p{L}\p{N}]/u.test(nome) ? String(nome).trim() : SEM_NOME, rapport_humano: lista(l.rapport_humano), gancho_dor: lista(l.gancho_dor), socios_cnpj: emLista(l.socios_cnpj).map(socio).filter(s => s.nome),
+    outreach_drafts: emLista(l.outreach_drafts).filter(d => d.variant), instagram: { ...textos(ig), posts_recentes: emLista(ig.posts_recentes).map(p => typeof p === 'object' ? textos(p) : p) } };
 }
 // A demonstração vive sempre no dia de hoje: as datas dela andam junto com o calendário.
 function emDia(l) {
@@ -1166,11 +1190,12 @@ function emDia(l) {
   return { ...l, notes: emLista(l.notes).map(andar), activity: emLista(l.activity).map(andar), proximo_passo_em: mover(l.proximo_passo_em),
     instagram: { ...l.instagram, posts_recentes: l.instagram.posts_recentes.map(p => ({ ...p, data: mover(p.data) })) } };
 }
-const DO_ARQUIVO = (() => { // buscas diferentes na nuvem começam do 1, então o número pode vir repetido
+const DO_ARQUIVO = (() => {
   const vistos = new Set();
-  return (Array.isArray(LEADS.leads) ? LEADS.leads : []).map((l, i) => {
-    let id = String(l.id ?? l.supabase_id ?? `linha-${i + 1}`);
-    if (vistos.has(id)) id = String(l.supabase_id ?? `${id}-${i + 1}`);
+  return (Array.isArray(LEADS.leads) ? LEADS.leads : []).filter(l => l && typeof l === 'object').map((l, i) => {
+    const base = String(l.id ?? l.supabase_id ?? `linha-${i + 1}`);
+    let id = base;
+    for (let n = 2; vistos.has(id); n++) id = `${base}-${n}`; // número repetido na lista não junta duas empresas
     vistos.add(id);
     return emDia(arrumar({ ...l, id }));
   });
@@ -1182,108 +1207,167 @@ function identidade(l) {
   const cnpj = digitos(l.cnpj), fone = (digitos(l.whatsapp_numero) || digitos(l.telefone)).replace(/^55(?=\d{10,11}$)/, '');
   const quem = {
     nuvem: l.supabase_id, maps: /[?&]cid=(\d+)/.exec(l.maps_url || '')?.[1], cnpj: /^(?!0+$)\d{14}$/.test(cnpj) && cnpj, fone: fone.length >= 10 && fone,
-    nome: nomeSimples(l.nome), cidade: semAcento(l.cidade), rua: nomeSimples(l.endereco_completo),
+    nome: l.nome !== SEM_NOME && nomeSimples(l.nome), cidade: semAcento(l.cidade).trim(), rua: nomeSimples(l.endereco_completo),
   };
   return Object.fromEntries(Object.entries(quem).filter(([, v]) => v));
 }
 const QUEM = new WeakMap();
 const quemE = l => { if (!QUEM.has(l)) QUEM.set(l, identidade(l)); return QUEM.get(l); };
+const saberDe = (l, mais) => QUEM.set(l, { ...mais, ...quemE(l) });
+if (dataValida(LEADS.gerado_em)) for (const l of DO_ARQUIVO) saberDe(l, { lista: `${LEADS.gerado_em}|${l.id}` }); // na mesma lista, o mesmo número é a mesma empresa
 
-const soFone = q => q.fone;
-const PISTAS = [ // da mais certa para a menos certa
-  q => q.nuvem, q => q.maps, q => q.rua && [q.nome, q.cidade, q.rua].join('|'),
-  q => q.cnpj && [q.cnpj, q.nome].join('|'), q => q.cnpj, q => q.fone && [q.fone, q.nome].join('|'), soFone, q => q.nome && [q.nome, q.cidade].join('|'),
+/* Da pista mais certa para a menos certa. "outra": se isto for diferente dos dois lados, é outra empresa.
+   Sem "certa", a pista só vale quando um único registro e uma única empresa batem. */
+const PISTAS = [
+  { chave: q => q.nuvem, outra: ['maps'] }, { chave: q => q.maps, outra: [], certa: true },
+  { chave: q => q.lista && [q.lista, q.nome].join('|'), outra: ['maps', 'cidade', 'rua'], certa: true },
+  { chave: q => q.rua && [q.nome, q.cidade, q.rua].join('|'), outra: ['maps'], certa: true },
+  { chave: q => q.cnpj && [q.cnpj, q.nome].join('|'), outra: ['maps', 'cidade', 'rua'] }, { chave: q => q.cnpj, outra: ['maps', 'cidade', 'rua'] },
+  { chave: q => q.fone && [q.fone, q.nome].join('|'), outra: ['maps', 'cnpj', 'cidade', 'rua'] }, { chave: q => q.fone, outra: ['maps', 'cnpj', 'cidade', 'rua'] },
+  { chave: q => q.nome && [q.nome, q.cidade].join('|'), outra: ['maps', 'cnpj', 'fone', 'rua'] },
 ];
-// Outro ponto no Maps é outra empresa. Só o telefone igual, em outra rua e com outro nome, pode ser outra loja do mesmo dono.
-const outraLoja = (a, b, nivel) => a.maps && b.maps && a.maps !== b.maps || PISTAS[nivel] === soFone && a.rua && b.rua && a.rua !== b.rua;
-// Liga cada registro à sua empresa, um para um. Da quarta pista em diante, só quando não há dúvida.
+// Liga cada registro à sua empresa, um para um. Na dúvida não liga: a conversa segue com os dados que ela já trazia.
 function casar(registros, empresas) {
   const pares = new Map(), livres = new Set(empresas);
   let sobras = registros;
-  PISTAS.forEach((pista, nivel) => {
-    const agrupar = (itens, quem) => { const g = new Map(); for (const x of itens) { const k = pista(quem(x)); if (k) g.has(k) ? g.get(k).push(x) : g.set(k, [x]); } return g; };
+  for (const { chave, outra, certa } of PISTAS) {
+    const agrupar = (itens, quem) => { const g = new Map(); for (const x of itens) { const k = chave(quem(x)); if (k) g.has(k) ? g.get(k).push(x) : g.set(k, [x]); } return g; };
     const la = agrupar(livres, quemE), ca = agrupar(sobras, r => r.quem);
     sobras = sobras.filter(r => {
-      const k = pista(r.quem), iguais = la.get(k) || [];
-      if (!iguais.length || nivel > 2 && (iguais.length > 1 || ca.get(k).length > 1)) return true;
-      const podem = iguais.filter(l => livres.has(l) && !outraLoja(r.quem, quemE(l), nivel));
+      const k = chave(r.quem), iguais = la.get(k) || [];
+      if (!iguais.length || !certa && (iguais.length > 1 || ca.get(k).length > 1)) return true;
+      const podem = iguais.filter(l => livres.has(l) && !outra.some(p => r.quem[p] && quemE(l)[p] && r.quem[p] !== quemE(l)[p]));
       const l = podem.find(l => l.id === r.id) || podem[0];
       if (l) { pares.set(l, r); livres.delete(l); }
       return !l;
     });
-  });
+  }
   return { pares, sobras };
 }
 
+/* ---------- Juntar dois andamentos da mesma empresa ---------- */
+const marca = x => `${x.t}|${x.text || x.msg}`;
+const marcas = r => [...r.notes, ...r.activity].map(marca);
+const ordenado = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x); // a nuvem devolve as chaves em outra ordem
+const igual = (a, b) => ordenado(a) === ordenado(b);
+const GRUPOS = [ // campos que mudam juntos, e as anotações que dizem quando foi
+  { campos: ['status', 'motivo_perda', 'followup_num'], tipos: ['status', 'perda', 'followup'] },
+  { campos: ['proximo_passo_em', 'proximo_passo_tipo', 'proximo_passo_nota'], tipos: ['agenda', 'status', 'followup'] },
+];
+const recorte = (r, campos) => Object.fromEntries(campos.map(c => [c, r[c]]));
+/* base é como estava quando os dois lados eram iguais. O que só um lado mudou, fica. Se os dois mudaram a mesma
+   coisa, vale a mudança mais recente. Notas e histórico se somam, menos o que um dos lados tirou. */
+function tresLados(aqui, la, base = registro({})) {
+  const junto = {}, quando = (r, tipos) => Math.max(0, ...r.activity.filter(a => tipos.includes(a.type)).map(a => a.t));
+  for (const { campos, tipos } of GRUPOS) {
+    const [a, b, c] = [aqui, la, base].map(r => recorte(r, campos));
+    Object.assign(junto, igual(a, c) ? b : igual(b, c) ? a : quando(la, tipos) > quando(aqui, tipos) ? b : a);
+  }
+  const escolha = v => { const [a, b, c] = [aqui, la, base].map(r => r.outreach_state[v]); return igual(a, c) ? b : igual(b, c) ? a : (b?.t || 0) > (a?.t || 0) ? b : a; };
+  junto.outreach_state = Object.fromEntries([...new Set([aqui, la].flatMap(r => Object.keys(r.outreach_state)))].map(v => [v, escolha(v)]).filter(([, s]) => s));
+  for (const campo of ['notes', 'activity']) {
+    const [a, b, c] = [aqui, la, base].map(r => new Map(r[campo].map(x => [marca(x), x])));
+    junto[campo] = [...new Map([...b, ...a])].filter(([m]) => !c.has(m) || a.has(m) && b.has(m)).map(([, x]) => x).sort((x, y) => y.t - x.t);
+  }
+  return junto;
+}
+
 /* ---------- Abrir e gravar ---------- */
-let estado, EMPRESAS, CIDADES, porId, escondidos, deOutraAgencia;
+let estado, EMPRESAS, CIDADES, porId;
 const empresa = id => porId.get(String(id));
 const reg = id => estado.leads[id];
+const comAndamento = () => EMPRESAS.filter(l => temAndamento(reg(l.id)));
 
-function incluir(l, r) { EMPRESAS.push(l); porId.set(l.id, l); estado.leads[l.id] = r; }
-function incluirAntiga(dados, r) { // empresa de outra busca, que já tem conversa
-  const q = identidade(dados), base = `antes-${q.maps || q.cnpj || q.fone || q.nome}`;
+function incluir(l, r) {
+  delete r.empresa;
+  if (l.linha === undefined && ORIGEM && r.naNuvem?.startsWith(`${ORIGEM}/`)) l.linha = r.naNuvem.slice(ORIGEM.length + 1);
+  EMPRESAS.push(l); porId.set(l.id, l); estado.leads[l.id] = r;
+}
+const impressao = s => { let a = 7, b = 11; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 0x9e3779b1); b = Math.imul(b ^ n, 0x85ebca87); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+const ANTIGAS = new Map(); // a mesma empresa continua sendo o mesmo objeto enquanto a página está aberta
+function incluirAntiga(dados, r, quem = r.quem || identidade(arrumar(dados))) { // empresa de outra busca, que já tem conversa
+  const base = /^antes-/.test(r.id) ? r.id : `antes-${impressao(ordenado({ ...quem, nuvem: undefined, lista: undefined }))}`;
   let id = base;
   for (let n = 2; porId.has(id); n++) id = `${base}-${n}`;
-  const l = arrumar({ ...dados, id, antes: true });
+  const ja = ANTIGAS.get(id), mesma = ja && Object.entries(quem).every(([p, v]) => !quemE(ja)[p] || quemE(ja)[p] === v);
+  const l = mesma ? ja : arrumar({ ...dados, id, antes: true });
+  ANTIGAS.set(id, l);
+  if (!mesma) QUEM.set(l, quem);
   incluir(l, r);
   return l;
 }
+// Sem espaço para guardar os dados da empresa, ao menos dá para saber quem é.
+const fichaMinima = r => ({ nome: r.nome, cidade: maiuscula(r.quem.cidade), cnpj: r.quem.cnpj, telefone: r.quem.fone, maps_url: r.quem.maps && `https://maps.google.com/?cid=${r.quem.maps}`, supabase_id: r.quem.nuvem });
 const listarCidades = () => { CIDADES = [...new Set(EMPRESAS.map(l => l.cidade).filter(Boolean))].sort((a, b) => a.localeCompare(b)); };
 function montar(lido) {
-  const { leads = {}, guardados = [], ...resto } = lido || {};
-  estado = { ...resto, leads: {} }; EMPRESAS = []; porId = new Map(); escondidos = [];
-  const salvos = [...Object.entries(leads).map(([id, r]) => registro({ ...r, id })), ...guardados.map(r => registro(r.quem ? r : { ...r, orfao: true }))].filter(valeGuardar);
-  const pares = new Map(), doId = new Map(DO_ARQUIVO.map(l => [l.id, l]));
-  // Quem vem da versão 1 só tem o número: vale o número, uma última vez. O que não encontra dono fica guardado, sem ir para a empresa errada.
-  for (const r of salvos.filter(r => !r.quem)) { const l = !r.orfao && doId.get(r.id); if (l) pares.set(l, r); else escondidos.push(DO_ARQUIVO.length ? { ...r, orfao: true } : r); }
-  const meus = salvos.filter(r => r.quem && (r.agencia || '') === (r.agencia && AGENCIA)), alheios = salvos.filter(r => r.quem && !meus.includes(r));
-  const achados = casar(meus, DO_ARQUIVO.filter(l => !pares.has(l)));
-  const zerado = estado.zerado > Date.parse(LEADS.gerado_em); // quem zerou depois desta busca não quer de volta o andamento que veio nela
-  for (const l of DO_ARQUIVO) incluir(l, pares.get(l) || achados.pares.get(l) || registro({ ...(zerado ? {} : soEstado(l)), naNuvem: !!l.supabase_id }));
-  for (const r of achados.sobras) r.empresa ? incluirAntiga(r.empresa, r) : escondidos.push(r);
-  escondidos.push(...alheios);
+  const { leads, guardados, ...resto } = lido || {};
+  estado = { ...resto, leads: {} }; EMPRESAS = []; porId = new Map();
+  const salvos = [...Object.entries(leads || {}).map(([id, r]) => registro({ ...r, id })), ...emLista(guardados).map(registro)].filter(r => r.quem && valeGuardar(r));
+  const { pares, sobras } = casar(salvos, DO_ARQUIVO), zerado = estado.zerado > Date.parse(LEADS.gerado_em); // quem zerou depois desta busca não quer de volta o andamento que veio nela
+  for (const l of DO_ARQUIVO) {
+    const r = pares.get(l);
+    if (r) saberDe(l, r.quem);
+    incluir(l, r || registro(zerado ? {} : soEstado(l)));
+  }
+  for (const r of sobras) incluirAntiga(r.empresa || fichaMinima(r), r);
   listarCidades();
-  // Andamento salvo com outro nome de agência: pergunta antes de misturar.
-  const daqui = [...casar(alheios, DO_ARQUIVO.filter(l => !temAndamento(reg(l.id)))).pares.values()], nome = daqui[0]?.agencia;
-  deOutraAgencia = nome && !estado.separadas?.includes(`${nome}|${AGENCIA}`) ? { nome, quantas: daqui.filter(r => r.agencia === nome).length } : null;
 }
 function paraGravar(comDados = true) {
-  const salvar = l => ({ ...reg(l.id), id: l.id, quem: quemE(l), agencia: AGENCIA, ...(comDados ? { empresa: soEmpresa(l) } : { empresa: undefined }) });
+  const salvar = l => ({ ...reg(l.id), id: l.id, nome: l.nome, quem: quemE(l), empresa: comDados ? soEmpresa(l) : undefined });
   const com = EMPRESAS.filter(l => valeGuardar(reg(l.id)) && (!LEADS.demonstracao || reg(l.id).mexido)); // na demonstração, só o que a pessoa mexeu
-  return { ...estado, leads: Object.fromEntries(com.filter(l => !l.antes).map(l => [l.id, salvar(l)])), guardados: [...com.filter(l => l.antes).map(salvar), ...escondidos] };
+  return { ...estado, leads: Object.fromEntries(com.filter(l => !l.antes).map(l => [l.id, salvar(l)])), guardados: com.filter(l => l.antes).map(salvar) };
+}
+const tirarVazias = () => montar(JSON.parse(JSON.stringify(paraGravar()))); // empresa de busca anterior que ficou sem andamento sai da lista
+
+let gravado = null, semGravar = false, relogioRascunho;
+const comRascunho = new Set(); // empresas com texto digitado que ainda não foi para o navegador
+function gravar() { // sem espaço para tudo, guarda ao menos as etapas e as notas
+  semGravar = ![true, false].some(comDados => {
+    try { const texto = JSON.stringify(paraGravar(comDados)); if (texto !== gravado) localStorage.setItem(CHAVE, texto); gravado = texto; return true; } catch (e) { return false; }
+  });
+  if (!semGravar) comRascunho.clear();
+}
+function atualizar() { // outra aba pode ter gravado depois desta: antes de mudar qualquer coisa, vale o que está no navegador
+  let la, lido;
+  try { la = localStorage.getItem(CHAVE); if (!la || la === gravado || semGravar) return; lido = JSON.parse(la); } catch (e) { return; }
+  const digitado = [...comRascunho].map(id => [id, reg(id)?.rascunho]);
+  montar(lido); gravado = la;
+  for (const [id, texto] of digitado) if (texto && reg(id)) reg(id).rascunho = texto;
 }
 
-let gravado = null, semGravar = false;
-function gravar(id) {
-  try {
-    const la = localStorage.getItem(CHAVE);
-    if (gravado && la && la !== gravado) { // outra aba gravou e esta não soube: vale o de lá, mais o que acabou de mudar aqui
-      const { theme, tela } = estado, meu = id && reg(id);
-      montar(JSON.parse(la));
-      Object.assign(estado, { theme, tela });
-      if (meu && porId.has(id)) estado.leads[id] = meu;
-    }
-  } catch (e) { /* segue com o que está na memória */ }
-  semGravar = ![true, false].some(comDados => { // sem espaço para tudo, guarda ao menos as etapas e as notas
-    try { const texto = JSON.stringify(paraGravar(comDados)); localStorage.setItem(CHAVE, texto); gravado = texto; return true; } catch (e) { return false; }
-  });
+/* ---------- Andamento guardado em outro lugar ---------- */
+const chaves = () => { try { return LEADS.demonstracao ? [] : Object.keys(localStorage); } catch (e) { return []; } };
+const lerChave = k => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
+const V1 = (() => { // só tem o número da empresa na lista, e ele muda a cada busca: quem confere é a pessoa
+  const nomes = chaves(), qual = nomes.includes(CHAVE_V1) ? CHAVE_V1 : nomes.find(k => k.endsWith('_crm_bh_2026_04_22'));
+  const { leads, theme } = qual ? lerChave(qual) : {}, registros = Object.entries(leads || {}).map(([id, r]) => registro({ ...r, id })).filter(temAndamento);
+  return { theme, registros, ate: Math.max(-1, ...registros.map(ultimaVez)) };
+})();
+function daV1() { // o que ainda não veio, cada conversa com a empresa que tem aquele número hoje
+  const deQuem = new Map(EMPRESAS.flatMap(l => marcas(reg(l.id)).map(m => [m, l]))), doId = new Map(DO_ARQUIVO.map(l => [l.id, l]));
+  const dono = r => marcas(r).map(m => deQuem.get(m)).find(Boolean), mudou = V1.registros.some(r => dono(r) && !dono(r).antes && dono(r).id !== r.id); // uma conversa já trazida está em outro número: a lista não é mais a mesma
+  return V1.registros.map(r => ({ r, l: dono(r) || !mudou && doId.get(r.id) || EMPRESAS.find(l => l.v1 === r.id) }))
+    .filter(({ r, l }) => !l || (marcas(r).length ? marcas(r).some(m => !deQuem.has(m)) : !temAndamento(reg(l.id))));
 }
-function abrir() {
+const outras = () => chaves().filter(k => k.startsWith(`${CHAVE_V1}:`) && k !== CHAVE).map(k => {
+  const { leads, guardados, v1 } = lerChave(k);
+  return { nome: k.slice(CHAVE_V1.length + 1), v1, registros: [...Object.values(leads || {}), ...emLista(guardados)].map(registro).filter(r => r.quem && temAndamento(r)) };
+});
+let deOutraAgencia = null, v1EmOutra = false;
+function procurarOutra() { // andamento destas empresas salvo com outro nome de agência: pergunta antes de misturar
+  const todas = outras(), sem = DO_ARQUIVO.filter(l => !temAndamento(reg(l.id)));
+  v1EmOutra = todas.some(o => o.v1?.trouxe && o.v1.ate >= V1.ate);
+  deOutraAgencia = todas.filter(o => !estado.separadas?.includes(o.nome)).map(o => ({ ...o, quantas: casar(o.registros, sem).pares.size })).find(o => o.quantas) || null;
+}
+const v1PorConferir = () => V1.ate > (estado.v1?.ate ?? -1) && !v1EmOutra && DO_ARQUIVO.length > 0 && !(NUVEM && !nuvem.lidaEm && !nuvem.falhas) && daV1().length > 0;
+
+function abrir() { // abrir não grava nada: só a primeira mudança grava
   let texto = null, lido = null;
-  try {
-    // Até a versão 1.3.2 a chave tinha outro começo. Ela é lida e fica onde está.
-    texto = localStorage.getItem(CHAVE);
-    const antiga = !texto && !LEADS.demonstracao && Object.keys(localStorage).find(k => k.endsWith('_crm_bh_2026_04_22'));
-    if (antiga) texto = localStorage.getItem(antiga);
-    lido = texto && JSON.parse(texto);
-    if (!antiga) gravado = texto;
-  } catch (e) {
-    if (texto) try { localStorage.setItem(`${CHAVE}_ilegivel`, texto); } catch (e) { semGravar = true; }
-    if (!texto) semGravar = true;
-  }
-  montar(lido);
-  if (DO_ARQUIVO.length && Object.values(lido?.leads || {}).some(r => !r.quem)) gravar(); // quem veio da versão 1 ganha identidade já na primeira vez
+  try { texto = localStorage.getItem(CHAVE); } catch (e) { semGravar = true; }
+  try { lido = JSON.parse(texto); } catch (e) { try { localStorage.setItem(`${CHAVE}_ilegivel`, texto); } catch (e) { semGravar = true; } }
+  gravado = texto;
+  montar(lido || { theme: V1.theme });
+  procurarOutra();
 }
 abrir();
 
@@ -1297,43 +1381,113 @@ const ui = {
 const anotar = (r, type, msg, mais) => r.activity.unshift({ t: Date.now(), type, msg, ...mais });
 const prioridade = l => Math.round(Number(l.priority_score) || 0);
 const limparPasso = r => { r.proximo_passo_em = r.proximo_passo_tipo = r.proximo_passo_nota = ''; };
-const marcas = r => [...r.notes, ...r.activity].map(marca);
-const marca = x => `${x.t}|${x.text || x.msg}`;
 
-function tocou(id) { // toda mudança passa por aqui
-  const r = reg(id);
-  r.mexido = Date.now();
-  if (NUVEM) r.subir = true;
-  gravar(id); desenhar();
+function mexer(quais, fazer) { // toda mudança passa por aqui
+  atualizar();
+  const sao = [].concat(quais).map(String).filter(id => porId.has(id));
+  for (const id of sao) {
+    const r = reg(id);
+    if (r.naNuvem && !r.subir) r.base = structuredClone(soEstado(r)); // como estava quando aqui e a nuvem eram iguais
+    fazer(r, id);
+    r.mexido = Date.now();
+    if (NUVEM || r.naNuvem) r.subir = true;
+  }
+  gravar(); desenhar();
   if (NUVEM) sincronizarLogo();
+  return sao.length > 0;
 }
 function mudar(id, fazer, aviso, botoes = []) {
-  const antes = structuredClone(reg(id)), eram = new Set(marcas(antes));
-  fazer(reg(id));
-  const novas = marcas(reg(id)).filter(m => !eram.has(m));
-  tocou(id);
-  if (aviso) avisar(aviso, [...botoes, { nome: 'Desfazer', acao: () => voltar(id, antes, novas) }], 8000, id);
+  let antes, depois;
+  const foi = mexer(id, r => { antes = structuredClone(soEstado(r)); fazer(r); depois = structuredClone(soEstado(r)); });
+  if (foi && aviso) avisar(aviso, [...botoes, { nome: 'Desfazer', acao: () => voltar(id, antes, depois) }], 8000, id);
 }
-function voltar(id, antes, novas) { // sai só o que esta mudança criou: a nota que chegou da nuvem no meio tempo fica
-  const agora = reg(id), fica = x => !novas.includes(marca(x));
-  estado.leads[id] = { ...agora, ...soEstado(antes), notes: agora.notes.filter(fica), activity: agora.activity.filter(fica) };
-  if (NUVEM) reg(id).tirados = [...(agora.tirados || []), ...novas]; // para a nuvem não devolver o que foi desfeito
-  tocou(id);
-}
-function trocar(lido) { // põe outro andamento no lugar deste: cópia de segurança aberta ou zerar desfeito
-  const era = new Map(EMPRESAS.map(l => [l.id, reg(l.id)])), igual = (a, b) => JSON.stringify(soEstado(a)) === JSON.stringify(soEstado(b));
-  montar({ ...lido, theme: estado.theme, tela: estado.tela });
-  if (NUVEM) for (const l of EMPRESAS) {
-    const r = reg(l.id), antes = era.get(l.id) || registro({}), ficam = new Set(marcas(r));
-    if (!igual(r, antes)) Object.assign(r, { subir: true, mexido: Date.now(), tirados: marcas(antes).filter(m => !ficam.has(m)) });
-  }
-  gravado = null; gravar(); desenhar();
-  if (NUVEM) sincronizarLogo();
+function voltar(id, antes, depois) { // desfaz só o que esta mudança fez: a nota que chegou da nuvem no meio tempo fica
+  atualizar();
+  const r = reg(id), partes = [...GRUPOS.map(g => x => recorte(x, g.campos)), ...Object.keys({ ...antes.outreach_state, ...depois.outreach_state }).map(v => x => x.outreach_state[v])];
+  if (!r || partes.some(p => !igual(p(antes), p(depois)) && !igual(p(r), p(depois)))) { desenhar(); return avisar('Esta empresa mudou depois disso, então nada foi desfeito.'); }
+  mexer(id, r => Object.assign(r, tresLados(antes, r, depois)));
 }
 
+/* ---------- Mudar várias de uma vez ---------- */
+const retrato = empresas => new Map([...empresas].map(l => [l, structuredClone(soEstado(reg(l.id)))]));
+/* chegam: [empresa daqui, registro]. Sem empresa, ela entra com os dados que o registro traz. As notas dos dois
+   lados se somam. Com mandam, a etapa e as datas de quem chega ficam. Quem chama faz atualizar() antes. */
+function trazer(chegam, aviso, mandam) {
+  const vem = chegam.map(([l, r]) => [l || incluirAntiga(r.empresa || fichaMinima(r), registro({}), r.quem || identidade(arrumar(r.empresa))), r]), quais = [...new Set(vem.map(([l]) => l))], era = retrato(quais);
+  mexer(quais.map(l => l.id), (aqui, id) => {
+    for (const [l, r] of vem) if (l.id === id) Object.assign(aqui, structuredClone(tresLados(r, aqui, mandam ? { ...soEstado(aqui), notes: [], activity: [], outreach_state: {} } : undefined)));
+  });
+  const ficou = retrato(quais);
+  avisar(aviso, [{ nome: 'Desfazer', acao: () => desfazerVarias(era, ficou) }], 30000);
+}
+function desfazerVarias(era, ficou) { // volta só quem ninguém mexeu depois
+  atualizar();
+  const voltam = [...era.keys()].filter(l => !reg(l.id) || igual(soEstado(reg(l.id)), ficou.get(l))), n = era.size - voltam.length;
+  for (const l of voltam) if (!reg(l.id)) incluir(l, registro({ naNuvem: l.linha && `${ORIGEM}/${l.linha}` }));
+  mexer(voltam.map(l => l.id), (r, id) => Object.assign(r, structuredClone(era.get(empresa(id)))));
+  tirarVazias(); procurarOutra(); desenhar();
+  avisar(n ? `Desfeito. ${plural(n, 'empresa mudou depois e ficou como está', 'empresas mudaram depois e ficaram como estão')}.` : 'Desfeito.');
+}
+function decidirV1(trouxe) {
+  atualizar();
+  estado.v1 = { ate: V1.ate, trouxe };
+  if (!trouxe) { gravar(); desenhar(); return avisar('Elas continuam guardadas. Para ver de novo, abra o menu.'); }
+  const vem = daV1(); // o número que não existe nesta lista também aparece, para nada ficar escondido
+  trazer(vem.map(({ r, l }) => [l, l ? r : { ...r, empresa: { nome: `Empresa ${r.id} da lista anterior`, v1: r.id } }]), `${plural(vem.length, 'conversa trazida', 'conversas trazidas')}.`);
+}
+function outraAgencia(sim) {
+  atualizar();
+  const { nome, registros } = deOutraAgencia;
+  if (sim) { const { pares, sobras } = casar(registros, EMPRESAS); trazer([...pares, ...sobras.map(r => [null, r])], `${plural(registros.length, 'empresa trazida', 'empresas trazidas')}.`); }
+  else { estado.separadas = [...(estado.separadas || []), nome]; gravar(); }
+  procurarOutra(); desenhar();
+}
+
+/* ---------- Cópia de segurança ---------- */
+const ASSINATURA = 'crm-de-prospeccao'; // continua igual mesmo se o nome do app mudar
+function paraCopia() { // só desta agência, sem nada da ligação com a nuvem
+  const { leads, guardados } = paraGravar(), limpo = r => ({ id: r.id, nome: r.nome, quem: r.quem, empresa: r.empresa, ...soEstado(r) });
+  return { app: ASSINATURA, versao: APP.versao, agencia: AGENCIA, salva_em: new Date().toISOString(), leads: Object.fromEntries(Object.entries(leads).map(([id, r]) => [id, limpo(r)])), guardados: guardados.map(limpo) };
+}
+function lerCopia(texto) { // só entra o que esta versão salvou
+  let x;
+  try { x = JSON.parse(texto); } catch (e) { return null; }
+  if (x?.app !== ASSINATURA || !/^2\./.test(x.versao) || !x.leads || typeof x.leads !== 'object' || !Array.isArray(x.guardados)) return null;
+  const registros = [...Object.values(x.leads), ...x.guardados], certo = r => r?.quem && typeof r.quem === 'object' && ETAPAS.some(e => e.id === r.status) && Array.isArray(r.notes) && Array.isArray(r.activity);
+  return registros.every(certo) ? { ...x, registros: registros.map(registro).filter(temAndamento) } : null;
+}
+function juntarCopia({ registros }) {
+  atualizar();
+  const { pares, sobras } = casar(registros, EMPRESAS);
+  trazer([...pares, ...sobras.map(r => [null, r])], `${plural(registros.length, 'empresa trazida', 'empresas trazidas')} da cópia.`, true);
+}
+
+/* ---------- Texto começado e ainda não salvo ---------- */
+function rascunhar(id, campo, valor) {
+  atualizar();
+  if (!reg(id)) return;
+  (reg(id).rascunho ||= {})[campo] = valor;
+  comRascunho.add(String(id));
+  clearTimeout(relogioRascunho);
+  relogioRascunho = setTimeout(guardarRascunho, 600);
+}
+function guardarRascunho() {
+  clearTimeout(relogioRascunho);
+  if (!comRascunho.size) return;
+  const era = semGravar;
+  atualizar(); gravar();
+  if (era !== semGravar) desenhar();
+}
+function esquecerRascunho(r, ...campos) {
+  for (const c of campos) delete r.rascunho?.[c];
+  if (r.rascunho && !Object.keys(r.rascunho).length) delete r.rascunho;
+}
+
+/* ---------- O que se faz com uma empresa ---------- */
 function mover(id, para, motivo) {
-  const de = reg(id).status, l = empresa(id);
-  if (de === para) return;
+  atualizar();
+  const l = empresa(id), de = l && reg(id).status;
+  if (!l || de === para) return desenhar();
   if (para === 'perdeu' && motivo === undefined) return janelaMotivo(id);
   mudar(id, r => {
     r.status = para;
@@ -1347,8 +1501,9 @@ function mover(id, para, motivo) {
   ['respondeu', 'agendado', 'proposta'].includes(para) ? [{ nome: 'Marcar próximo passo', forte: true, acao: () => abrirFicha(id, 'geral', true) }] : []);
 }
 function registrarFollowup(id) {
-  const r = reg(id), n = r.followup_num + 1;
-  if (r.status !== 'abordado' || n > 3) return;
+  atualizar();
+  const n = reg(id)?.followup_num + 1;
+  if (reg(id)?.status !== 'abordado' || n > 3) return desenhar();
   mudar(id, r => {
     r.followup_num = n;
     anotar(r, 'followup', `Follow-up ${n} registrado`);
@@ -1356,27 +1511,53 @@ function registrarFollowup(id) {
     else Object.assign(r, { proximo_passo_em: somar(hoje(), 2), proximo_passo_tipo: `Follow-up ${n + 1}`, proximo_passo_nota: '' });
   }, n === 3 ? `Terceiro follow-up feito. ${empresa(id).nome} foi para Sem resposta.` : html`Follow-up ${n} registrado.<span class="so-largo"> O próximo ficou para ${paraQuando(somar(hoje(), 2))}.</span>`);
 }
-function guardarPasso(id, em, tipo, nota) {
+function guardarPasso(id, em, tipo, nota, salvou) { // salvou: a pessoa apertou Salvar, então o texto começado já cumpriu o papel
   tipo = tipo.trim(); nota = nota.trim();
-  if (!em && !tipo && !nota) return mudar(id, r => { limparPasso(r); anotar(r, 'agenda', 'Próximo passo retirado'); }, 'Próximo passo retirado.');
+  const tem = em || tipo || nota;
   mudar(id, r => {
+    if (salvou) esquecerRascunho(r, 'tipo', 'em', 'nota');
     Object.assign(r, { proximo_passo_em: em, proximo_passo_tipo: tipo, proximo_passo_nota: nota });
-    anotar(r, 'agenda', `Próximo passo atualizado: ${tipo || 'sem título'}${em ? ` em ${em}` : ''}`);
-  }, em ? `Combinado para ${paraQuando(em)}.` : 'Próximo passo guardado, sem data.');
+    anotar(r, 'agenda', tem ? `Próximo passo atualizado: ${tipo || 'sem título'}${em ? ` em ${em}` : ''}` : 'Próximo passo retirado');
+  }, !tem ? 'Próximo passo retirado.' : em ? `Combinado para ${paraQuando(em)}.` : 'Próximo passo guardado, sem data.');
 }
-const adiar = (id, n) => { const r = reg(id); guardarPasso(id, somar(hoje(), n), r.proximo_passo_tipo, r.proximo_passo_nota); };
+const adiar = (id, n) => { atualizar(); const r = reg(id); if (r) guardarPasso(id, somar(hoje(), n), r.proximo_passo_tipo, r.proximo_passo_nota); };
 function concluirPasso(id) {
+  atualizar();
+  if (!empresa(id)) return desenhar();
   mudar(id, r => {
     anotar(r, 'agenda', `Próximo passo concluído: ${r.proximo_passo_tipo || 'sem título'}`);
     limparPasso(r);
   }, html`Feito<span class="so-largo">: ${empresa(id).nome}</span>.`, [{ nome: 'Marcar próximo passo', forte: true, acao: () => abrirFicha(id, 'geral', true) }]);
 }
 function abriuZap(id, variante) { // abrir a conversa não prova que a mensagem foi enviada, então a etapa só muda se a pessoa confirmar
+  if (!mexer(id, r => anotar(r, 'wa', variante ? `WhatsApp aberto com o rascunho ${variante}` : 'WhatsApp aberto'))) return;
   const r = reg(id), pergunta = `Mandou a mensagem para ${empresa(id).nome}?`;
-  anotar(r, 'wa', variante ? `WhatsApp aberto com o rascunho ${variante}` : 'WhatsApp aberto');
-  tocou(id);
   if (r.status === 'novo') avisar(pergunta, [{ nome: 'Sim, marcar como Abordado', forte: true, acao: () => mover(id, 'abordado') }], 60000, id);
   else if (r.status === 'abordado' && r.followup_num < 3 && r.proximo_passo_em && r.proximo_passo_em <= hoje()) avisar(pergunta, [{ nome: 'Sim, registrar follow-up', forte: true, acao: () => registrarFollowup(id) }], 60000, id);
+}
+
+/* ---------- Rascunhos de mensagem ---------- */
+const SITUACAO = { rascunho: 'Rascunho', editado: 'Editado', aprovado: 'Aprovado', bloqueado: 'Bloqueado' };
+function mensagem(l, variante) { // o texto que vale agora e a situação dele
+  const d = l.outreach_drafts.find(d => d.variant === variante) || {}, s = reg(l.id).outreach_state[variante] || {}, de = impressao(String(d.message || ''));
+  const venceu = s.text !== undefined && s.text !== d.message && (s.de ? s.de !== de : s.approved_at < Date.parse(l.outreach_generated_at)); // rascunho gerado de novo: o que foi aprovado era sobre o texto antigo
+  return { d, s, de, anterior: venceu ? s.text : s.antes || '', texto: venceu ? d.message ?? '' : s.text ?? d.message ?? '', situacao: !d.valid ? 'bloqueado' : !venceu && SITUACAO[s.status] ? s.status : 'rascunho' };
+}
+function escreverMensagem(id, variante, text) {
+  mexer(id, r => {
+    const { d, de, anterior } = mensagem(empresa(id), variante);
+    r.outreach_state = { ...r.outreach_state, [variante]: { ...(anterior && { antes: anterior }), text, status: text === d.message ? 'rascunho' : 'editado', de, t: Date.now() } };
+  });
+}
+function aprovarMensagem(id, variante) {
+  atualizar();
+  if (!empresa(id)) return desenhar();
+  const { texto, de, anterior } = mensagem(empresa(id), variante), text = texto.trim();
+  if (!text) return avisar('Escreva a mensagem antes de aprovar.');
+  mudar(id, r => {
+    r.outreach_state = { ...r.outreach_state, [variante]: { ...(anterior && { antes: anterior }), text, status: 'aprovado', approved_at: Date.now(), de, t: Date.now() } };
+    anotar(r, 'outreach', `Rascunho ${variante} aprovado para revisão final`);
+  }, 'Aprovado. Agora dá para abrir no WhatsApp.');
 }
 
 /* ---------- Filtros e busca ---------- */
@@ -1445,6 +1626,7 @@ const botaoZap = (l, classe = 'bt forte', nome = 'WhatsApp') => zap(l)
   : l.telefone ? html`<a class="${classe}" href="tel:${String(l.telefone).replace(/[^\d+]/g, '')}">Ligar ${l.telefone}</a>` : '';
 const selo = l => html`<span class="item-prio ${prioridade(l) >= 80 && 'alta'}" title="Prioridade ${prioridade(l)} de 100">${prioridade(l)}</span>`;
 const resumo = a => a.msg.replace(/^Movido (de .+ )?para /, 'Foi para ');
+const eventos = r => [...r.notes.map(n => ({ ...n, type: 'nota', msg: n.text || n.msg })), ...r.activity].sort((a, b) => b.t - a.t); // nota também é atividade
 
 /* ---------- Hoje ---------- */
 function telaHoje() {
@@ -1625,7 +1807,7 @@ const COLUNAS = [ // sem valor, a empresa vai para o fim, em qualquer ordem
   { id: 'passo', nome: 'Próximo passo', valor: l => reg(l.id).proximo_passo_em || null },
   { id: 'google', nome: 'Google', desce: true, valor: l => Number(l.maps_nota) || null },
   { id: 'local', nome: 'Bairro', valor: l => semAcento(`${l.cidade || ''} ${l.bairro || ''}`).trim() || null },
-  { id: 'atividade', nome: 'Última atividade', desce: true, valor: l => reg(l.id).activity[0]?.t || null },
+  { id: 'atividade', nome: 'Última atividade', desce: true, valor: l => ultimaVez(reg(l.id)) || null },
   { id: 'prio', nome: 'Prioridade', desce: true, valor: prioridade },
 ];
 function ordenadas() {
@@ -1639,7 +1821,7 @@ function telaLista() {
     <colgroup>${COLUNAS.map(c => html`<col class="c-${c.id}">`)}</colgroup>
     <thead><tr>${COLUNAS.map(c => html`<th class="c-${c.id}" ${ui.ordem.campo === c.id && cru(`aria-sort="${ui.ordem.desce ? 'descending' : 'ascending'}"`)}><button data-acao="ordenar" data-qual="${c.id}" data-f="ordem-${c.id}">${c.nome}${ui.ordem.campo === c.id && (ui.ordem.desce ? ' ↓' : ' ↑')}</button></th>`)}</tr></thead>
     <tbody>${lista.slice(0, ate).map(l => {
-      const r = reg(l.id), a = r.activity[0];
+      const r = reg(l.id), a = eventos(r)[0];
       return html`<tr data-acao="ficha" data-id="${l.id}" class="${ui.ficha === l.id && 'aberto'}">
         <td class="c-nome">${miniDe(l, .34)}<button class="nome" data-acao="ficha" data-id="${l.id}" data-f="lista-${l.id}">${l.nome}</button><small>${curto(l.dono) || 'Sem dono identificado'}</small></td>
         <td class="c-etapa"><button class="et" data-acao="escolher-etapa" data-id="${l.id}" data-f="et-${l.id}" title="Mudar a etapa" aria-label="${etapa(r.status).nome}. Mudar a etapa de ${l.nome}">${ponto(r.status)}<span>${etapa(r.status).curto || etapa(r.status).nome}</span></button></td>
@@ -1660,14 +1842,15 @@ const NOME_ETAPA = Object.fromEntries(ETAPAS.map(e => [e.nome, e.id]));
 const idas = a => (a.para ? [a.de, a.para] : (/^Movido (?:de (.+?) )?para (.+)$/.exec(a.msg)?.slice(1) || []).map(nome => NOME_ETAPA[nome])).map(id => CAMINHO.indexOf(id));
 function chegou(l) { // índice da etapa mais adiantada em que a empresa já esteve
   const r = reg(l.id);
-  return r.status === 'novo' ? 0 : Math.max(1, CAMINHO.indexOf(r.status), ...r.activity.flatMap(idas));
+  return Math.max(r.status === 'novo' ? 0 : 1, CAMINHO.indexOf(r.status), ...r.activity.flatMap(idas));
 }
 function toques(l) { // follow-ups feitos antes da primeira resposta
   const antigo = [...reg(l.id).activity].reverse(), i = antigo.findIndex(a => idas(a).at(-1) >= 2);
   return i < 0 ? null : antigo.slice(0, i).filter(a => a.type === 'followup').length;
 }
 // Com muitas empresas, cada casinha passa a valer várias. O número escrito ao lado é sempre o exato.
-const casinhas = (lista, escala, id) => html`<div class="fileira" aria-hidden="true">${lista.filter((_, i) => i % escala === 0).map(l => { const m = mini(l.nome, id || reg(l.id).status, .34), larg = planta(l.nome).w + 14;
+const aCada = (lista, escala) => lista.filter((_, i) => i % escala === 0), comprimento = (lista, escala) => aCada(lista, escala).reduce((t, l) => t + planta(l.nome).w + 14, 0) / 122;
+const casinhas = (lista, escala, id) => html`<div class="fileira" aria-hidden="true">${aCada(lista, escala).map(l => { const m = mini(l.nome, id || reg(l.id).status, .34), larg = planta(l.nome).w + 14;
   return escala > 1 ? html`<span class="casinha" style="--w:${larg}">${m}</span>` : html`<span class="casinha" style="--w:${larg}" data-acao="ficha" data-id="${l.id}" title="${l.nome}">${m}</span>`; })}</div>`;
 const valeQuanto = escala => escala > 1 && html`<span>Cada casinha vale até ${escala} empresas</span>`;
 
@@ -1688,7 +1871,7 @@ function telaFunil() {
     <header class="funil-topo"><h1><span class="fino">De ${plural(n[1], 'empresa abordada', 'empresas abordadas')},</span> ${n[2] ? num(n[2]) : 'nenhuma'} ${n[2] > 1 ? 'responderam' : 'respondeu'}</h1>
       <p>${n[trava + 1] < n[trava] ? `A maior queda está depois de ${etapa(CAMINHO[trava]).nome}: ${seguiram}.` : 'Quem você abordou, fechou. Todas.'}</p></header>
     <div class="chao">
-      <section class="passos" aria-label="Caminho das empresas" style="--n:${(base.filter((_, i) => i % escala === 0).reduce((t, { l }) => t + planta(l.nome).w + 14, 0) / 122).toFixed(2)}"><p class="passos-nota">${[`Cada empresa conta até a etapa mais longe em que chegou.`, escala > 1 && `Cada casinha vale até ${escala} empresas.`, n[1] < 20 && 'Com menos de 20 abordagens, leia como pista, não como regra.'].filter(Boolean).join(' ')}</p>${CAMINHO.map((id, i) => {
+      <section class="passos" aria-label="Caminho das empresas" style="--n:${comprimento(base.map(e => e.l), escala).toFixed(2)}"><p class="passos-nota">${[`Cada empresa conta até a etapa mais longe em que chegou.`, escala > 1 && `Cada casinha vale até ${escala} empresas.`, n[1] < 20 && 'Com menos de 20 abordagens, leia como pista, não como regra.'].filter(Boolean).join(' ')}</p>${CAMINHO.map((id, i) => {
         const agora = base.filter(e => e.agora === id).length;
         return html`<div class="passo"><div class="passo-nome"><h2>${i ? etapa(id).nome : 'Encontradas'}</h2><strong>${num(n[i])}</strong></div>
           ${casinhas(base.slice(0, n[i]).map(e => e.l), escala)}
@@ -1712,7 +1895,7 @@ function quemResponde(abordadas) {
 }
 function contagem(linhas) { // [nome, empresas]
   const escala = Math.ceil(Math.max(...linhas.map(([, q]) => q.length)) / 16);
-  return html`<div class="medidas">${linhas.map(([nome, q]) => html`<div class="medida unidades"><span>${nome}</span>${casinhas(q, escala)}<b>${num(q.length)}</b></div>`)}</div>${escala > 1 && html`<p class="legenda">${valeQuanto(escala)}</p>`}`;
+  return html`<div class="medidas" style="--n:${Math.max(1, ...linhas.map(([, q]) => comprimento(q, escala))).toFixed(2)}">${linhas.map(([nome, q]) => html`<div class="medida unidades"><span>${nome}</span>${casinhas(q, escala)}<b>${num(q.length)}</b></div>`)}</div>${escala > 1 && html`<p class="legenda">${valeQuanto(escala)}</p>`}`;
 }
 function ateResponder() {
   const quais = EMPRESAS.map(l => [l, toques(l)]).filter(([, t]) => t !== null);
@@ -1728,7 +1911,7 @@ function porQuePerde() {
 }
 function movimento() {
   const dias = Array.from({ length: 14 }, (_, i) => somar(hoje(), i - 13)), empresas = Object.fromEntries(dias.map(d => [d, new Set()])), desde = dia(dias[0]).getTime();
-  for (const l of EMPRESAS) for (const a of reg(l.id).activity) if (a.t >= desde) empresas[iso(new Date(a.t))]?.add(l.id);
+  for (const l of EMPRESAS) for (const a of eventos(reg(l.id))) if (a.t >= desde) empresas[iso(new Date(a.t))]?.add(l.id);
   const conta = dias.map(d => empresas[d].size), topo = Math.max(...conta);
   return html`<section class="quadrinho"><h2>Últimos 14 dias</h2><p>Empresas em que você mexeu a cada dia. Constância pesa mais que mutirão.</p>
     <div class="dias" role="img" aria-label="${dias.map((d, i) => `${diaMes(d)}: ${conta[i]}`).join('; ')}">${dias.map((d, i) => html`<div title="${maiuscula(DIAS[dia(d).getDay()])}, ${diaMes(d)}: ${plural(conta[i], 'empresa', 'empresas')}">${topo <= 8 ? Array.from({ length: conta[i] }, () => cru('<i></i>')) : html`<i class="coluna" style="height:${Math.round(conta[i] / topo * 88)}px"></i>`}</div>`)}</div>
@@ -1786,7 +1969,7 @@ function passo(l, r) {
       <label class="campo">Quando<input name="em" type="date" value="${doFormulario(l.id, 'em', r.proximo_passo_em)}"></label>
       <label class="campo larga">Nota<input name="nota" maxlength="200" value="${doFormulario(l.id, 'nota', r.proximo_passo_nota)}" placeholder="O que ficou combinado" autocomplete="off"></label></div>
     <datalist id="tipos"><option>Ligação</option><option>Reunião</option><option>Visita</option><option>Enviar proposta</option><option>Cobrar retorno</option></datalist>
-    <div class="sugestoes">${[['Hoje', 0], ['Amanhã', 1], ['Em 2 dias', 2], ['Em 3 dias', 3], ['Em uma semana', 7], ['Em um mês', 30]].map(([nome, n]) => html`<button type="button" data-acao="quando" data-em="${somar(hoje(), n)}">${nome}</button>`)}<button type="button" data-acao="quando" data-em="">Retirar data</button></div>
+    <div class="sugestoes">${[['Hoje', hoje()], ['Amanhã', somar(hoje(), 1)], ['Em 2 dias', somar(hoje(), 2)], ['Em 3 dias', somar(hoje(), 3)], ['Em uma semana', somar(hoje(), 7)], ['Em um mês', mesQueVem(hoje())]].map(([nome, em]) => html`<button type="button" data-acao="quando" data-em="${em}">${nome}</button>`)}<button type="button" data-acao="quando" data-em="">Retirar data</button></div>
     <div class="linha-bt"><button class="bt forte" data-f="salvar-passo">Salvar</button><button type="button" class="bt leve" data-acao="cancelar-passo">Cancelar</button></div></form>`;
   const tem = r.proximo_passo_em || r.proximo_passo_tipo, vencido = r.proximo_passo_em && r.proximo_passo_em <= hoje(), followup = r.status === 'abordado' && r.followup_num < 3;
   if (r.status === 'perdeu') return html`<div class="f-passo"><div class="f-passo-topo"><strong><span class="fraco">Motivo:</span> ${r.motivo_perda || 'não informado'}</strong></div>
@@ -1816,12 +1999,12 @@ function guiaGeral(l) {
     ${secao('Contato', [['Telefone', copiavel(l.telefone)], ['WhatsApp', zap(l) && html`${copiavel(l.whatsapp_numero)}<br><small>${maiuscula(situacao)}${l.whatsapp_perfil_nome && `, perfil ${l.whatsapp_perfil_nome}`}</small>`],
       ['Endereço', l.endereco_completo || [l.bairro, l.cidade].filter(Boolean).join(', ')], ['Site', l.site && (externo(l.site) || l.site)], ['Instagram', ig.url && (externo(ig.url, ig.handle) || ig.handle)]])}
     ${secao('Empresa', [['CNPJ', l.cnpj && html`${copiavel(l.cnpj)}${l.cnpj_fonte && html`<br><small>Fonte: ${l.cnpj_fonte}</small>`}`], ['Razão social', nomeProprio(l.razao_social)], ['Aberta em', dataInteira(l.data_abertura) && `${dataInteira(l.data_abertura)}${anos(l) && `, ${anos(l)}`}`],
-      ['Sócios', l.socios_cnpj.length > 0 && l.socios_cnpj.map(s => html`<div>${nomeProprio(s.nome || s)}${s.qualificacao && html` <small>${frase(s.qualificacao)}</small>`}</div>`)], ['Porte', frase(l.porte_receita)], ['Atividade', frase(l.cnae_principal)],
+      ['Sócios', l.socios_cnpj.length > 0 && l.socios_cnpj.map(s => html`<div>${nomeProprio(s.nome)}${s.qualificacao && html` <small>${frase(s.qualificacao)}</small>`}</div>`)], ['Porte', frase(l.porte_receita)], ['Atividade', frase(l.cnae_principal)],
       ['Capital social', l.capital_social && Number(l.capital_social).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })], ['Situação', frase(l.situacao_receita)]])}
     ${secao('Presença', [['Google', notaDoGoogle(l) && `Nota ${notaDoGoogle(l)}`], ['Fotos', l.maps_fotos != null && l.maps_fotos !== '' && num(l.maps_fotos)], ['Avaliação mais recente', l.maps_recencia_dias != null && l.maps_recencia_dias !== '' && (Number(l.maps_recencia_dias) ? `Há ${plural(Number(l.maps_recencia_dias), 'dia', 'dias')}` : 'Hoje')],
       ['Reputação local', l.maps_nrl && `${num(l.maps_nrl, 1)} de 10`], ['Anuncia no Meta', simNao(l.anuncia_meta) && `${simNao(l.anuncia_meta)}${l.meta_ads_count ? `, ${plural(l.meta_ads_count, 'anúncio', 'anúncios')}` : ''}`], ['Anuncia no Google', simNao(l.anuncia_google)]])}
     ${faltam.length > 0 && html`<p class="faltam">Não encontrado: ${faltam.join(', ')}.</p>`}
-    ${l.antes && html`<p class="faltam">Veio de uma busca anterior. Os dados são os daquela vez.</p>`}`;
+    ${l.antes && html`<p class="faltam">${l.v1 ? `Esta conversa veio da versão anterior do CRM, que guardava só o número. Esta lista não tem a empresa ${l.v1}.` : 'Veio de uma busca anterior. Os dados são os daquela vez.'}</p>`}`;
 }
 const falas = lista => html`<ol class="falas">${lista.map((s, i) => html`<li><span class="n">${i + 1}</span><span>${s}</span><button class="ic" data-acao="copiar" data-texto="${s}" title="Copiar" aria-label="Copiar item ${i + 1}">${ic('copiar')}</button></li>`)}</ol>`;
 function guiaRapport(l) {
@@ -1837,23 +2020,19 @@ function guiaDor(l) {
 }
 
 const VARIANTE = { direta: 'Direta', gancho_real: 'Gancho real', diagnostica: 'Diagnóstica' };
-const SITUACAO = { rascunho: 'Rascunho', editado: 'Editado', aprovado: 'Aprovado', bloqueado: 'Bloqueado' };
-function mensagem(l, variante) { // o texto que vale agora e a situação dele
-  const d = l.outreach_drafts.find(d => d.variant === variante) || {}, s = reg(l.id).outreach_state[variante] || {};
-  return { d, s, texto: s.text ?? d.message ?? '', situacao: !d.valid ? 'bloqueado' : SITUACAO[s.status] ? s.status : 'rascunho' };
-}
+
 function guiaMensagens(l) {
   if (!l.outreach_drafts.length) return html`<p class="f-resumo">Nenhum rascunho para esta empresa.</p><p class="faltam">Copie <code>outreach_campaign.example.json</code>, preencha a campanha e rode <code>python generate_outreach.py</code>. Depois gere a página de novo.</p>`;
   return html`<p class="faltam sem-topo">Rascunhos feitos só com o que a pesquisa encontrou. Leia, ajuste e aprove. Nada é enviado sozinho.</p>
     ${l.outreach_drafts.map(({ variant }) => {
-      const { d, s, texto, situacao } = mensagem(l, variant), nome = VARIANTE[variant] || variant, provas = Object.values(d.evidence || {}), pode = situacao !== 'bloqueado';
+      const { d, s, texto, situacao, anterior } = mensagem(l, variant), nome = VARIANTE[variant] || variant, provas = Object.values(d.evidence || {}), pode = situacao !== 'bloqueado';
       return html`<section class="rasc"><div class="rasc-topo"><h3>${nome}</h3><span class="${situacao}">${SITUACAO[situacao]}${situacao === 'aprovado' && s.approved_at && ` ${quandoFoi(s.approved_at)}`}</span></div>
         <textarea rows="4" data-campo="msg" data-id="${l.id}" data-variante="${variant}" data-f="msg-${variant}" aria-label="Mensagem ${nome}" ${!pode && cru('disabled')}>${texto}</textarea>
         ${!pode && html`<p class="trava">Não dá para usar: ${emLista(d.violations).join(', ') || 'não passou na conferência'}.</p>`}
         ${pode && html`<div class="linha-bt">${situacao !== 'aprovado' ? html`<button class="bt forte" data-acao="aprovar" data-id="${l.id}" data-variante="${variant}" data-f="aprovar-${variant}">Aprovar</button>`
           : zap(l) && html`<a class="bt forte" href="${zap(l, texto)}" target="_blank" rel="noopener" data-acao="zap" data-id="${l.id}" data-variante="${variant}" data-f="aprovar-${variant}">${ic('zap', 18)}Abrir no WhatsApp</a>`}
           <button class="bt" data-acao="copiar" data-texto="${texto}">Copiar</button></div>`}
-        ${provas.length > 0 && html`<details class="rasc-base"><summary>De onde saiu</summary><ul>${provas.map(p => html`<li>${p.label}: ${p.value}</li>`)}${d.rationale && html`<li>${d.rationale}</li>`}</ul></details>`}</section>`;
+        ${anterior && html`<details class="rasc-base"><summary>Seu texto anterior</summary><p>${anterior}</p><button class="bt" data-acao="copiar" data-texto="${anterior}">Copiar</button></details>`}${provas.length > 0 && html`<details class="rasc-base"><summary>De onde saiu</summary><ul>${provas.map(p => html`<li>${p.label}: ${p.value}</li>`)}${d.rationale && html`<li>${d.rationale}</li>`}</ul></details>`}</section>`;
     })}`;
 }
 
@@ -1863,7 +2042,7 @@ function marco(a, l) { // mudança de etapa mostra a loja pintada como ficou, o 
   return para ? mini(l.nome, para, .24) : MARCO[a.type] ? ic(MARCO[a.type], 14) : cru('<i></i>');
 }
 function guiaAtividade(l, r) {
-  const itens = [...r.notes.map(n => ({ ...n, type: 'nota', msg: n.text || n.msg })), ...r.activity].sort((a, b) => b.t - a.t), dias = new Map();
+  const itens = eventos(r), dias = new Map();
   for (const a of itens) { const d = iso(new Date(a.t)); dias.has(d) ? dias.get(d).push(a) : dias.set(d, [a]); }
   return html`<form data-envio="nota" data-id="${l.id}"><label class="so-leitor" for="nota">Nova nota</label><textarea id="nota" name="nota" rows="3" placeholder="O que aconteceu na conversa?" data-campo="nota" data-id="${l.id}" data-f="nota">${doFormulario(l.id, 'nota-nova')}</textarea>
       <div class="linha-bt"><button class="bt forte" data-f="salvar-nota">Salvar nota</button></div></form>
@@ -1872,104 +2051,195 @@ function guiaAtividade(l, r) {
 }
 
 /* ========== 5. Nuvem ==========
-   Opcional: só existe com as chaves do Supabase no .env. O navegador continua sendo o primeiro lugar onde
-   tudo é gravado. O que muda sem conexão fica marcado (subir) e vai quando ela volta. */
+   Opcional: só existe com as chaves do Supabase no .env. O navegador continua sendo o primeiro lugar onde tudo é
+   gravado. Cada registro lembra em que linha da nuvem está (naNuvem), qual versão dela leu (versao) e, quando muda
+   aqui, como estava antes (base). Com isso dá para juntar o que mudou dos dois lados, sem um apagar o outro. */
 const DA_AGENCIA = `agencia=eq.${encodeURIComponent(AGENCIA)}`;
 const PARA_CASAR = ['id', 'updated_at', 'novo_nesta_rodada', 'nome', 'cidade', 'endereco_completo', 'cnpj', 'telefone', 'whatsapp_numero', 'maps_url'];
 const ESPERAS = [5, 15, 45, 120, 300]; // segundos até tentar de novo
-const nuvem = { linhas: new Map(), lidaEm: 0, desde: '', andando: false, falhas: 0, erro: '', relogio: 0 }; // linhas: empresa daqui, linha de lá
+const nuvem = { lidaEm: 0, desde: '', volta: null, andando: false, falhas: 0, erro: '', relogio: 0 };
 
+const falha = (codigo, texto) => Object.assign(new Error(texto), { codigo });
 async function pedir(caminho, { metodo = 'GET', corpo, prefere } = {}) {
   const chave = CRM_CONFIG.supabaseAnonKey, headers = { apikey: chave, 'Content-Type': 'application/json' };
   if (chave.startsWith('eyJ')) headers.Authorization = `Bearer ${chave}`; // só as chaves antigas são desse tipo
   if (prefere) headers.Prefer = prefere;
-  const r = await fetch(`${CRM_CONFIG.supabaseUrl.replace(/\/+$/, '')}/rest/v1/${caminho}`, { method: metodo, headers, body: corpo && JSON.stringify(corpo), cache: 'no-store', signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw Object.assign(new Error(`A nuvem respondeu ${r.status}`), { codigo: r.status });
+  const r = await fetch(`${ORIGEM}/rest/v1/${caminho}`, { method: metodo, headers, body: corpo && JSON.stringify(corpo), cache: 'no-store', signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw falha(r.status, `A nuvem respondeu ${r.status}`);
   const texto = await r.text();
-  return texto ? JSON.parse(texto) : [];
+  let dados;
+  try { dados = JSON.parse(texto || '[]'); } catch (e) { /* cai na conferência abaixo */ }
+  if (!Array.isArray(dados)) throw falha('metade', 'A resposta não é uma lista');
+  return dados;
 }
-const explicar = e => e.codigo === 401 || e.codigo === 403 ? 'A nuvem recusou a chave. Confira SUPABASE_ANON_KEY no .env e gere a página de novo.'
-  : e.codigo === 404 ? 'A nuvem não tem a tabela de empresas. Rode python setup_supabase.py.'
-  : e.codigo === 'recusou' ? 'A nuvem deixou ler, mas não deixou gravar. Confira as permissões da tabela leads.'
-  : e.codigo ? `A nuvem respondeu com erro ${e.codigo}. Suas mudanças estão guardadas aqui.` : ''; // sem código é falta de conexão, e o topo já avisa
+const RECUSOU_CHAVE = 'A nuvem recusou a chave. Confira SUPABASE_ANON_KEY no .env e gere a página de novo.';
+const EXPLICACOES = {
+  401: RECUSOU_CHAVE, 403: RECUSOU_CHAVE, 404: 'A nuvem não tem a tabela de empresas. Rode python setup_supabase.py.', 400: 'A tabela da nuvem é de uma versão mais antiga. Rode python setup_supabase.py.',
+  recusou: 'A nuvem deixou ler, mas não deixou gravar. Confira as permissões da tabela leads.', metade: 'A nuvem respondeu pela metade. Nada mudou aqui.',
+  disputa: 'A nuvem mudou várias vezes enquanto esta página gravava. Ela tenta de novo sozinha.',
+};
+const explicar = e => EXPLICACOES[e.codigo] || (e.codigo ? `A nuvem respondeu com erro ${e.codigo}. Suas mudanças estão guardadas aqui.` : ''); // sem código é falta de conexão, e o topo já avisa
 
-const ultimaVez = r => Math.max(r.mexido || 0, ...[...r.notes, ...r.activity].map(x => x.t));
-function juntar(aqui, la) { // notas e histórico se somam; no resto vale a mudança mais recente
-  const [novo, velho] = ultimaVez(la) > ultimaVez(aqui) ? [la, aqui] : [aqui, la], tirados = new Set(aqui.tirados);
-  const soma = campo => [...new Map([...la[campo], ...aqui[campo]].map(x => [marca(x), x])).values()].filter(x => !tirados.has(marca(x))).sort((a, b) => b.t - a.t);
-  return { ...aqui, ...soEstado(novo), outreach_state: { ...velho.outreach_state, ...novo.outreach_state }, notes: soma('notes'), activity: soma('activity') };
+function conferir(linhas) { // coluna que falta não é coluna vazia: melhor parar do que apagar uma nota
+  if (linhas.some(x => !x?.id || ['updated_at', ...CAMPOS].some(c => !(c in x)))) throw falha('metade', 'Faltou coluna');
+  return linhas;
 }
+const paraLinha = (e, l) => Object.fromEntries(Object.entries({ ...e, novo_nesta_rodada: !!l.novo_nesta_rodada && e.status === 'novo' }).map(([c, v]) => [c, v === '' ? null : v]));
+// Só grava se a linha ainda for a que foi lida. Se outro computador mexeu nela, volta vazio.
+const gravarLinha = (l, versao, corpo) => pedir(`leads?${DA_AGENCIA}&id=eq.${l.linha}&updated_at=${versao ? `eq.${encodeURIComponent(versao)}` : 'is.null'}&select=id,updated_at`, { metodo: 'PATCH', corpo, prefere: 'return=representation' });
 
 function receber(l, linha) {
-  const r = reg(l.id);
+  const r = reg(l.id), lugar = `${ORIGEM}/${linha.id}`;
+  l.linha = linha.id;
   l.novo_nesta_rodada = linha.novo_nesta_rodada;
-  if (!r.naNuvem && temAndamento(r)) r.subir = true; // primeira vez deste navegador com a nuvem: o que já havia aqui também sobe
-  r.naNuvem = true;
-  if (!r.subir) Object.assign(r, soEstado(registro(soEstado(linha))));
+  QUEM.set(l, { ...quemE(l), nuvem: linha.id });
+  if (r.naNuvem !== lugar) { // primeira vez deste navegador com esta linha: o que já havia aqui também sobe
+    delete r.base; delete r.versao;
+    r.naNuvem = lugar;
+    if (temAndamento(r)) r.subir = true;
+  }
+  if (r.subir || Date.parse(linha.updated_at) < Date.parse(r.versao)) return; // o que mudou aqui se junta na hora de enviar, e resposta atrasada não vale
+  Object.assign(r, soEstado(registro(soEstado(linha))), { versao: linha.updated_at });
 }
 async function lerNuvem() {
-  const agora = Date.now(), linhas = [], busca = `leads?${DA_AGENCIA}&select=${[...PARA_CASAR, ...CAMPOS]}&order=id&limit=1000${nuvem.desde && `&updated_at=gt.${encodeURIComponent(nuvem.desde)}`}`;
-  for (let pagina; (pagina = await pedir(`${busca}&offset=${linhas.length}`)).length;) linhas.push(...pagina);
-  const daqui = new Map([...nuvem.linhas].map(([id, linha]) => [linha, id])), soltas = [];
-  for (const x of linhas) {
-    const l = empresa(daqui.get(x.id));
-    if (l) receber(l, x); else soltas.push({ linha: x, quem: identidade({ ...x, supabase_id: x.id }) });
+  const agora = Date.now(), inteira = !nuvem.desde, linhas = [], inteiras = new Map();
+  const busca = `leads?${DA_AGENCIA}&select=${[...PARA_CASAR, ...CAMPOS]}&order=id&limit=1000${inteira ? '' : `&updated_at=gt.${encodeURIComponent(nuvem.desde)}`}`;
+  for (let pagina; (pagina = conferir(await pedir(busca + (linhas.length ? `&id=gt.${linhas.at(-1).id}` : '')))).length;) linhas.push(...pagina);
+  const ligar = () => { // cada linha da nuvem com a sua empresa daqui; as que sobram e têm conversa entram como empresa de busca anterior
+    const daqui = new Map(EMPRESAS.filter(l => l.linha).map(l => [l.linha, l])), certas = linhas.filter(x => daqui.has(x.id)).map(x => [daqui.get(x.id), x]), tomadas = new Set(certas.map(([l]) => l));
+    const soltas = linhas.filter(x => !daqui.has(x.id)).map(x => ({ linha: x, quem: identidade({ ...x, supabase_id: x.id }) }));
+    const { pares, sobras } = casar(soltas, EMPRESAS.filter(l => !tomadas.has(l) && (inteira || !l.linha)));
+    return { pares: [...certas, ...[...pares].map(([l, s]) => [l, s.linha])], sobras: sobras.map(s => s.linha).filter(x => temAndamento(registro(soEstado(x)))) };
+  };
+  const faltam = ligar().sobras.map(x => x.id);
+  for (let i = 0; i < faltam.length; i += 50) for (const x of conferir(await pedir(`leads?${DA_AGENCIA}&id=in.(${faltam.slice(i, i + 50)})&select=*`))) inteiras.set(x.id, x);
+
+  atualizar(); // daqui em diante não há mais espera: ou entra tudo, ou nada
+  const { pares, sobras } = ligar();
+  if (inteira) for (const l of EMPRESAS) l.linha = null; // quem não veio não está mais lá
+  for (const [l, x] of pares) receber(l, x);
+  for (const x of sobras.map(({ id }) => inteiras.get(id)).filter(Boolean)) {
+    const dados = { ...x, supabase_id: x.id };
+    receber(incluirAntiga(dados, registro({}), identidade(dados)), x);
   }
-  const { pares, sobras } = casar(soltas, EMPRESAS.filter(l => !nuvem.linhas.has(l.id)));
-  for (const [l, { linha }] of pares) { nuvem.linhas.set(l.id, linha.id); receber(l, linha); }
-  // Empresa com conversa que não veio nesta busca: entra inteira, para não sumir do CRM.
-  const antigas = sobras.map(s => s.linha).filter(x => temAndamento(registro(soEstado(x)))).map(x => x.id);
-  for (let i = 0; i < antigas.length; i += 50) for (const x of await pedir(`leads?id=in.(${antigas.slice(i, i + 50)})&select=*`)) {
-    nuvem.linhas.set(incluirAntiga({ ...x, supabase_id: x.id }, registro({ ...soEstado(x), naNuvem: true })).id, x.id);
-  }
+  for (const l of EMPRESAS) if (!l.linha && !temAndamento(reg(l.id))) delete reg(l.id).subir;
   listarCidades();
   const vistas = linhas.map(x => Date.parse(x.updated_at)).filter(Boolean);
-  if (vistas.length) nuvem.desde = new Date(Math.max(...vistas) - 10000).toISOString(); // na próxima, só o que mudou, com uma folga
+  if (sobras.some(x => !inteiras.has(x.id))) nuvem.desde = ''; // alguma mudou no meio do caminho: a próxima leitura é inteira
+  else if (vistas.length) nuvem.desde = new Date(Math.max(...vistas) - 10000).toISOString(); // na próxima, só o que mudou, com uma folga
   nuvem.lidaEm = agora;
+  procurarOutra(); gravar();
+}
+function ficouAssim(l, meu, junto, versao) { // a nuvem está com "junto". O que mudou aqui enquanto ia, sobe de novo
+  atualizar();
+  const r = reg(l.id);
+  if (!r) return;
+  const parado = igual(soEstado(r), meu);
+  Object.assign(r, structuredClone(parado ? junto : tresLados(r, junto, meu)), { versao, base: structuredClone(junto) });
+  delete r.tentou;
+  if (parado) { delete r.subir; delete r.base; }
+  gravar();
 }
 async function enviar(l) {
-  const linha = `leads?id=eq.${nuvem.linhas.get(l.id)}`, [la] = await pedir(`${linha}&select=${CAMPOS}`);
-  if (!la) return nuvem.linhas.delete(l.id);
-  if (!reg(l.id)) return;
-  const r = estado.leads[l.id] = juntar(reg(l.id), registro(la)), versao = r.mexido;
-  const corpo = { ...soEstado(r), novo_nesta_rodada: !!l.novo_nesta_rodada && r.status === 'novo' };
-  for (const c of ['proximo_passo_em', 'proximo_passo_tipo', 'proximo_passo_nota', 'motivo_perda']) corpo[c] ||= null;
-  const [foi] = await pedir(`${linha}&select=id`, { metodo: 'PATCH', corpo, prefere: 'return=representation' });
-  if (!foi) throw Object.assign(new Error('A nuvem não gravou'), { codigo: 'recusou' });
-  const agora = reg(l.id);
-  if (agora?.mexido === versao) { agora.naNuvem = true; delete agora.subir; delete agora.tirados; } // se mudou enquanto ia, vai de novo
+  for (let vez = 0, vista; vez < 5; vez++) {
+    const [lida] = conferir(await pedir(`leads?${DA_AGENCIA}&id=eq.${l.linha}&select=id,updated_at,${CAMPOS}`));
+    atualizar();
+    const r = reg(l.id);
+    if (!lida) l.linha = null; // saiu da nuvem
+    if (!lida || !r) return;
+    const la = soEstado(registro(soEstado(lida))), meu = structuredClone(soEstado(r)), junto = tresLados(meu, la, r.tentou && igual(la, r.tentou) ? r.tentou : r.base);
+    if (igual(junto, la)) return ficouAssim(l, meu, junto, lida.updated_at);
+    r.tentou = junto; // se a resposta se perder, na próxima dá para saber que esta gravação valeu
+    const [foi] = await gravarLinha(l, lida.updated_at, paraLinha(junto, l));
+    if (foi) return ficouAssim(l, meu, junto, foi.updated_at);
+    if (vista === lida.updated_at) throw falha('recusou', 'A nuvem não gravou'); // ninguém mexeu na linha e mesmo assim não gravou: falta permissão
+    vista = lida.updated_at;
+  }
+  throw falha('disputa', 'A linha não parou de mudar');
 }
 
-const porSubir = () => EMPRESAS.filter(l => reg(l.id).subir && nuvem.linhas.has(l.id));
-const foraDaNuvem = () => nuvem.lidaEm ? EMPRESAS.filter(l => !nuvem.linhas.has(l.id)) : [];
-async function sincronizar() {
+const porSubir = () => EMPRESAS.filter(l => reg(l.id).subir && l.linha);
+const foraDaNuvem = () => nuvem.lidaEm ? EMPRESAS.filter(l => !l.linha) : [];
+async function sincronizar(tudo) { // com true, espera a volta que já está no caminho e faz outra, lendo tudo
   clearTimeout(nuvem.relogio);
-  if (!NUVEM || nuvem.andando) return;
+  if (!NUVEM) return false;
+  while (nuvem.volta && tudo === true) await nuvem.volta;
+  return nuvem.volta ||= darVolta(tudo === true).finally(() => { nuvem.volta = null; });
+}
+async function darVolta(tudo) {
+  const primeira = !nuvem.lidaEm;
+  let foi = false;
   nuvem.andando = true;
   desenhar();
   try {
-    if (Date.now() - nuvem.lidaEm > 60000) await lerNuvem();
+    if (tudo) nuvem.desde = '';
+    if (tudo || Date.now() - nuvem.lidaEm > 60000) await lerNuvem();
     for (let vez; (vez = porSubir().slice(0, 5)).length;) {
       const falhou = (await Promise.allSettled(vez.map(enviar))).find(x => x.status === 'rejected');
       if (falhou) throw falhou.reason;
     }
     Object.assign(nuvem, { falhas: 0, erro: '' });
+    foi = true;
   } catch (e) {
     nuvem.erro = explicar(e);
     nuvem.relogio = setTimeout(sincronizar, ESPERAS[Math.min(nuvem.falhas++, 4)] * 1000);
   }
   nuvem.andando = ui.carregando = false;
+  atualizar();
+  if (EMPRESAS.some(l => l.antes && !valeGuardar(reg(l.id)))) tirarVazias();
   gravar(); desenhar();
+  if (primeira) convidarV1();
+  return foi;
 }
 function sincronizarLogo() { // espera um instante, para juntar mudanças seguidas numa ida só
   clearTimeout(nuvem.relogio);
   nuvem.relogio = setTimeout(sincronizar, 1200);
 }
 function situacaoDaNuvem() {
-  const n = EMPRESAS.filter(l => reg(l.id).subir && (nuvem.linhas.has(l.id) || !nuvem.lidaEm)).length;
+  const n = EMPRESAS.filter(l => reg(l.id).subir && (l.linha || !nuvem.lidaEm)).length, sem = foraDaNuvem().filter(l => temAndamento(reg(l.id))).length;
   if (nuvem.andando) return { classe: 'indo', texto: n ? 'Enviando' : 'Sincronizando' };
   if (nuvem.falhas) return { classe: 'falha', texto: n ? `${plural(n, 'mudança', 'mudanças')} por enviar` : nuvem.erro ? 'Nuvem parada' : 'Sem conexão' };
+  if (sem) return { classe: 'falha', texto: `${num(sem)} fora da nuvem` };
   return { classe: '', texto: n ? 'Enviando' : 'Salvo na nuvem' };
+}
+
+/* ---------- Zerar ---------- */
+const ZERAR = 'Zerar o andamento';
+async function nuvemConferida(recado) { // a cópia de segurança precisa ter o que está na nuvem também
+  janelaRecado(ZERAR, recado);
+  const foi = await sincronizar(true);
+  if (!janelaCom(ZERAR)) return false; // a pessoa desistiu
+  if (!foi) janelaRecado(ZERAR, `Não deu para conferir a nuvem agora. Nada mudou. ${nuvem.erro}`);
+  return foi;
+}
+async function abrirZerar() { if (!NUVEM || await nuvemConferida('Conferindo a nuvem antes...')) janelaZerar(); }
+async function zerarMesmo(quantas) {
+  if (LEADS.demonstracao) {
+    const antes = JSON.stringify(paraGravar()), { theme, tela } = estado, por = lido => { montar(lido); gravar(); desenhar(); };
+    fecharJanela(); por({ theme, tela });
+    return avisar('A demonstração voltou ao começo.', [{ nome: 'Desfazer', acao: () => por(JSON.parse(antes)) }], 30000);
+  }
+  if (NUVEM && !await nuvemConferida('Conferindo a nuvem mais uma vez...')) return;
+  const com = comAndamento(), era = retrato(com), vazio = soEstado(registro({})), la = NUVEM ? com.filter(l => l.linha) : [], ficaram = new Set();
+  if (com.length !== quantas) return janelaZerar(true);
+  salvarCopia();
+  for (let i = 0; i < la.length; i += 5) {
+    janelaRecado(ZERAR, `Zerando ${num(i + 1)} de ${num(la.length)}. Espere terminar para fechar a página.`);
+    await Promise.all(la.slice(i, i + 5).map(async l => {
+      try {
+        const [foi] = await gravarLinha(l, reg(l.id).versao, paraLinha(vazio, l));
+        if (foi) ficouAssim(l, era.get(l), vazio, foi.updated_at); else ficaram.add(l); // mudou em outro computador no meio do caminho
+      } catch (e) { ficaram.add(l); }
+    }));
+  }
+  const foram = com.filter(l => !ficaram.has(l)), n = ficaram.size;
+  mexer(foram.filter(l => !la.includes(l)).map(l => l.id), r => Object.assign(r, structuredClone(vazio)));
+  for (const r of foram.map(l => reg(l.id)).filter(Boolean)) delete r.rascunho;
+  if (!n) estado.zerado = Date.now();
+  estado.v1 ??= { ate: V1.ate, trouxe: false }; // o que era da versão 1 não volta a perguntar; continua no menu
+  tirarVazias(); gravar(); fecharJanela(); desenhar();
+  avisar(n ? `${plural(foram.length, 'empresa zerada', 'empresas zeradas')}. ${plural(n, 'ficou como estava, porque mudou em outro lugar ou não chegou à nuvem', 'ficaram como estavam, porque mudaram em outro lugar ou não chegaram à nuvem')}.` : 'Andamento zerado.',
+    foram.length ? [{ nome: 'Desfazer', acao: () => desfazerVarias(new Map(foram.map(l => [l, era.get(l)])), new Map(foram.map(l => [l, vazio]))) }] : [], 30000);
 }
 
 /* ========== 6. Avisos, janelas e busca ========== */
@@ -1999,10 +2269,14 @@ const fecharJanela = () => $('#janela').open && $('#janela').close();
 const topoJanela = titulo => html`<div class="jan-topo"><h2 tabindex="-1" autofocus>${titulo}</h2><button class="ic" data-acao="fechar-janela" aria-label="Fechar">${ic('fechar')}</button></div>`;
 const opcao = (acao, dados, marcada, conteudo) => html`<button data-acao="${acao}" ${cru(Object.entries(dados).map(([k, v]) => html`data-${k}="${v}"`.s).join(' '))} data-f="op-${Object.values(dados).at(-1)}" aria-pressed="${String(marcada)}">${conteudo}${marcada && html`<span class="marcado">${ic('certo')}</span>`}</button>`;
 
+const janelaCom = nome => $('#janela').open && $('#janela').getAttribute('aria-label') === nome;
+const janelaRecado = (nome, texto) => abrirJanela('', html`${topoJanela(nome)}<p>${texto}</p>`, nome);
 function janelaEtapa(id) {
+  if (!empresa(id)) return desenhar();
   abrirJanela('folha', html`${topoJanela(empresa(id).nome)}<div class="pinturas">${ETAPAS.map(e => opcao('mover', { id, para: e.id }, reg(id).status === e.id, html`${mini(empresa(id).nome, e.id, .56)}<span>${e.nome}</span>`))}</div>`, 'Mudar etapa');
 }
 function janelaMotivo(id) {
+  if (!empresa(id)) return desenhar();
   const r = reg(id), jaEsta = r.status === 'perdeu';
   abrirJanela('folha', html`${topoJanela('Por que perdeu?')}<p>${jaEsta ? '' : html`${empresa(id).nome} vai para Perdeu. `}O motivo entra no Funil e mostra o que mais derruba as conversas.</p>
     <div class="opcoes">${MOTIVOS.map(m => opcao('dar-motivo', { id, motivo: m }, jaEsta && r.motivo_perda === m, m))}</div>
@@ -2022,11 +2296,12 @@ function janelaFiltros() {
 // A planilha sai com o que está na tela: o filtro e a ordem da Lista valem nela também.
 const paraPlanilha = () => ui.tela === 'lista' ? ordenadas() : ui.tela === 'quadro' ? filtradas() : EMPRESAS;
 function janelaMenu() {
-  const n = paraPlanilha().length, fora = foraDaNuvem().length, outro = temaAtual() === 'escuro' ? 'claro' : 'escuro';
+  const n = paraPlanilha().length, fora = foraDaNuvem().length, antigas = daV1().length, outro = temaAtual() === 'escuro' ? 'claro' : 'escuro';
   abrirJanela('menu', html`<div class="opcoes">
       <button data-acao="exportar" ${!n && cru('disabled')}>${ic('baixar')}<span>Baixar planilha<small>${n === EMPRESAS.length ? plural(n, 'empresa', 'empresas') : `${num(n)} de ${num(EMPRESAS.length)}, como na tela`}</small></span></button>
       <button data-acao="copia">${ic('baixar')}<span>Salvar cópia de segurança<small>Etapas, notas e datas num arquivo</small></span></button>
       <button data-acao="abrir-copia">${ic('abrir')}<span>Abrir cópia de segurança<small>De outro navegador ou computador</small></span></button>
+      ${antigas > 0 && html`<button data-acao="ver-v1">${ic('abrir')}<span>Conversas da versão anterior<small>${plural(antigas, 'empresa', 'empresas')} para conferir</small></span></button>`}
       ${NUVEM && html`<button data-acao="execucoes">${ic('nuvem')}<span>Buscas já feitas</span></button>`}
       <button class="menu-tema" data-acao="tema">${ic(outro === 'claro' ? 'sol' : 'lua')}<span>Tema ${outro}</span></button>
       <button data-acao="zerar">${ic('zerar')}<span>${LEADS.demonstracao ? 'Recomeçar a demonstração' : 'Zerar o andamento'}</span></button></div>
@@ -2035,14 +2310,36 @@ function janelaMenu() {
     <p class="teclas"><kbd>Ctrl K</kbd> buscar <kbd>1</kbd> a <kbd>4</kbd> telas <kbd>J</kbd> <kbd>K</kbd> próxima e anterior <kbd>M</kbd> mover <kbd>Ctrl Z</kbd> desfazer</p>
     <p>${APP.nome} ${APP.versao}</p>`, 'Mais opções');
 }
-function janelaZerar() {
-  const n = EMPRESAS.filter(l => temAndamento(reg(l.id))).length, some = EMPRESAS.filter(l => l.antes).length;
+function janelaZerar(mudou) {
+  const com = comAndamento(), n = com.length, some = com.filter(l => l.antes).length;
   abrirJanela('', LEADS.demonstracao
     ? html`${topoJanela('Recomeçar a demonstração?')}<p>As empresas inventadas voltam para onde estavam.</p><div class="jan-pe"><button class="bt forte" data-acao="zerar-mesmo">Recomeçar</button><button class="bt" data-acao="fechar-janela">Cancelar</button></div>`
-    : html`${topoJanela('Zerar o andamento?')}<p>${n ? `${plural(n, 'empresa volta', 'empresas voltam')} para Novo, sem notas, datas nem histórico${NUVEM ? ', aqui e na nuvem' : ''}.` : 'Nenhuma empresa tem andamento por enquanto.'} As empresas da última busca continuam no CRM.${some ? ` ${plural(some, 'empresa de busca anterior sai', 'empresas de buscas anteriores saem')}.` : ''}</p>
-      <p>Uma cópia de segurança é baixada antes, para você poder voltar atrás.</p>
-      <div class="jan-pe"><button class="bt forte" data-acao="zerar-mesmo">Baixar cópia e zerar</button><button class="bt" data-acao="fechar-janela">Cancelar</button></div>`, 'Zerar o andamento');
+    : html`${topoJanela('Zerar o andamento?')}${mudou && html`<p class="cuidado">O andamento mudou enquanto esta janela estava aberta. Confira o número antes de continuar.</p>`}
+      <p>${n ? `${plural(n, 'empresa volta', 'empresas voltam')} para Novo, sem notas, datas nem histórico${NUVEM ? ', aqui e na nuvem' : ''}.` : 'Nenhuma empresa tem andamento por enquanto.'} As empresas da última busca continuam no CRM.${some ? ` ${plural(some, 'empresa de busca anterior sai', 'empresas de buscas anteriores saem')}.` : ''}</p>
+      ${n > 0 && html`<p>Uma cópia de segurança é baixada antes, para você poder voltar atrás.</p>`}
+      <div class="jan-pe">${n > 0 && html`<button class="bt forte" data-acao="zerar-mesmo" data-quantas="${n}">Baixar cópia e zerar</button>`}<button class="bt" data-acao="fechar-janela">${n ? 'Cancelar' : 'Fechar'}</button></div>`, 'Zerar o andamento');
 }
+function janelaCopia() {
+  const { registros, agencia, salva_em } = copiaLida, { pares } = casar(registros, EMPRESAS), ficam = comAndamento().filter(l => !pares.has(l)).length, quando = Date.parse(salva_em), mesma = (agencia || '') === AGENCIA;
+  abrirJanela('', html`${topoJanela('Abrir esta cópia?')}
+    ${!mesma && html`<p class="cuidado">Esta cópia foi salva ${agencia ? `com o nome “${agencia}”` : 'sem nome de agência'}, diferente deste CRM. Só abra se for a mesma agência.</p>`}
+    <p>${quando ? `Salva em ${new Date(quando).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })}, com ` : 'Tem '}${plural(registros.length, 'empresa em andamento', 'empresas em andamento')}.</p>
+    <p>A etapa e as datas delas voltam a ser as da cópia, e as notas dos dois lados ficam.${ficam > 0 && ` ${plural(ficam, 'empresa que só tem andamento aqui continua como está', 'empresas que só têm andamento aqui continuam como estão')}.`} Dá para desfazer logo depois.</p>
+    <div class="jan-pe"><button class="bt ${mesma && 'forte'}" data-acao="abrir-esta">Abrir cópia</button><button class="bt" data-acao="fechar-janela">Cancelar</button></div>`, 'Abrir cópia de segurança');
+}
+function janelaV1() { // a versão 1 guardava só o número de cada empresa na lista, e ele muda a cada busca
+  const vem = daV1().sort((a, b) => b.r.notes.length - a.r.notes.length || ultimaVez(b.r) - ultimaVez(a.r)), duvida = Date.parse(LEADS.gerado_em) > V1.ate || vem.some(x => !x.l);
+  if (!vem.length || $('#janela').open) return;
+  ui.viuV1 = true;
+  abrirJanela('', html`${topoJanela('Estas conversas são destas empresas?')}
+    <p>${plural(vem.length, 'conversa da versão anterior deste CRM está guardada', 'conversas da versão anterior deste CRM estão guardadas')} neste navegador. Aquela versão anotava só o número de cada empresa na lista, e os números mudam a cada busca. Veja se as anotações combinam com os nomes.</p>
+    ${duvida && html`<p class="cuidado">Esta lista parece mais nova que as anotações, então os números podem ter mudado. Se os nomes não combinarem, não traga.</p>`}
+    <ul class="velhas">${vem.slice(0, 5).map(({ r, l }) => { const nome = l?.nome || `Empresa ${r.id}`, nota = r.notes[0]?.text || ''; return html`<li>${mini(nome, r.status, .34)}<span><b>${nome}</b><small>${[!l && 'Não está nesta lista', etapa(r.status).nome, r.notes.length > 0 && plural(r.notes.length, 'nota', 'notas')].filter(Boolean).join(' · ')}</small>${nota && html`<q>${nota.length > 110 ? `${nota.slice(0, 110)}...` : nota}</q>`}</span></li>`; })}</ul>
+    ${vem.length > 5 && html`<p>E mais ${plural(vem.length - 5, 'empresa', 'empresas')}.</p>`}
+    <div class="jan-pe"><button class="bt ${!duvida && 'forte'}" data-acao="trazer-v1">São essas, trazer</button><button class="bt" data-acao="deixar-v1">Não são essas</button></div>
+    <p>Nada se perde: elas continuam guardadas neste navegador, e dá para ver de novo pelo menu.</p>`, 'Conversas da versão anterior');
+}
+const convidarV1 = () => { if (!ui.viuV1 && v1PorConferir()) janelaV1(); }; // sozinha, a janela abre uma vez só; depois fica o aviso no topo
 function janelaExecucoes(lista, erro) {
   const quanto = s => s >= 90 ? `${num(s / 60)} min` : `${num(s || 0)} s`;
   abrirJanela('', html`${topoJanela('Buscas já feitas')}${!lista ? html`<p>${erro || 'Buscando na nuvem...'}</p>` : lista.length ? html`<div class="rodadas">${lista.map(x => html`<div class="rodada"><span class="n">${x.data_execucao ? diaMes(iso(new Date(x.data_execucao))) : ''}</span>
@@ -2122,7 +2419,8 @@ function acoesDoTopo() {
 function faixa() {
   if (semGravar) return html`<span>Este navegador não deixou gravar. O que você mudar agora some ao fechar a página.</span><button data-acao="copia">Salvar cópia de segurança</button>`;
   if (NUVEM && nuvem.erro) return html`<span>${nuvem.erro}</span><button data-acao="tentar-nuvem">Tentar de novo</button>`;
-  if (deOutraAgencia) return html`<span>${plural(deOutraAgencia.quantas, 'empresa daqui tem', 'empresas daqui têm')} andamento salvo com o nome “${deOutraAgencia.nome}”. É a mesma agência?</span><button data-acao="trazer-agencia">Sim, trazer para cá</button><button data-acao="separar-agencia">Não, manter separado</button>`;
+  if (deOutraAgencia) return html`<span>${plural(deOutraAgencia.quantas, 'empresa daqui tem', 'empresas daqui têm')} andamento salvo ${deOutraAgencia.nome ? `com o nome “${deOutraAgencia.nome}”` : 'sem nome de agência'}. É a mesma agência?</span><button data-acao="trazer-agencia">Sim, trazer para cá</button><button data-acao="separar-agencia">Não, manter separado</button>`;
+  if (v1PorConferir()) return html`<span>Há conversas da versão anterior deste CRM para conferir.</span><button data-acao="ver-v1">Conferir</button>`;
   return html``;
 }
 
@@ -2166,6 +2464,13 @@ function passear(agora) {
   cancelAnimationFrame(v.quadro);
   if (t < 1) v.quadro = requestAnimationFrame(passear); else passeio = null;
 }
+function placasInteiras() { // placa cortada na ponta da rua parece defeito: ela só aparece quando cabe inteira
+  const r = $('.rua');
+  if (!r) return;
+  const { left, right } = r.getBoundingClientRect();
+  for (const p of $$('.placa', r)) { const q = p.getBoundingClientRect(); p.style.opacity = q.left < left || q.right > right ? 0 : ''; }
+}
+document.addEventListener('scroll', e => { if (e.target.matches?.('.rua')) placasInteiras(); }, { capture: true, passive: true });
 for (const mexeu of ['wheel', 'pointerdown', 'touchstart']) document.addEventListener(mexeu, e => { if (passeio && e.target.closest('.rua')) passeio.livre = true; }, { passive: true }); // quem rola a rua com a mão manda
 
 const ESTREITA = matchMedia('(max-width: 1023px)'); // aqui a ficha cobre a tela inteira
@@ -2192,7 +2497,7 @@ function desenhar() {
   if (telaPintada !== qual) palco.scrollTop = 0;
   if (telaPintada !== qual || recortePintado !== recorte) for (const c of $$('.rolagem, .quadro, .col-corpo', palco)) c.scrollTop = 0;
   recortePintado = recorte;
-  andar(pes, telaPintada === qual);
+  andar(pes, telaPintada === qual); placasInteiras();
   f.hidden = !aberta;
   document.body.classList.toggle('com-ficha', !!aberta);
   if (aberta && ESTREITA.matches && avisoDe && avisoDe !== ui.ficha) sumirAviso(); // a ficha cobre a tela: aviso de outra empresa confundiria
@@ -2239,21 +2544,6 @@ function fecharFicha() {
   (deOnde && $(`[data-f="${CSS.escape(deOnde)}"]`) || $('#palco')).focus({ preventScroll: true });
 }
 
-/* ---------- Texto começado e ainda não salvo ---------- */
-let relogioRascunho, comRascunho = null;
-function rascunhar(id, campo, valor) {
-  (reg(id).rascunho ||= {})[campo] = valor;
-  comRascunho = id;
-  clearTimeout(relogioRascunho);
-  relogioRascunho = setTimeout(guardarRascunho, 600);
-}
-function guardarRascunho() { clearTimeout(relogioRascunho); if (comRascunho && empresa(comRascunho)) gravar(comRascunho); comRascunho = null; }
-function esquecerRascunho(id, ...campos) {
-  const r = reg(id).rascunho || {};
-  for (const c of campos) delete r[c];
-  if (!Object.keys(r).length) delete reg(id).rascunho;
-}
-
 /* ---------- Arquivos ---------- */
 function baixar(nome, texto, tipo) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([texto], { type: tipo })), download: nome });
@@ -2262,33 +2552,30 @@ function baixar(nome, texto, tipo) {
 }
 const arquivo = (oque, fim) => `${semAcento([AGENCIA, 'crm', oque, hoje()].join(' ')).trim().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '')}.${fim}`;
 function celula(v) { // texto raspado da internet não pode virar fórmula na planilha
-  const s = String(v ?? ''), perigo = /^[=@\t\r]/.test(s) || /^[+-]/.test(s) && !/^[+-][\d\s().-]+$/.test(s);
-  return `"${perigo ? "'" : ''}${s.replace(/"/g, '""')}"`;
+  const s = String(v ?? '');
+  return `"${/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/u.test(s) ? "'" : ''}${s.replace(/"/g, '""')}"`;
 }
+const semMais = v => String(v ?? '').replace(/^\s*\+/, '');
 function planilha(lista) {
   const colunas = {
-    id: l => l.id, nome: l => l.nome, dono: l => l.dono, cnpj: l => l.cnpj, cidade: l => l.cidade, bairro: l => String(l.bairro || '').split(',')[0], telefone: l => l.telefone, whatsapp: l => l.whatsapp_numero,
+    id: l => l.id, nome: l => l.nome, dono: l => l.dono, cnpj: l => l.cnpj, cidade: l => l.cidade, bairro: l => String(l.bairro || '').split(',')[0], telefone: l => semMais(l.telefone), whatsapp: l => semMais(l.whatsapp_numero),
     wa_ativo: l => l.whatsapp_ativo ? 'sim' : l.whatsapp_ativo === false ? 'nao' : 'nao_verificado', instagram: l => l.instagram.url, site: l => l.site, status: (l, r) => etapa(r.status).nome, followups: (l, r) => r.followup_num,
     proximo_passo: (l, r) => r.proximo_passo_em, motivo_perda: (l, r) => r.motivo_perda, notas: (l, r) => r.notes.map(n => n.text).join(' | '), score_prioridade: prioridade,
   };
   return `\ufeff${[Object.keys(colunas).join(';'), ...lista.map(l => Object.values(colunas).map(c => celula(c(l, reg(l.id)))).join(';'))].join('\r\n')}\r\n`; // com ; o Excel em português separa as colunas sozinho
 }
-const salvarCopia = () => baixar(arquivo('copia', 'json'), JSON.stringify({ app: 'crm-de-prospeccao', versao: APP.versao, salva_em: new Date().toISOString(), ...paraGravar() }), 'application/json');
+const salvarCopia = () => baixar(arquivo('copia', 'json'), JSON.stringify(paraCopia()), 'application/json');
+let copiaLida = null;
 function abrirCopia() {
   const campo = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
   campo.onchange = async () => {
-    let lido;
-    try { lido = JSON.parse(await campo.files[0].text()); } catch (e) { /* cai no aviso abaixo */ }
-    if (!lido || typeof lido.leads !== 'object' || !lido.leads) return avisar('Este arquivo não é uma cópia de segurança do CRM.');
-    copiaLida = lido;
-    const n = [...Object.values(lido.leads), ...emLista(lido.guardados)].filter(r => temAndamento(registro(r))).length, agora = EMPRESAS.filter(l => temAndamento(reg(l.id))).length;
-    abrirJanela('', html`${topoJanela('Abrir esta cópia?')}<p>${lido.salva_em ? `Salva em ${new Date(lido.salva_em).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })}, com ` : 'Tem '}${plural(n, 'empresa em andamento', 'empresas em andamento')}.</p>
-      ${agora > 0 && html`<p>Ela entra no lugar do andamento de agora, que tem ${plural(agora, 'empresa', 'empresas')}. Dá para desfazer logo depois.</p>`}
-      <div class="jan-pe"><button class="bt forte" data-acao="abrir-esta">Abrir cópia</button><button class="bt" data-acao="fechar-janela">Cancelar</button></div>`, 'Abrir cópia de segurança');
+    copiaLida = lerCopia(await campo.files[0].text().catch(() => ''));
+    if (!copiaLida) return avisar('Este arquivo não é uma cópia de segurança feita por este CRM. Nada mudou.');
+    if (!copiaLida.registros.length) return avisar('Esta cópia não tem nenhuma empresa em andamento. Nada mudou.');
+    atualizar(); janelaCopia();
   };
   campo.click();
 }
-let copiaLida = null;
 
 async function copiar(texto) {
   try { await navigator.clipboard.writeText(texto); } catch (e) { // sem essa permissão, o jeito antigo ainda funciona
@@ -2300,28 +2587,11 @@ async function copiar(texto) {
   }
   avisar('Copiado.', [], 2500);
 }
-async function zerarMesmo() {
-  fecharJanela();
-  const antes = JSON.stringify(paraGravar()), desfazer = [{ nome: 'Desfazer', acao: () => trocar(JSON.parse(antes)) }], { theme, tela, separadas } = estado;
-  if (!LEADS.demonstracao) salvarCopia();
-  if (NUVEM) {
-    const vazio = { ...soEstado(registro({})), proximo_passo_em: null, proximo_passo_tipo: null, proximo_passo_nota: null, motivo_perda: null };
-    try { await pedir(`leads?${DA_AGENCIA}`, { metodo: 'PATCH', corpo: vazio }); } catch (e) { return avisar('Não deu para zerar na nuvem agora. Nada mudou.'); }
-  }
-  montar({ theme, tela, separadas, ...(LEADS.demonstracao ? {} : { zerado: Date.now(), guardados: escondidos.filter(r => r.agencia && r.agencia !== AGENCIA) }) });
-  gravado = null; gravar(); desenhar();
-  avisar(LEADS.demonstracao ? 'A demonstração voltou ao começo.' : 'Andamento zerado.', desfazer, 30000);
-}
 async function verBuscas() {
   janelaExecucoes(null);
   let lista = null, erro = '';
   try { lista = await pedir(`execucoes?${DA_AGENCIA}&order=data_execucao.desc&limit=50`); } catch (e) { erro = explicar(e) || 'Sem conexão com a nuvem agora.'; }
-  if ($('#janela').open && $('#janela').getAttribute('aria-label') === 'Buscas já feitas') janelaExecucoes(lista, erro);
-}
-function outraAgencia(trazer) {
-  const { nome } = deOutraAgencia;
-  if (trazer) trocar({ ...paraGravar(), guardados: paraGravar().guardados.map(r => r.agencia === nome ? { ...r, agencia: AGENCIA } : r) });
-  else { estado.separadas = [...(estado.separadas || []), `${nome}|${AGENCIA}`]; deOutraAgencia = null; gravar(); desenhar(); }
+  if (janelaCom('Buscas já feitas')) janelaExecucoes(lista, erro);
 }
 
 /* ---------- O que cada botão faz ---------- */
@@ -2332,7 +2602,11 @@ const ACOES = {
   marcar: (d, e) => abrirFicha(d.id, 'geral', true, e && lojaDe(e)),
   'fechar-ficha': fecharFicha,
   vizinha: d => { const o = ordemAtual(), l = o[o.indexOf(empresa(ui.ficha)) + Number(d.passo)]; if (l) ir({ ficha: l.id, editandoPasso: false }, true); },
-  guia: d => { ir({ guia: d.qual }, true); const f = $('#ficha'), alto = $('.f-topo', f).offsetHeight + 12; if (f.scrollTop > alto) f.scrollTop = alto; },
+  guia: d => { // em Mensagens e Atividade as guias sobem até encostar no alto, para o texto e o botão caberem na tela
+    ir({ guia: d.qual }, true);
+    const f = $('#ficha'), alto = $('.f-topo', f).offsetHeight - 41;
+    if (f.scrollTop > alto) f.scrollTop = alto; else if (['mensagens', 'atividade'].includes(d.qual)) f.scrollTo({ top: alto, behavior: CALMO.matches ? 'auto' : 'smooth' });
+  },
   'ver-lista': d => { ui.filtros.clear(); ir({ tela: 'lista', ficha: null, cidade: '', texto: '', etapa: d.etapa || '', ordem: d.ordem ? { campo: d.ordem, desce: false } : ui.ordem }); },
   zap: d => abriuZap(d.id, d.variante),
   mover: d => { fecharJanela(); mover(d.id, d.para); },
@@ -2340,6 +2614,7 @@ const ACOES = {
   motivo: d => janelaMotivo(d.id),
   'dar-motivo': d => {
     fecharJanela();
+    if (!empresa(d.id)) return desenhar();
     if (reg(d.id).status !== 'perdeu') return mover(d.id, 'perdeu', d.motivo);
     if (reg(d.id).motivo_perda !== d.motivo) mudar(d.id, r => { r.motivo_perda = d.motivo; anotar(r, 'perda', `Motivo da perda: ${d.motivo}`); }, `Motivo guardado: ${d.motivo.toLowerCase()}.`);
   },
@@ -2350,14 +2625,10 @@ const ACOES = {
   mostrar: d => { ui.mostrar[d.qual] = Number(d.ate); desenhar(); },
   dia: d => { ui.dia = ui.dia === d.qual ? '' : d.qual; desenhar(); },
   'editar-passo': () => { ui.editandoPasso = true; desenhar(); $('#ficha [name="tipo"]').focus(); },
-  'cancelar-passo': () => { esquecerRascunho(ui.ficha, 'tipo', 'em', 'nota'); ui.editandoPasso = false; desenhar(); $('#ficha [data-f="editar-passo"]')?.focus(); },
+  'cancelar-passo': () => { const r = reg(ui.ficha); if (r) { esquecerRascunho(r, 'tipo', 'em', 'nota'); gravar(); } ui.editandoPasso = false; desenhar(); $('#ficha [data-f="editar-passo"]')?.focus(); },
   quando: d => { rascunhar(ui.ficha, 'em', d.em); desenhar(); },
   copiar: d => copiar(d.texto),
-  aprovar: d => {
-    const texto = mensagem(empresa(d.id), d.variante).texto.trim();
-    if (!texto) return avisar('Escreva a mensagem antes de aprovar.');
-    mudar(d.id, r => { r.outreach_state[d.variante] = { text: texto, status: 'aprovado', approved_at: Date.now() }; anotar(r, 'outreach', `Rascunho ${d.variante} aprovado para revisão final`); }, 'Aprovado. Agora dá para abrir no WhatsApp.');
-  },
+  aprovar: d => aprovarMensagem(d.id, d.variante),
   filtro: d => { ui.filtros.has(d.qual) ? ui.filtros.delete(d.qual) : ui.filtros.add(d.qual); refazJanela(); },
   filtros: janelaFiltros,
   limpar: () => { ui.filtros.clear(); ui.cidade = ui.etapa = ui.texto = ''; refazJanela(); },
@@ -2370,13 +2641,17 @@ const ACOES = {
   exportar: () => { const lista = paraPlanilha(); fecharJanela(); baixar(arquivo('leads', 'csv'), planilha(lista), 'text/csv;charset=utf-8'); avisar(`Planilha com ${plural(lista.length, 'empresa', 'empresas')} baixada.`); },
   copia: () => { fecharJanela(); salvarCopia(); avisar('Cópia de segurança baixada.'); },
   'abrir-copia': () => { fecharJanela(); abrirCopia(); },
-  'abrir-esta': () => { fecharJanela(); const antes = JSON.stringify(paraGravar()), { app, versao, salva_em, ...andamento } = copiaLida; trocar(andamento); avisar('Cópia aberta.', [{ nome: 'Desfazer', acao: () => trocar(JSON.parse(antes)) }], 30000); },
-  zerar: janelaZerar,
-  'zerar-mesmo': zerarMesmo,
+  'abrir-esta': () => { fecharJanela(); juntarCopia(copiaLida); },
+  zerar: abrirZerar,
+  'zerar-mesmo': d => zerarMesmo(Number(d.quantas)),
   execucoes: verBuscas,
-  'tentar-nuvem': () => sincronizar(),
+  'tentar-nuvem': () => sincronizar(true),
   'trazer-agencia': () => outraAgencia(true),
   'separar-agencia': () => outraAgencia(false),
+  'ver-v1': () => { fecharJanela(); janelaV1(); },
+  'trazer-v1': () => { fecharJanela(); decidirV1(true); },
+  'deixar-v1': () => { fecharJanela(); decidirV1(false); },
+  conteudo: () => ($('#palco').inert ? $('#ficha') : $('#palco')).focus(),
   'fechar-janela': fecharJanela,
   aviso: d => { sumirAviso(); botoesAviso[Number(d.i)]?.acao(); },
 };
@@ -2386,8 +2661,9 @@ document.addEventListener('click', e => {
   const alvo = e.target.closest('[data-acao]'), acao = alvo?.dataset.acao;
   if (!alvo || alvo.disabled || e.detail > 1 && DE_UMA_VEZ.includes(acao)) return;
   if (alvo.tagName === 'TR' && String(getSelection())) return; // estava selecionando texto na Lista
-  if (alvo.tagName !== 'A') e.preventDefault();
+  if (alvo.tagName !== 'A' || acao === 'conteudo') e.preventDefault();
   const noFoco = alvo.closest('.foco');
+  atualizar();
   ACOES[acao]?.(alvo.dataset, alvo);
   if (noFoco && DE_UMA_VEZ.includes(acao)) $('.foco [data-f="foco"]')?.focus({ preventScroll: true });
 });
@@ -2398,8 +2674,8 @@ $('#janela').addEventListener('click', e => { // clicar fora fecha
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, id = f.dataset.id, campo = n => f.elements[n].value;
-  if (f.dataset.envio === 'passo') { esquecerRascunho(id, 'tipo', 'em', 'nota'); ui.editandoPasso = false; guardarPasso(id, campo('em'), campo('tipo'), campo('nota')); $('#ficha [data-f="editar-passo"]')?.focus(); }
-  if (f.dataset.envio === 'nota' && campo('nota').trim()) { const texto = campo('nota').trim(); esquecerRascunho(id, 'nota-nova'); mudar(id, r => r.notes.unshift({ t: Date.now(), text: texto, type: 'note', msg: texto }), 'Nota salva.'); }
+  if (f.dataset.envio === 'passo') { ui.editandoPasso = false; guardarPasso(id, campo('em'), campo('tipo'), campo('nota'), true); $('#ficha [data-f="editar-passo"]')?.focus(); }
+  if (f.dataset.envio === 'nota' && campo('nota').trim()) { const texto = campo('nota').trim(); mudar(id, r => { r.notes.unshift({ t: Date.now(), text: texto, type: 'note', msg: texto }); esquecerRascunho(r, 'nota-nova'); }, 'Nota salva.'); }
 });
 document.addEventListener('input', e => {
   const { campo, id, variante } = e.target.dataset, v = e.target.value;
@@ -2408,7 +2684,7 @@ document.addEventListener('input', e => {
   else if (campo === 'ordem') { ui.ordem = { campo: v, desce: !!COLUNAS.find(c => c.id === v).desce }; refazJanela(); }
   else if (campo === 'busca') { escolhido = 0; pintarBusca(v); }
   else if (campo === 'nota') rascunhar(id, 'nota-nova', v);
-  else if (campo === 'msg') { const l = empresa(id), s = reg(id).outreach_state; s[variante] = { ...s[variante], text: v, status: v === mensagem(l, variante).d.message ? 'rascunho' : 'editado' }; tocou(id); }
+  else if (campo === 'msg') escreverMensagem(id, variante, v);
   else if (e.target.form?.dataset.envio === 'passo') rascunhar(ui.ficha, e.target.name, v);
 });
 document.addEventListener('keydown', e => {
@@ -2477,19 +2753,15 @@ document.addEventListener('pointercancel', () => { if (arrasto?.andou) soltar(nu
 
 /* ---------- Começo ---------- */
 addEventListener('popstate', () => { fecharJanela(); lerRota(); ui.editandoPasso = false; desenhar(); });
-addEventListener('storage', e => { // outra aba deste CRM gravou
-  if (e.key !== CHAVE || e.newValue === gravado) return;
-  try { montar(JSON.parse(e.newValue)); gravado = e.newValue; } catch (e) { return; }
-  desenhar();
-});
+addEventListener('storage', e => { if (e.key === CHAVE) { atualizar(); desenhar(); } }); // outra aba deste CRM gravou
 addEventListener('pagehide', guardarRascunho);
-document.addEventListener('visibilitychange', () => { if (document.hidden) return guardarRascunho(); desenhar(); sincronizar(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return guardarRascunho(); atualizar(); desenhar(); sincronizar(); });
 setInterval(() => { document.documentElement.dataset.hora = horaDoCeu(); if (diaPintado !== hoje()) desenhar(); }, 60000); // virou o dia com a página aberta
 ESTREITA.addEventListener('change', desenhar);
 for (const m of [CELULAR, MEDIA]) m.addEventListener('change', desenhar);
-addEventListener('resize', caberNaBarra);
+addEventListener('resize', () => { caberNaBarra(); placasInteiras(); });
 $('#ficha').addEventListener('scroll', e => { const f = e.currentTarget; f.classList.toggle('rolou', f.scrollTop > 90); }, { passive: true }); // o nome sobe para o topo
-document.fonts.ready.then(caberNaBarra);
+document.fonts.ready.then(() => { caberNaBarra(); placasInteiras(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', desenhar);
 
 $('#marca-nome').textContent = AGENCIA || APP.nome;
@@ -2508,6 +2780,7 @@ desenhar();
   r?.style.setProperty('--de', [...r.children].findIndex(l => l.offsetLeft + l.offsetWidth > r.scrollLeft) + 1);
 }
 sincronizar();
+if (!NUVEM) convidarV1();
 </script>
 </body>
 </html>

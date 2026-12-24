@@ -1,105 +1,125 @@
-// Testes do CRM sem navegador: roda dentro do Node as partes do template_crm.html que guardam os dados.
-// Uso, na raiz do projeto: node --test tests/crm.test.js
+// O que o CRM guarda no navegador: nada se perde, nada troca de dono.
+// Uso, na raiz do projeto: node --test tests/crm.test.js tests/nuvem.test.js
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { abrir, armazenamento, copia, loja, AGENCIA, ESTADO_141, LOJAS } = require('./crm_de_mentira.js');
 
-const PAGINA = fs.readFileSync(path.join(__dirname, '..', 'template_crm.html'), 'utf8');
-function trecho(de, ate) {
-  const i = PAGINA.indexOf(`/* ========== ${de}`), f = PAGINA.indexOf(`/* ========== ${ate}`);
-  assert.ok(i > 0 && f > i, `o template perdeu a marca de seção "${de}" ou "${ate}"`);
-  return PAGINA.slice(i, f);
-}
-const MIOLO = `${trecho('1. Base', '3. Telas')}\n${trecho('5. Nuvem', '6. Avisos')}`;
-const ESTADO_141 = JSON.parse(fs.readFileSync(path.join(__dirname, 'dados', 'estado-1.4.1.json'), 'utf8'));
-const copia = v => JSON.parse(JSON.stringify(v));
-
-/* Abre o CRM num navegador de mentira. Relógio, armazenamento, espera e internet ficam na mão do teste. */
-function abrir({ leads = [], salvo, chaves = {}, agora = '2026-12-23T10:00:00', agencia = 'Agência Exemplo', gerado = '2026-12-23T08:00:00', demonstracao, nuvem, chave = 'chave-publica-de-mentira-123456', limite = Infinity } = {}) {
-  let relogio = new Date(agora).getTime(), proximo = 1;
-  const esperas = new Map(), avisos = [], pedidos = [], janelas = [];
-  class Data extends Date { constructor(...a) { if (a.length) super(...a); else super(relogio); } static now() { return relogio; } }
-  const loja = Object.defineProperties({}, { // só as chaves gravadas aparecem em Object.keys, como no navegador
-    getItem: { value: k => (Object.hasOwn(loja, k) ? loja[k] : null) },
-    setItem: { value: (k, v) => { if (String(v).length > limite) throw new Error('QuotaExceededError'); loja[k] = String(v); } },
-    removeItem: { value: k => { delete loja[k]; } },
-  });
-  for (const [k, v] of Object.entries(chaves)) loja[k] = v;
-  if (salvo) loja.invictus_crm = JSON.stringify(salvo);
-  const ctx = vm.createContext({
-    Date: Data, localStorage: loja, structuredClone, AbortSignal, console, URL,
-    setTimeout: (f, ms = 0) => { esperas.set(proximo, { f, quando: relogio + ms }); return proximo++; }, clearTimeout: n => esperas.delete(n),
-    document: { querySelector: () => ({}), querySelectorAll: () => [] },
-    fetch: async (url, pedido) => {
-      const p = { caminho: url.split('/rest/v1/')[1], metodo: pedido.method, cabecalhos: pedido.headers, corpo: pedido.body && JSON.parse(pedido.body) };
-      pedidos.push(p);
-      const { status = 200, corpo = [] } = await nuvem(p);
-      return { ok: status < 300, status, text: async () => JSON.stringify(corpo) };
-    },
-    desenhar() {}, sumirAviso() {}, temaAtual: () => 'claro', abrirFicha: (...a) => janelas.push(['ficha', ...a]), janelaMotivo: id => janelas.push(['motivo', id]),
-    avisar: (texto, botoes = []) => avisos.push({ texto, botoes }),
-  });
-  const dados = { leads: copia(leads), gerado_em: gerado, demonstracao }, config = { supabaseUrl: nuvem ? 'https://nuvem.example' : '', supabaseAnonKey: nuvem ? chave : '', agencia, segmento: '', cidade: '' };
-  vm.runInContext(`'use strict'; const LEADS = ${JSON.stringify(dados)}; const CRM_CONFIG = ${JSON.stringify(config)};\n${MIOLO}`, ctx, { filename: 'template_crm.html' });
-  const crm = {
-    avisos, pedidos, janelas, loja, esperas,
-    fazer: codigo => vm.runInContext(codigo, ctx),
-    ver: codigo => { const v = vm.runInContext(`JSON.stringify(${codigo})`, ctx); return v === undefined ? undefined : JSON.parse(v); },
-    salvo: (k = 'invictus_crm') => JSON.parse(loja[k] ?? 'null'),
-    r: id => crm.ver(`reg(${JSON.stringify(String(id))})`),
-    daEmpresa: nome => crm.ver(`EMPRESAS.filter(l => l.nome === ${JSON.stringify(nome)}).map(l => ({ id: l.id, antes: !!l.antes, ...reg(l.id) }))`),
-    desfazer: () => avisos.at(-1).botoes.find(b => b.nome === 'Desfazer').acao(),
-    async passar(ms) { // adianta o relógio e roda o que estava marcado
-      const ate = relogio + ms;
-      for (let vez; (vez = [...esperas].filter(([, e]) => e.quando <= ate).sort((a, b) => a[1].quando - b[1].quando)[0]);) { esperas.delete(vez[0]); relogio = Math.max(relogio, vez[1].quando); await vez[1].f(); }
-      relogio = ate;
-    },
-  };
-  return crm;
-}
-
-const loja = (id, nome, mais = {}) => ({ id, nome, cidade: 'Vila Inventada', endereco_completo: `Rua das Amostras, ${id}0`, telefone: `(00) 90000-000${id}`, ...mais });
-const LOJAS = [loja(1, 'Padaria Trigalume'), loja(2, 'Oficina Brumazul'), loja(3, 'Livraria Papeluna')];
-
-/* ---------- Quem já usa não perde nada ---------- */
-test('abre o que a versão 1.4.1 gravou, sem perder etapa, nota, data nem rascunho', () => {
-  const crm = abrir({ leads: ESTADO_141.leads, salvo: ESTADO_141.invictus_crm });
-  for (const [id, era] of Object.entries(ESTADO_141.invictus_crm.leads)) {
-    const ficou = crm.r(id);
-    assert.equal(ficou.status, era.status, `etapa da empresa ${id}`);
-    assert.deepEqual(ficou.notes, era.notes, `notas da empresa ${id}`);
-    assert.deepEqual(ficou.activity, era.activity, `atividade da empresa ${id}`);
-    for (const campo of ['proximo_passo_em', 'proximo_passo_tipo', 'proximo_passo_nota', 'motivo_perda']) assert.equal(ficou[campo], era[campo] || '', `${campo} da empresa ${id}`);
-    assert.equal(ficou.followup_num, era.followup_num || 0);
-    assert.deepEqual(ficou.outreach_state, era.outreach_state || {});
+const V1 = ESTADO_141.invictus_crm, daVersao1 = (mais = {}) => abrir({ leads: ESTADO_141.leads, v1: V1, ...mais });
+const DEPOIS = '2026-12-24T08:00:00'; // a hora de uma busca mais nova que a do CRM de mentira
+const renumerada = () => copia(ESTADO_141.leads).reverse().map((l, i) => ({ ...l, id: i + 1 }));
+const abrirCopia = (crm, c) => crm.fazer(`juntarCopia(lerCopia(${JSON.stringify(JSON.stringify(c))}))`);
+function confereV1(crm) { // cada conversa da versão 1 inteira, na empresa que a versão 1 mostrava
+  for (const l of ESTADO_141.leads) {
+    const era = V1.leads[l.id], [ficou, ...mais] = crm.daEmpresa(l.nome);
+    assert.equal(mais.length, 0, `${l.nome} não pode aparecer duas vezes`);
+    for (const campo of ['proximo_passo_em', 'proximo_passo_tipo', 'proximo_passo_nota', 'motivo_perda']) assert.equal(ficou[campo], era[campo] || '', `${campo} de ${l.nome}`);
+    assert.deepEqual([ficou.status, ficou.followup_num, ficou.notes, ficou.activity, ficou.outreach_state], [era.status, era.followup_num || 0, era.notes, era.activity, era.outreach_state || {}], l.nome);
   }
-  assert.equal(crm.salvo().theme, ESTADO_141.invictus_crm.theme);
-  assert.ok(Object.values(crm.salvo().leads).every(r => r.quem && r.empresa), 'já na primeira abertura cada registro passa a dizer de quem é');
+}
+
+/* ---------- Quem vem da versão 1 ---------- */
+test('quem vem da versão 1 confere antes, e com um clique traz tudo', () => {
+  const crm = daVersao1(), chave = crm.guarda.invictus_crm;
+  assert.equal(crm.ver('v1PorConferir()'), true);
+  assert.deepEqual(crm.emAndamento(), [], 'nada entra sozinho');
+  assert.equal(crm.salvo(), null, 'abrir não grava nada');
+  crm.fazer('decidirV1(true)');
+  confereV1(crm);
+  assert.equal(crm.salvo().theme, 'dark');
+  assert.equal(crm.guarda.invictus_crm, chave, 'o que a versão 1 gravou fica como estava');
+  const depois = abrir({ leads: ESTADO_141.leads, guarda: crm.guarda });
+  confereV1(depois);
+  assert.deepEqual([depois.ver('v1PorConferir()'), depois.ver('daV1().length')], [false, 0], 'não pergunta de novo');
+  crm.desfazer();
+  assert.deepEqual(crm.emAndamento(), []);
+  assert.deepEqual([crm.ver('v1PorConferir()'), crm.ver('daV1().length')], [false, 8], 'desfez: a janela não insiste, e o menu continua com elas');
 });
 
+test('se a lista mudou depois da versão 1, dá para ver, recusar e voltar atrás', () => {
+  const crm = daVersao1({ leads: renumerada(), gerado: DEPOIS }), chave = crm.guarda.invictus_crm;
+  assert.deepEqual([crm.emAndamento(), crm.ver('v1PorConferir()')], [[], true]);
+  crm.fazer('decidirV1(false)');
+  assert.deepEqual([crm.emAndamento(), crm.ver('v1PorConferir()'), crm.ver('daV1().length')], [[], false, 8]);
+  crm.fazer('decidirV1(true)'); // trouxe por engano, com os números trocados
+  assert.equal(crm.emAndamento().length, 8);
+  crm.desfazer();
+  assert.deepEqual([crm.emAndamento(), crm.guarda.invictus_crm], [[], chave]);
+});
+
+test('abrir uma página vazia antes não gasta a pergunta nem esconde as conversas', () => {
+  const vazia = daVersao1({ leads: [] });
+  assert.equal(vazia.ver('v1PorConferir()'), false);
+  vazia.fazer('gravar()');
+  const crm = abrir({ leads: ESTADO_141.leads, guarda: vazia.guarda });
+  assert.equal(crm.ver('v1PorConferir()'), true);
+  crm.fazer('decidirV1(true)');
+  confereV1(crm);
+});
+
+test('conversa da versão 1 com número que não existe na lista aparece à parte, sem sumir', () => {
+  const leads = ESTADO_141.leads.filter(l => l.id !== 3), crm = daVersao1({ leads });
+  crm.fazer('decidirV1(true)');
+  const [sem] = crm.daEmpresa('Empresa 3 da lista anterior');
+  assert.deepEqual([sem.antes, sem.status, sem.notes], [true, V1.leads[3].status, V1.leads[3].notes]);
+  const depois = abrir({ leads, guarda: crm.guarda });
+  assert.deepEqual([depois.daEmpresa('Empresa 3 da lista anterior').length, depois.ver('daV1().length')], [1, 0]);
+});
+
+test('o que for anotado depois na versão 1 pergunta de novo, só pelo que falta', () => {
+  const crm = daVersao1();
+  crm.fazer("decidirV1(true); mover('1', 'ganhou')");
+  const v1 = { ...copia(V1), theme: 'light' }; // a versão 1 regrava tudo quando a pessoa troca o tema
+  crm.guarda.invictus_crm = JSON.stringify(v1);
+  assert.equal(abrir({ leads: ESTADO_141.leads, guarda: crm.guarda }).ver('v1PorConferir()'), false, 'tema não é conversa');
+  v1.leads[2].notes.unshift({ t: new Date('2026-12-23T18:00:00').getTime(), text: 'anotada na versão 1, depois' });
+  crm.guarda.invictus_crm = JSON.stringify(v1);
+  const depois = abrir({ leads: ESTADO_141.leads, guarda: crm.guarda, agora: '2026-12-23T19:00:00' });
+  assert.deepEqual([depois.ver('v1PorConferir()'), depois.ver('daV1().map(x => x.l.id)')], [true, ['2']]);
+  depois.fazer('decidirV1(true)');
+  assert.deepEqual([depois.notas(2), depois.r(1).status], [['anotada na versão 1, depois'], 'ganhou']);
+});
+
+test('depois de trazidas, as conversas seguem a empresa quando a busca recomeça os números', () => {
+  const antes = daVersao1();
+  antes.fazer('decidirV1(true)');
+  const crm = abrir({ leads: renumerada(), guarda: antes.guarda, gerado: DEPOIS });
+  confereV1(crm);
+  assert.equal(crm.ver('v1PorConferir()'), false);
+  const v1 = copia(V1); // e a versão 1, aberta de novo, ainda anota pelo número antigo
+  v1.leads[2].notes.unshift({ t: new Date('2026-12-24T09:00:00').getTime(), text: 'pelo número antigo' });
+  crm.guarda.invictus_crm = JSON.stringify(v1);
+  const outraVez = abrir({ leads: renumerada(), guarda: crm.guarda, gerado: DEPOIS, agora: '2026-12-24T10:00:00' });
+  outraVez.fazer('decidirV1(true)');
+  confereV1(outraVez);
+  assert.deepEqual(outraVez.daEmpresa('Empresa 2 da lista anterior').map(r => r.notes[0].text), ['pelo número antigo'], 'os números mudaram: fica à parte em vez de cair na empresa errada');
+});
+
+test('lê a chave das versões até a 1.3.2 e não mexe nela', () => {
+  const antigo = JSON.stringify({ leads: { 1: { status: 'respondeu', notes: [], activity: [{ t: 1797855303004, type: 'status', msg: 'Movido para Respondeu' }] } }, theme: 'dark' });
+  const crm = abrir({ leads: LOJAS, chaves: { exemplo_crm_bh_2026_04_22: antigo } });
+  assert.equal(crm.ver('v1PorConferir()'), true);
+  crm.fazer('decidirV1(true)');
+  assert.deepEqual([crm.r(1).status, crm.guarda.exemplo_crm_bh_2026_04_22], ['respondeu', antigo]);
+});
+
+/* ---------- Quem é quem ---------- */
 test('a busca seguinte recomeça os números, e cada conversa continua na empresa certa', () => {
-  const antes = abrir({ leads: ESTADO_141.leads, salvo: ESTADO_141.invictus_crm }), busca = copia(ESTADO_141.leads).reverse().map((l, i) => ({ ...l, id: i + 1 }));
-  const crm = abrir({ leads: busca, salvo: antes.salvo() });
-  for (const l of ESTADO_141.leads) {
-    const [ficou, ...mais] = crm.daEmpresa(l.nome);
-    assert.equal(mais.length, 0, `${l.nome} não pode aparecer duas vezes`);
-    assert.equal(ficou.status, ESTADO_141.invictus_crm.leads[l.id].status, l.nome);
-    assert.equal(ficou.notes.length, ESTADO_141.invictus_crm.leads[l.id].notes.length, l.nome);
-  }
+  const antes = abrir({ leads: LOJAS });
+  antes.fazer("mover('1', 'respondeu'); mover('3', 'ganhou')");
+  const crm = abrir({ leads: [{ ...LOJAS[2], id: 1 }, { ...LOJAS[1], id: 2 }, { ...LOJAS[0], id: 3 }], salvo: antes.salvo(), gerado: DEPOIS });
+  assert.deepEqual([1, 2, 3].map(id => crm.r(id).status), ['ganhou', 'novo', 'respondeu']);
 });
 
 test('empresa que não veio na busca nova continua no CRM, com a conversa inteira', () => {
   const antes = abrir({ leads: LOJAS });
   antes.fazer("mover('2', 'respondeu')");
-  const crm = abrir({ leads: [loja(1, 'Cafeteria Grãoluar')], salvo: antes.salvo() }), [oficina] = crm.daEmpresa('Oficina Brumazul');
-  assert.equal(oficina.status, 'respondeu');
-  assert.equal(oficina.antes, true);
+  const crm = abrir({ leads: [loja(1, 'Cafeteria Grãoluar')], salvo: antes.salvo(), gerado: DEPOIS }), [oficina] = crm.daEmpresa('Oficina Brumazul');
+  assert.deepEqual([oficina.status, oficina.antes], ['respondeu', true]);
   assert.deepEqual(crm.daEmpresa('Padaria Trigalume'), [], 'quem não tinha conversa sai junto com a busca');
+  crm.nota(oficina.id, 'nota de depois');
   const depois = abrir({ leads: LOJAS, salvo: crm.salvo() });
-  assert.deepEqual(depois.daEmpresa('Oficina Brumazul').map(r => [r.id, r.status, r.antes]), [['2', 'respondeu', false]], 'voltou na busca: é a mesma, sem cópia');
+  assert.deepEqual(depois.daEmpresa('Oficina Brumazul').map(r => [r.id, r.status, r.antes, r.notes[0].text]), [['2', 'respondeu', false, 'nota de depois']], 'voltou na busca: é a mesma, sem cópia');
 });
 
 test('página gerada vazia não apaga o que já estava salvo', () => {
@@ -108,45 +128,43 @@ test('página gerada vazia não apaga o que já estava salvo', () => {
   const vazia = abrir({ salvo: antes.salvo() });
   vazia.fazer('gravar()');
   assert.equal(abrir({ leads: LOJAS, salvo: vazia.salvo() }).r(1).status, 'ganhou');
-  const daVersao1 = abrir({ salvo: ESTADO_141.invictus_crm });
-  daVersao1.fazer('gravar()');
-  assert.equal(Object.keys(daVersao1.salvo().leads).length + daVersao1.salvo().guardados.length > 0, true);
 });
 
-test('lê a chave das versões até a 1.3.2 e não mexe nela', () => {
-  const antigo = JSON.stringify({ leads: { 1: { status: 'respondeu', notes: [], activity: [] } }, theme: 'dark' });
-  const crm = abrir({ leads: LOJAS, chaves: { exemplo_crm_bh_2026_04_22: antigo } });
-  assert.equal(crm.r(1).status, 'respondeu');
-  assert.equal(crm.loja.exemplo_crm_bh_2026_04_22, antigo);
-  assert.equal(crm.salvo().leads[1].status, 'respondeu');
-});
-
-test('o que não dá para ler fica guardado à parte, e o CRM abre assim mesmo', () => {
-  const crm = abrir({ leads: LOJAS, chaves: { invictus_crm: '{"leads": {"1": {"sta' } });
-  assert.equal(crm.r(1).status, 'novo');
-  assert.equal(crm.loja.invictus_crm_ilegivel, '{"leads": {"1": {"sta');
-});
-
-test('dado estranho não derruba a tela', () => {
-  const crm = abrir({
-    leads: [loja(1, '???', { rapport_humano: 'veio como texto', gancho_dor: null, instagram: 'texto', socios_cnpj: {} }), loja(1, 'Número repetido'), { nome: 'Só o nome' }],
-    salvo: { leads: { 1: { status: 'etapa-que-nao-existe', notes: ['texto solto', { t: 'x', text: 7 }], activity: null, followup_num: '2', proximo_passo_em: 'ontem', outreach_state: 'x' } } },
-  });
-  assert.deepEqual(crm.ver('EMPRESAS.map(l => l.nome)'), ['Empresa sem nome', 'Número repetido', 'Só o nome']);
-  assert.equal(new Set(crm.ver('EMPRESAS.map(l => l.id)')).size, 3);
-  const r = crm.r(1);
-  assert.deepEqual([r.status, r.notes, r.activity, r.followup_num, r.proximo_passo_em, r.outreach_state], ['novo', [{ t: 0, text: '7' }], [], 2, '', {}]);
-  assert.deepEqual(crm.ver('EMPRESAS[0].rapport_humano'), ['veio como texto']);
-});
-
-/* ---------- Quem é quem ---------- */
 test('mesmo nome em endereços diferentes são duas empresas, e o mesmo CNPJ em dois pontos do Maps também', () => {
   const rede = [loja(1, 'Ótica Lumirante', { endereco_completo: 'Rua A, 1' }), loja(2, 'Ótica Lumirante', { endereco_completo: 'Rua B, 2' }),
     loja(3, 'Café Um', { cnpj: '9'.repeat(14), maps_url: 'https://maps.example/?cid=111', endereco_completo: '' }), loja(4, 'Café Dois', { cnpj: '9'.repeat(14), maps_url: 'https://maps.example/?cid=222', endereco_completo: '' })];
   const antes = abrir({ leads: rede });
   antes.fazer("mover('2', 'proposta'); mover('4', 'ganhou')");
-  const crm = abrir({ leads: [rede[3], rede[1], rede[0], rede[2]].map((l, i) => ({ ...l, id: i + 1 })), salvo: antes.salvo() });
+  const crm = abrir({ leads: [rede[3], rede[1], rede[0], rede[2]].map((l, i) => ({ ...l, id: i + 1 })), salvo: antes.salvo(), gerado: DEPOIS });
   assert.deepEqual(crm.ver('EMPRESAS.map(l => [l.endereco_completo || l.nome, reg(l.id).status])'), [['Café Dois', 'ganhou'], ['Rua B, 2', 'proposta'], ['Rua A, 1', 'novo'], ['Café Um', 'novo']]);
+});
+
+test('só uma filial veio na busca nova: ela não herda a conversa da outra', () => {
+  const filial = { endereco_completo: 'Rua A, 1', cnpj: '11111111000111', telefone: '(00) 91111-1111' }, ponto = cid => ({ maps_url: `https://maps.example/?cid=${cid}` });
+  const casos = { endereço: [{}, { endereco_completo: 'Rua B, 2' }], CNPJ: [{}, { cnpj: '11111111000222', endereco_completo: '' }], telefone: [{}, { telefone: '(00) 92222-2222', cnpj: '', endereco_completo: '' }],
+    cidade: [{}, { cidade: 'Porto Imaginário', endereco_completo: '' }], 'ponto no Maps': [ponto(111), ponto(222)] };
+  for (const [em, [esta, aquela]] of Object.entries(casos)) {
+    const antes = abrir({ leads: [loja(1, 'Ótica Lumirante', { ...filial, ...esta })] });
+    antes.fazer("mover('1', 'ganhou')");
+    const crm = abrir({ leads: [loja(1, 'Ótica Lumirante', { ...filial, ...aquela })], salvo: antes.salvo(), gerado: DEPOIS });
+    assert.deepEqual(crm.daEmpresa('Ótica Lumirante').map(r => [r.antes, r.status]), [[false, 'novo'], [true, 'ganhou']], `diferença só em ${em}`);
+  }
+});
+
+test('número repetido na lista não junta empresas nem troca o dono na abertura seguinte', () => {
+  const leads = [loja(1, 'Padaria'), loja('1-3', 'Oficina'), loja(1, 'Livraria'), loja(1, 'Ótica')], antes = abrir({ leads });
+  const ids = antes.ver('EMPRESAS.map(l => l.id)');
+  assert.equal(new Set(ids).size, 4);
+  ids.forEach((id, i) => antes.nota(id, leads[i].nome));
+  const crm = abrir({ leads: [leads[3], leads[0], leads[2], leads[1]], salvo: antes.salvo(), gerado: DEPOIS });
+  assert.deepEqual(crm.ver('EMPRESAS.map(l => [l.nome, reg(l.id).notes[0].text])'), ['Ótica', 'Padaria', 'Livraria', 'Oficina'].map(n => [n, n]));
+});
+
+test('duas empresas que não têm nada que as diferencie: na mesma lista, o número decide', () => {
+  const leads = [1, 2, 3].map(id => loja(id, 'Bom Gosto', { endereco_completo: '', telefone: '' })), antes = abrir({ leads });
+  antes.nota(2, 'só da segunda');
+  const crm = abrir({ leads, guarda: antes.guarda });
+  assert.deepEqual([1, 2, 3].map(id => crm.notas(id)), [[], ['só da segunda'], []]);
 });
 
 test('o telefone só decide quando não há dúvida', () => {
@@ -162,14 +180,130 @@ test('o telefone só decide quando não há dúvida', () => {
   assert.equal(abrir({ leads: [loja(8, 'Cafeteria Grãoluar', dono)], salvo: padaria.salvo() }).r(8).status, 'novo', 'outra loja do mesmo dono não herda a conversa');
 });
 
-test('andamento salvo com outra agência não se mistura sem perguntar', () => {
-  const antes = abrir({ leads: LOJAS, agencia: 'Agência Antiga' });
-  antes.fazer("mover('1', 'ganhou')");
-  const crm = abrir({ leads: LOJAS, salvo: antes.salvo(), agencia: 'Agência Nova' });
-  assert.equal(crm.r(1).status, 'novo');
-  assert.deepEqual(crm.ver('deOutraAgencia'), { nome: 'Agência Antiga', quantas: 1 });
-  crm.fazer("mover('2', 'abordado')");
-  assert.equal(abrir({ leads: LOJAS, salvo: crm.salvo(), agencia: 'Agência Antiga' }).r(1).status, 'ganhou', 'o da outra agência continua guardado');
+/* ---------- Agências ---------- */
+test('cada agência tem o seu andamento, e a cópia de uma não leva nada da outra', () => {
+  const guarda = armazenamento(), a = abrir({ leads: LOJAS, guarda, agencia: 'Agência A' });
+  a.nota(1, 'segredo da A');
+  const b = abrir({ leads: [loja(7, 'Cafeteria Grãoluar')], guarda, agencia: 'Agência B' });
+  b.nota(7, 'nota da B');
+  assert.doesNotMatch(JSON.stringify(b.ver('paraCopia()')) + guarda['invictus_crm:Agência B'], /segredo/);
+  abrirCopia(b, b.ver('paraCopia()'));
+  assert.deepEqual(abrir({ leads: LOJAS, guarda, agencia: 'Agência A' }).notas(1), ['segredo da A']);
+});
+
+test('a mesma agência com outro nome: pergunta, traz e dá para voltar atrás', () => {
+  for (const nome of ['Agência Antiga', '']) {
+    const antes = abrir({ leads: LOJAS, agencia: nome }), { guarda } = antes;
+    antes.fazer("mover('1', 'ganhou')");
+    const crm = abrir({ leads: LOJAS, guarda });
+    assert.deepEqual([crm.r(1).status, crm.ver('[deOutraAgencia.nome, deOutraAgencia.quantas]')], ['novo', [nome, 1]]);
+    crm.fazer('outraAgencia(true)');
+    assert.deepEqual([crm.r(1).status, crm.ver('deOutraAgencia')], ['ganhou', null]);
+    crm.desfazer();
+    assert.deepEqual([crm.r(1).status, crm.ver('deOutraAgencia.quantas')], ['novo', 1], 'desfez: a pergunta volta');
+    crm.fazer('outraAgencia(false)');
+    const depois = abrir({ leads: LOJAS, guarda });
+    assert.deepEqual([depois.ver('deOutraAgencia'), depois.r(1).status], [null, 'novo'], 'não é a mesma: não pergunta de novo');
+    assert.equal(abrir({ leads: LOJAS, guarda, agencia: nome }).r(1).status, 'ganhou', 'e a outra continua com o que é dela');
+  }
+});
+
+test('conversa da versão 1 que já foi trazida com outro nome de agência não pergunta duas vezes', () => {
+  const antes = daVersao1({ agencia: 'Agência Antiga' });
+  antes.fazer('decidirV1(true)');
+  const crm = abrir({ leads: ESTADO_141.leads, guarda: antes.guarda });
+  assert.deepEqual([crm.ver('v1PorConferir()'), crm.ver('deOutraAgencia.nome')], [false, 'Agência Antiga']);
+});
+
+/* ---------- Cópia de segurança ---------- */
+test('a cópia abre igual em outro navegador, inclusive quem não está na lista de lá', () => {
+  const crm = daVersao1();
+  crm.fazer('decidirV1(true)');
+  const outro = abrir({ leads: renumerada().slice(0, 5), gerado: DEPOIS });
+  abrirCopia(outro, crm.ver('paraCopia()'));
+  assert.equal(outro.emAndamento().length, 8);
+  for (const l of ESTADO_141.leads.filter(l => crm.emAndamento().includes(l.nome))) assert.deepEqual(outro.estado(outro.daEmpresa(l.nome)[0].id), crm.estado(l.id), l.nome);
+  outro.desfazer();
+  assert.deepEqual([outro.emAndamento(), outro.ver('EMPRESAS.length')], [[], 5]);
+});
+
+test('abrir uma cópia não mexe em quem não está nela, e soma as notas de quem está', async () => {
+  const crm = abrir({ leads: LOJAS });
+  crm.nota(1, 'da cópia');
+  crm.fazer("mover('1', 'proposta')");
+  const guardada = crm.ver('paraCopia()');
+  await crm.passar(60000);
+  crm.nota(1, 'de depois');
+  crm.fazer("mover('1', 'respondeu'); mover('2', 'ganhou')");
+  abrirCopia(crm, guardada);
+  assert.deepEqual([crm.r(1).status, crm.notas(1).sort(), crm.r(2).status], ['proposta', ['da cópia', 'de depois'], 'ganhou']);
+  crm.desfazer();
+  assert.deepEqual([crm.r(1).status, crm.r(2).status], ['respondeu', 'ganhou']);
+});
+
+test('arquivo que não é uma cópia deste CRM é recusado, e nada muda', () => {
+  const crm = abrir({ leads: LOJAS });
+  crm.fazer("mover('1', 'ganhou')");
+  const boa = crm.ver('paraCopia()'), antes = JSON.stringify(crm.guarda), ler = texto => crm.ver(`lerCopia(${JSON.stringify(texto)})`);
+  const ruins = { 'lista de empresas': { leads: LOJAS, gerado_em: DEPOIS }, 'estado da versão 1': V1, 'guardados que não é lista': { ...boa, guardados: { x: 1 } }, 'registro sem etapa': { ...boa, guardados: [{ quem: {}, notes: [], activity: [] }] },
+    'registro sem dono': { ...boa, leads: { 1: { ...boa.leads[1], quem: undefined } } }, 'de outra versão': { ...boa, versao: '3.0.0' }, 'de outro programa': { ...boa, app: 'outro' }, 'lista solta': [1, 2], nada: null };
+  for (const [qual, x] of Object.entries(ruins)) assert.equal(ler(JSON.stringify(x)), null, qual);
+  assert.equal(ler('{"app": "crm'), null, 'arquivo cortado');
+  assert.equal(ler(JSON.stringify(boa)).registros.length, 1);
+  assert.equal(JSON.stringify(crm.guarda), antes);
+});
+
+test('empresas de mesmo nome em cidades diferentes não trocam de conversa pela cópia', () => {
+  const bom = cidade => loja(1, 'Bom Gosto', { cidade, endereco_completo: '', telefone: '' }), a = abrir({ leads: [bom('Vila Inventada')] }), b = abrir({ leads: [bom('Porto Imaginário')] }), vazio = abrir({ leads: LOJAS });
+  a.nota(1, 'da Vila'); b.nota(1, 'do Porto');
+  for (const x of [a, b]) abrirCopia(vazio, x.ver('paraCopia()'));
+  assert.deepEqual(vazio.ver('comAndamento().map(l => [l.cidade, reg(l.id).notes.map(n => n.text)])'), [['Vila Inventada', ['da Vila']], ['Porto Imaginário', ['do Porto']]]);
+  const depois = abrir({ leads: [bom('Porto Imaginário')], salvo: vazio.salvo(), gerado: DEPOIS });
+  assert.deepEqual(depois.ver('EMPRESAS.map(l => [l.cidade, !!l.antes, reg(l.id).notes[0].text])'), [['Porto Imaginário', false, 'do Porto'], ['Vila Inventada', true, 'da Vila']]);
+});
+
+/* ---------- Duas abas ---------- */
+test('duas abas: a mudança de uma não apaga a da outra, mesmo que o aviso do navegador atrase', () => {
+  const guarda = armazenamento(), uma = abrir({ leads: LOJAS, guarda }), outra = abrir({ leads: LOJAS, guarda });
+  uma.fazer("mover('1', 'abordado')");
+  outra.fazer("mover('2', 'ganhou')");
+  uma.nota(2, 'da primeira aba');
+  outra.fazer("mover('3', 'respondeu')");
+  const depois = abrir({ leads: LOJAS, guarda });
+  assert.deepEqual([[1, 2, 3].map(id => depois.r(id).status), depois.notas(2)], [['abordado', 'ganhou', 'respondeu'], ['da primeira aba']]);
+});
+
+test('texto que está sendo escrito não some quando outra aba grava, nem volta depois de salvo', async () => {
+  const guarda = armazenamento(), uma = abrir({ leads: LOJAS, guarda }), outra = abrir({ leads: LOJAS, guarda });
+  uma.fazer("rascunhar('1', 'nota-nova', 'ligar para a do')");
+  outra.fazer("mover('1', 'abordado')");
+  uma.fazer('atualizar()'); // o que a página faz quando o navegador avisa que outra aba gravou
+  assert.deepEqual([uma.r(1).rascunho, uma.r(1).status], [{ 'nota-nova': 'ligar para a do' }, 'abordado']);
+  await uma.passar(700);
+  assert.deepEqual(abrir({ leads: LOJAS, guarda }).r(1).rascunho, { 'nota-nova': 'ligar para a do' });
+  uma.fazer("mudar('1', r => { r.notes.unshift({ t: Date.now(), text: 'ligar para a dona' }); esquecerRascunho(r, 'nota-nova'); })");
+  outra.fazer("mover('1', 'respondeu')");
+  const depois = abrir({ leads: LOJAS, guarda });
+  assert.deepEqual([depois.r(1).rascunho, depois.notas(1), depois.r(1).status], [undefined, ['ligar para a dona'], 'respondeu']);
+  uma.fazer("rascunhar('3', 'nota-nova', 'só comecei')"); // empresa sem conversa nenhuma, só com o texto começado
+  await uma.passar(700);
+  assert.deepEqual(abrir({ leads: LOJAS, guarda }).r(3).rascunho, { 'nota-nova': 'só comecei' });
+});
+
+test('desfazer não passa por cima do que mudou depois em outra aba', () => {
+  const guarda = armazenamento(), uma = abrir({ leads: LOJAS, guarda }), outra = abrir({ leads: LOJAS, guarda });
+  uma.fazer("mover('1', 'abordado')");
+  outra.fazer("mover('1', 'ganhou')");
+  uma.desfazer();
+  assert.deepEqual([uma.r(1).status, uma.aviso()], ['ganhou', 'Esta empresa mudou depois disso, então nada foi desfeito.']);
+  uma.nota(2, 'minha');
+  outra.nota(2, 'da outra aba');
+  uma.desfazer();
+  assert.deepEqual(abrir({ leads: LOJAS, guarda }).notas(2), ['da outra aba'], 'nota não atrapalha nota');
+  abrirCopia(uma, { ...uma.ver('paraCopia()'), leads: Object.fromEntries([2, 3].map(id => [id, { id: `${id}`, nome: LOJAS[id - 1].nome, quem: uma.ver(`quemE(empresa(${id}))`), status: 'proposta', notes: [], activity: [] }])) });
+  outra.fazer("mover('2', 'ganhou')");
+  uma.desfazer();
+  assert.deepEqual([[2, 3].map(id => uma.r(id).status), uma.aviso()], [['ganhou', 'novo'], 'Desfeito. 1 empresa mudou depois e ficou como está.']);
 });
 
 /* ---------- O dia de trabalho ---------- */
@@ -194,6 +328,14 @@ test('agendado e proposta mantêm o combinado; as outras etapas limpam', () => {
   assert.deepEqual([crm.r(1).proximo_passo_em, crm.r(1).proximo_passo_tipo, crm.r(1).proximo_passo_nota], ['', '', '']);
 });
 
+test('salvar o próximo passo encerra o texto começado, e adiar não mexe nele', () => {
+  const crm = abrir({ leads: LOJAS });
+  crm.fazer("rascunhar('1', 'tipo', 'Reunião'); adiar('1', 1)");
+  assert.deepEqual(crm.r(1).rascunho, { tipo: 'Reunião' });
+  crm.fazer("guardarPasso('1', '2026-12-28', 'Reunião', '', true)");
+  assert.equal(crm.r(1).rascunho, undefined);
+});
+
 test('perder pede o motivo antes de mover, e sair de Perdeu limpa o motivo', () => {
   const crm = abrir({ leads: LOJAS });
   crm.fazer("mover('1', 'perdeu')");
@@ -206,13 +348,14 @@ test('perder pede o motivo antes de mover, e sair de Perdeu limpa o motivo', () 
 });
 
 test('desfazer devolve tudo como estava', () => {
-  const crm = abrir({ leads: ESTADO_141.leads, salvo: ESTADO_141.invictus_crm }), limpo = r => { const { mexido, ...resto } = r; return resto; };
+  const crm = daVersao1();
+  crm.fazer('decidirV1(true)');
   for (const acao of ["mover('4', 'ganhou')", "registrarFollowup('4')", "adiar('4', 1)", "concluirPasso('4')", "mover('9', 'respondeu')"]) {
-    const antes = [limpo(crm.r(4)), limpo(crm.r(9))];
+    const antes = [crm.estado(4), crm.estado(9)];
     crm.fazer(acao);
-    assert.notDeepEqual([limpo(crm.r(4)), limpo(crm.r(9))], antes, acao);
+    assert.notDeepEqual([crm.estado(4), crm.estado(9)], antes, acao);
     crm.desfazer();
-    assert.deepEqual([limpo(crm.r(4)), limpo(crm.r(9))], antes, `desfazer ${acao}`);
+    assert.deepEqual([crm.estado(4), crm.estado(9)], antes, `desfazer ${acao}`);
   }
 });
 
@@ -232,47 +375,111 @@ test('Hoje junta os atrasados, e adiar não conta como resolvida', () => {
   assert.deepEqual([crm.ver('filaDeHoje().map(l => l.id)'), crm.ver('feitasHoje().length'), crm.r(1).proximo_passo_em], [['2'], 0, '2026-12-24']);
 });
 
-/* ---------- Guardar ---------- */
-test('sem espaço para tudo, guarda ao menos etapas e notas, e avisa quando nem isso cabe', () => {
-  const leads = [loja(1, 'Padaria Trigalume', { proposta_valor: 'x'.repeat(5000) })];
-  const apertado = abrir({ leads, limite: 3000 });
-  apertado.fazer("mover('1', 'respondeu')");
-  assert.equal(apertado.salvo().leads[1].status, 'respondeu');
-  assert.equal(apertado.salvo().leads[1].empresa, undefined);
-  assert.equal(apertado.ver('semGravar'), false);
-  const cheio = abrir({ leads, limite: 10 });
-  cheio.fazer("mover('1', 'respondeu')");
-  assert.equal(cheio.ver('semGravar'), true);
-  assert.equal(cheio.r(1).status, 'respondeu', 'segue valendo na tela');
+test('data que não existe no calendário não vale, e daqui a um mês é o mesmo dia do mês seguinte', () => {
+  const crm = abrir(), casos = { '2026-01-15': '2026-02-15', '2026-01-31': '2026-02-28', '2028-01-31': '2028-02-29', '2026-12-24': '2027-01-24' };
+  for (const [de, para] of Object.entries(casos)) assert.equal(crm.ver(`mesQueVem('${de}')`), para);
+  assert.deepEqual(['2026-02-30', '2026-13-01', '30/02/2026', '', null, '2028-02-29', '2026-12-24T10:00:00'].map(d => crm.ver(`!!dataValida(${JSON.stringify(d)})`)), [false, false, false, false, false, true, true]);
 });
 
-test('duas abas abertas: a mudança de uma não apaga a da outra', () => {
-  const uma = abrir({ leads: LOJAS });
-  uma.fazer("mover('1', 'abordado')");
-  const outra = abrir({ leads: LOJAS, salvo: uma.salvo() });
-  outra.fazer("mover('2', 'ganhou')");
-  uma.loja.invictus_crm = outra.loja.invictus_crm; // é o mesmo navegador
-  uma.fazer("mover('3', 'respondeu')");
-  assert.deepEqual(Object.values(uma.salvo().leads).map(r => r.status), ['abordado', 'ganhou', 'respondeu']);
+/* ---------- Mensagens ---------- */
+const comRascunho = (message, quando = '2026-12-20T10:00:00+00:00') => [loja(1, 'Padaria Trigalume', { outreach_generated_at: quando, outreach_drafts: [{ variant: 'direta', message, valid: true, lead_name: 'Padaria Trigalume' }] })];
+test('rascunho gerado de novo pede aprovação de novo, e o texto que a pessoa escreveu continua à mão', () => {
+  const vale = crm => crm.ver("[mensagem(EMPRESAS[0], 'direta')].map(m => [m.situacao, m.texto, m.anterior])[0]"), antes = abrir({ leads: comRascunho('Olá, primeira campanha.') });
+  antes.fazer("escreverMensagem('1', 'direta', 'Olá, Ana. Meu texto.'); aprovarMensagem('1', 'direta')");
+  assert.deepEqual(vale(antes), ['aprovado', 'Olá, Ana. Meu texto.', '']);
+  assert.deepEqual(vale(abrir({ leads: comRascunho('Olá, primeira campanha.'), salvo: antes.salvo() })), ['aprovado', 'Olá, Ana. Meu texto.', '']);
+  const nova = abrir({ leads: comRascunho('Olá, segunda campanha.', '2026-12-24T09:00:00+00:00'), salvo: antes.salvo(), gerado: DEPOIS, agora: '2026-12-24T10:00:00' });
+  assert.deepEqual(vale(nova), ['rascunho', 'Olá, segunda campanha.', 'Olá, Ana. Meu texto.']);
+  nova.fazer("aprovarMensagem('1', 'direta')");
+  assert.deepEqual(vale(nova), ['aprovado', 'Olá, segunda campanha.', 'Olá, Ana. Meu texto.']);
+  const v1 = { leads: { 1: { status: 'novo', notes: [], activity: [], outreach_state: { direta: { status: 'aprovado', text: 'Aprovado na versão 1.', approved_at: Date.parse('2026-12-21T10:00:00Z') } } } } };
+  for (const [quando, sai] of [['2026-12-20T10:00:00+00:00', ['aprovado', 'Aprovado na versão 1.', '']], ['2026-12-22T10:00:00+00:00', ['rascunho', 'Olá, segunda campanha.', 'Aprovado na versão 1.']]]) {
+    const crm = abrir({ leads: comRascunho('Olá, segunda campanha.', quando), v1 });
+    crm.fazer('decidirV1(true)');
+    assert.deepEqual(vale(crm), sai);
+  }
+});
+
+/* ---------- Guardar ---------- */
+test('sem espaço para tudo, guarda ao menos etapas e notas, e avisa quando nem isso cabe', () => {
+  const leads = [loja(1, 'Padaria Trigalume', { proposta_valor: 'x'.repeat(5000) })], apertado = abrir({ leads, limite: 3000 });
+  apertado.fazer("mover('1', 'respondeu')");
+  assert.deepEqual([apertado.salvo().leads[1].status, apertado.salvo().leads[1].empresa, apertado.ver('semGravar')], ['respondeu', undefined, false]);
+  const trocou = abrir({ leads: [loja(9, 'Cafeteria Grãoluar')], salvo: apertado.salvo(), gerado: DEPOIS });
+  assert.deepEqual(trocou.daEmpresa('Padaria Trigalume').map(r => [r.antes, r.status]), [[true, 'respondeu']], 'a lista mudou: a conversa continua à vista, com o nome da empresa');
+  const cheio = abrir({ leads, limite: 10 });
+  cheio.fazer("mover('1', 'respondeu')");
+  assert.deepEqual([cheio.ver('semGravar'), cheio.r(1).status], [true, 'respondeu'], 'segue valendo na tela');
+  cheio.guarda.limite = Infinity;
+  cheio.nota(1, 'abriu espaço');
+  assert.deepEqual([cheio.ver('semGravar'), cheio.salvo().leads[1].status], [false, 'respondeu']);
+});
+
+test('o que não dá para ler fica guardado à parte, e o CRM abre assim mesmo', () => {
+  const crm = abrir({ leads: LOJAS, chaves: { [`invictus_crm:${AGENCIA}`]: '{"leads": {"1": {"sta', invictus_crm: '{"leads": [' } });
+  assert.equal(crm.r(1).status, 'novo');
+  assert.equal(crm.guarda[`invictus_crm:${AGENCIA}_ilegivel`], '{"leads": {"1": {"sta');
+});
+
+test('dado estranho não derruba a tela', () => {
+  const crm = abrir({
+    leads: [loja(1, '???', { rapport_humano: 'veio como texto', gancho_dor: null, instagram: 'texto', socios_cnpj: {}, dono: {}, bairro: ['Centro', 'Alto'] }), loja(1, 'Número repetido', { socios_cnpj: ['Ana Exemplo', { nome: 'Bia Exemplo', cargo: {} }] }), { nome: 'Só o nome' }],
+    salvo: { leads: { 1: { quem: { nome: 'numero repetido', cidade: 'vila inventada' }, status: 'etapa-que-nao-existe', notes: ['texto solto', { t: 'x', text: 7 }], activity: null, followup_num: '2', proximo_passo_em: 'ontem', outreach_state: 'x' } } },
+  });
+  assert.deepEqual(crm.ver('EMPRESAS.map(l => l.nome)'), ['Empresa sem nome', 'Número repetido', 'Só o nome']);
+  assert.equal(new Set(crm.ver('EMPRESAS.map(l => l.id)')).size, 3);
+  const [r] = crm.daEmpresa('Número repetido');
+  assert.deepEqual([r.status, r.notes, r.activity, r.followup_num, r.proximo_passo_em, r.outreach_state], ['novo', [{ t: 0, text: '7' }], [], 2, '', {}]);
+  assert.deepEqual(crm.ver('[EMPRESAS[0].rapport_humano, EMPRESAS[0].socios_cnpj, EMPRESAS[0].dono, EMPRESAS[0].bairro, EMPRESAS[1].socios_cnpj]'), [['veio como texto'], [], '', 'Centro, Alto', [{ nome: 'Ana Exemplo' }, { nome: 'Bia Exemplo', cargo: '' }]]);
 });
 
 test('a demonstração anda com o calendário e não toca nos dados de verdade', () => {
   const leads = [loja(1, 'Padaria Trigalume', { status: 'abordado', proximo_passo_em: '2026-06-11', activity: [{ t: new Date('2026-06-09T09:00:00').getTime(), type: 'status', msg: 'Movido de Novo para Abordado' }] })];
-  const salvo = { leads: { 1: { status: 'ganhou' } } };
-  const crm = abrir({ leads, demonstracao: true, gerado: '2026-06-10T08:00:00', salvo });
+  const crm = abrir({ leads, demonstracao: true, gerado: '2026-06-10T08:00:00', v1: V1, salvo: { leads: {} } }), antes = copia(crm.guarda);
   assert.equal(crm.r(1).proximo_passo_em, '2026-12-24', 'um dia depois do dia em que se abre');
   assert.equal(new Date(crm.r(1).activity[0].t).getDate(), 22);
   crm.fazer("mover('1', 'respondeu')");
-  assert.deepEqual(crm.salvo(), salvo);
-  assert.equal(crm.salvo('invictus_crm_demonstracao').leads[1].status, 'respondeu');
+  assert.deepEqual([crm.salvo('invictus_crm_demonstracao').leads[1].status, crm.ver('v1PorConferir()')], ['respondeu', false]);
+  delete crm.guarda.invictus_crm_demonstracao;
+  assert.deepEqual(copia(crm.guarda), antes);
 });
 
-test('copiar tudo, zerar e abrir a cópia traz o andamento de volta', () => {
-  const crm = abrir({ leads: ESTADO_141.leads, salvo: ESTADO_141.invictus_crm }), guardada = crm.ver('paraGravar()');
-  crm.fazer('trocar({})');
-  assert.equal(crm.ver('EMPRESAS.every(l => !temAndamento(reg(l.id)))'), true);
-  crm.fazer(`trocar(${JSON.stringify(guardada)})`);
-  for (const [id, era] of Object.entries(ESTADO_141.invictus_crm.leads)) assert.equal(crm.r(id).status, era.status);
+test('zerar baixa uma cópia antes, confere o número, e o Desfazer ou a cópia trazem tudo de volta', async () => {
+  const crm = daVersao1();
+  crm.fazer('decidirV1(true)');
+  const antes = crm.ver('paraCopia()');
+  await crm.fazer('zerarMesmo(7)');
+  assert.deepEqual([crm.janelas.at(-1), crm.copias.length, crm.emAndamento().length], [['zerar', true], 0, 8], 'mudou enquanto a janela estava aberta: mostra o número novo');
+  await crm.fazer('zerarMesmo(8)');
+  assert.deepEqual([crm.emAndamento(), crm.aviso(), crm.copias[0].leads], [[], 'Andamento zerado.', antes.leads]);
+  assert.deepEqual([abrir({ leads: ESTADO_141.leads, guarda: crm.guarda }).ver('v1PorConferir()'), crm.salvo().theme], [false, 'dark'], 'zerou de propósito: a versão 1 não volta a perguntar');
+  crm.desfazer();
+  confereV1(crm);
+  await crm.fazer('zerarMesmo(8)');
+  abrirCopia(crm, crm.copias[1]);
+  confereV1(crm);
+});
+
+test('zerar vale também para o andamento que veio na lista, até a busca seguinte', async () => {
+  const leads = [loja(1, 'Padaria Trigalume', { status: 'respondeu' })], crm = abrir({ leads });
+  assert.equal(crm.r(1).status, 'respondeu');
+  await crm.fazer('zerarMesmo(1)');
+  assert.equal(abrir({ leads, guarda: crm.guarda }).r(1).status, 'novo');
+  assert.equal(abrir({ leads, guarda: crm.guarda, gerado: DEPOIS }).r(1).status, 'respondeu');
+  const antigo = daVersao1(); // zerou sem nunca ter respondido sobre a versão 1
+  antigo.fazer("mover('2', 'abordado')");
+  await antigo.fazer('zerarMesmo(1)');
+  const depois = abrir({ leads: ESTADO_141.leads, guarda: antigo.guarda });
+  assert.deepEqual([depois.ver('v1PorConferir()'), depois.ver('daV1().length'), depois.emAndamento()], [false, 8, []], 'não insiste, e o menu continua com elas');
+});
+
+test('recomeçar a demonstração devolve o andamento de exemplo, e o Desfazer volta atrás', async () => {
+  const crm = abrir({ leads: [loja(1, 'Padaria Trigalume', { status: 'respondeu' })], demonstracao: true });
+  crm.fazer("mover('1', 'ganhou')");
+  await crm.fazer('zerarMesmo(1)');
+  assert.deepEqual([crm.r(1).status, crm.copias.length], ['respondeu', 0]);
+  crm.desfazer();
+  assert.equal(crm.r(1).status, 'ganhou');
 });
 
 /* ---------- Texto que vem da internet ---------- */
@@ -305,101 +512,4 @@ test('a mesma empresa tem sempre a mesma fachada, e a sem nome não ganha letrei
   assert.deepEqual(crm.ver("planta('Padaria Trigalume')"), abrir().ver("planta('Padaria Trigalume')"));
   assert.equal(crm.ver("letreiro('Padaria Trigalume')"), 'Trigalume');
   assert.equal(crm.ver('letreiro(SEM_NOME)'), '');
-});
-
-/* ---------- Nuvem (Supabase de mentira) ---------- */
-function nuvemFalsa(linhas, { fora = false, status, gravaNada = false } = {}) {
-  const eu = { linhas: linhas.map((l, i) => ({ id: `linha-${i + 1}`, agencia: 'Agência Exemplo', updated_at: '2026-12-22T12:00:00+00:00', status: 'novo', notes: [], activity: [], followup_num: 0, outreach_state: {}, novo_nesta_rodada: false, ...l })), fora, status, gravaNada };
-  eu.responder = ({ caminho, metodo, corpo }) => {
-    if (eu.fora) throw new TypeError('Failed to fetch');
-    if (eu.status) return { status: eu.status };
-    const q = new URLSearchParams(caminho.split('?')[1]), id = q.get('id');
-    let achou = eu.linhas.filter(l => (!q.get('agencia') || `eq.${l.agencia}` === q.get('agencia')) && (!id || (id.startsWith('eq.') ? id === `eq.${l.id}` : id.slice(4, -1).split(',').includes(l.id))));
-    if (q.get('updated_at')) achou = achou.filter(l => Date.parse(l.updated_at) > Date.parse(q.get('updated_at').slice(3)));
-    if (metodo === 'PATCH') { if (eu.gravaNada) return { corpo: [] }; for (const l of achou) Object.assign(l, corpo, { updated_at: '2026-12-23T15:00:00+00:00' }); }
-    return { corpo: copia(achou.slice(Number(q.get('offset') || 0)).slice(0, 1000)) };
-  };
-  return eu;
-}
-const comNuvem = (falsa, mais = {}) => abrir({ leads: LOJAS, nuvem: p => falsa.responder(p), ...mais });
-
-test('nuvem: liga cada linha à empresa certa, traz a etapa de lá e grava só o que mudou', async () => {
-  const falsa = nuvemFalsa([{ ...LOJAS[2], id: undefined }, { ...LOJAS[0], id: undefined, status: 'respondeu', notes: [{ t: 5, text: 'de outro computador' }] }].map((l, i) => ({ ...l, id: `linha-${i + 1}` })));
-  const crm = comNuvem(falsa);
-  await crm.fazer('sincronizar()');
-  assert.deepEqual([crm.r(1).status, crm.r(1).notes[0].text, crm.r(3).status], ['respondeu', 'de outro computador', 'novo']);
-  assert.equal(crm.pedidos.filter(p => p.metodo === 'PATCH').length, 0, 'só ler não grava nada');
-  crm.fazer("mover('3', 'agendado')");
-  await crm.passar(1500);
-  assert.equal(falsa.linhas[0].status, 'agendado');
-  assert.equal(falsa.linhas[0].proximo_passo_em, null);
-  assert.equal(crm.r(3).subir, undefined);
-  assert.equal(falsa.linhas[1].status, 'respondeu');
-  assert.deepEqual(crm.ver('situacaoDaNuvem()'), { classe: '', texto: 'Salvo na nuvem' });
-});
-
-test('nuvem: notas dos dois lados se somam, e o que foi desfeito não volta', async () => {
-  const falsa = nuvemFalsa([{ ...LOJAS[0], id: 'linha-1', notes: [{ t: 5, text: 'de lá' }] }]), crm = comNuvem(falsa);
-  await crm.fazer('sincronizar()');
-  falsa.linhas[0].notes.unshift({ t: 9, text: 'de lá, depois' });
-  crm.fazer("mudar('1', r => r.notes.unshift({ t: Date.now(), text: 'daqui', type: 'note', msg: 'daqui' }), 'Nota salva.')");
-  await crm.passar(1500);
-  assert.deepEqual(falsa.linhas[0].notes.map(n => n.text), ['daqui', 'de lá, depois', 'de lá']);
-  crm.desfazer();
-  await crm.passar(1500);
-  assert.deepEqual(falsa.linhas[0].notes.map(n => n.text), ['de lá, depois', 'de lá']);
-});
-
-test('nuvem: sem conexão guarda aqui, avisa quantas faltam e envia quando volta', async () => {
-  const falsa = nuvemFalsa([{ ...LOJAS[0], id: 'linha-1' }]), crm = comNuvem(falsa);
-  await crm.fazer('sincronizar()');
-  falsa.fora = true;
-  crm.fazer("mover('1', 'ganhou')");
-  await crm.passar(1500);
-  assert.deepEqual(crm.ver('situacaoDaNuvem()'), { classe: 'falha', texto: '1 mudança por enviar' });
-  assert.equal(crm.salvo().leads[1].status, 'ganhou');
-  assert.equal(falsa.linhas[0].status, 'novo');
-  const reaberto = comNuvem(falsa, { salvo: crm.salvo() }); // fechou a página antes de a conexão voltar
-  falsa.fora = false;
-  await reaberto.fazer('sincronizar()');
-  assert.equal(falsa.linhas[0].status, 'ganhou');
-});
-
-test('nuvem: se ela deixa ler e não deixa gravar, diz isso em vez de fingir que salvou', async () => {
-  const falsa = nuvemFalsa([{ ...LOJAS[0], id: 'linha-1' }], { gravaNada: true }), crm = comNuvem(falsa);
-  await crm.fazer('sincronizar()');
-  crm.fazer("mover('1', 'ganhou')");
-  await crm.passar(1500);
-  assert.match(crm.ver('nuvem.erro'), /não deixou gravar/);
-  assert.equal(crm.r(1).subir, true);
-  const recusa = comNuvem(nuvemFalsa([], { status: 401 }));
-  await recusa.fazer('sincronizar()');
-  assert.match(recusa.ver('nuvem.erro'), /SUPABASE_ANON_KEY/);
-});
-
-test('nuvem: lê mais de mil linhas e traz a conversa de quem não veio nesta busca', async () => {
-  const muitas = Array.from({ length: 2300 }, (_, i) => ({ nome: `Loja ${i}`, cidade: 'Porto Imaginário', id: `linha-${i + 1}` }));
-  Object.assign(muitas[2250], { nome: 'Cerâmica Barroluz', status: 'proposta' });
-  const crm = comNuvem(nuvemFalsa(muitas));
-  await crm.fazer('sincronizar()');
-  const [ceramica] = crm.daEmpresa('Cerâmica Barroluz');
-  assert.deepEqual([ceramica.status, ceramica.antes], ['proposta', true]);
-  assert.equal(crm.ver('EMPRESAS.length'), LOJAS.length + 1, 'quem está em Novo e não veio na busca não enche a tela');
-});
-
-test('nuvem: a chave nova vai só no apikey, e a antiga vai também no Authorization', async () => {
-  for (const [chave, tem] of [['sb_publishable_chave_de_mentira', false], ['eyJ-chave-antiga-de-mentira', true]]) {
-    const crm = comNuvem(nuvemFalsa([]), { chave });
-    await crm.fazer('sincronizar()');
-    assert.equal(crm.pedidos[0].cabecalhos.apikey, chave);
-    assert.equal('Authorization' in crm.pedidos[0].cabecalhos, tem);
-  }
-});
-
-test('nuvem desligada: nenhum pedido sai do computador', async () => {
-  const crm = abrir({ leads: LOJAS });
-  crm.fazer("mover('1', 'ganhou')");
-  await crm.fazer('sincronizar()');
-  await crm.passar(600000);
-  assert.deepEqual(crm.pedidos, []);
 });

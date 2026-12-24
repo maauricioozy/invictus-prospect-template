@@ -11,12 +11,16 @@ As páginas saem do build_html_v2.py, e a nuvem é simulada dentro do navegador.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -26,16 +30,28 @@ RAIZ = Path(__file__).resolve().parents[1]
 DEMO = json.loads((RAIZ / "examples/leads_demo.json").read_text(encoding="utf-8"))
 ANTIGO = json.loads((RAIZ / "tests/dados/estado-1.4.1.json").read_text(encoding="utf-8"))
 LARGURAS = {375: 812, 768: 1024, 1024: 768, 1280: 800, 1600: 900}
-TELAS = ("hoje", "quadro", "lista", "funil")
-GUIAS = ("geral", "rapport", "dor", "mensagens", "atividade")
+GUIAS = {"geral": "Visão geral", "rapport": "Rapport", "dor": "Ganchos de dor", "mensagens": "Mensagens", "atividade": "Atividade"}
+ETAPAS = {"novo": "Novo", "abordado": "Abordado", "respondeu": "Respondeu", "agendado": "Agendado",
+          "proposta": "Proposta enviada", "ganhou": "Ganhou", "sem_resposta": "Sem resposta", "perdeu": "Perdeu"}
+DO_ANDAMENTO = ("status", "notes", "activity", "followup_num", "motivo_perda", "outreach_state",
+                "proximo_passo_em", "proximo_passo_tipo", "proximo_passo_nota")
 DO_AMBIENTE = ("PASTA_TRABALHO", "OUTREACH_DRAFTS", "SUPABASE_URL", "SUPABASE_ANON_KEY", "AGENCIA", "SEGMENTO", "CIDADE")
-QUEM_USA = "AGENCIA=Agência Exemplo\nSEGMENTO=Comércio local\nCIDADE=Vila Inventada\n"
+AGENCIA = "Agência Exemplo"
+QUEM_USA = f"AGENCIA={AGENCIA}\nSEGMENTO=Comércio local\nCIDADE=Vila Inventada\n"
 NA_NUVEM = QUEM_USA + "SUPABASE_URL=https://nuvem.example\nSUPABASE_ANON_KEY=chave-anonima-de-exemplo-para-teste\n"
-ETAPAS_DO_ANTIGO = {
-    "Padaria Trigalume": "Novo", "Oficina Brumazul": "Novo", "Clínica Veterinária Bichoalto": "Respondeu",
-    "Cafeteria Grãoluar": "Abordado", "Marcenaria Cedronil": "Sem resposta", "Escola de Música Solfejar": "Agendado",
-    "Floricultura Folhastro": "Proposta enviada", "Cerâmica Barroluz": "Ganhou", "Pet Shop Patavento": "Perdeu"}
+CHAVE, CHAVE_V1 = f"invictus_crm:{AGENCIA}", "invictus_crm"
+DA_VERSAO_1 = {CHAVE_V1: ANTIGO["invictus_crm"]}
 IR = "rota => new Promise(foi => { addEventListener('hashchange', () => setTimeout(foi), { once: true }); location.hash = rota; })"
+
+# O que passa da borda da tela. A rua e, no tablet, o quadro rolam de lado de propósito.
+CORTADOS = """() => {
+  const rolam = [...document.querySelectorAll('.rua, .quadro')].filter(e => e.scrollWidth > e.clientWidth);
+  return [...document.querySelectorAll('body *')].filter(e => {
+    const { left, right, width } = e.getBoundingClientRect();
+    return width > 1 && (left < -1 || right > innerWidth + 1) && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+      && !e.closest('.ceu') && !rolam.some(r => r !== e && r.contains(e));
+  }).map(e => e.outerHTML.slice(0, 90));
+}"""
 
 
 def setUpModule():
@@ -73,15 +89,85 @@ def gerar(nome: str, leads: list[dict], env: str = QUEM_USA) -> str:
 
 def empresas() -> list[dict]:
     """As empresas da demonstração, sem o andamento delas: é o que uma busca traria."""
-    andamento = {"status", "notes", "activity", "followup_num", "motivo_perda", "outreach_state",
-                 "proximo_passo_em", "proximo_passo_tipo", "proximo_passo_nota"}
-    return [{campo: valor for campo, valor in lead.items() if campo not in andamento} for lead in DEMO["leads"]]
+    return [{campo: valor for campo, valor in lead.items() if campo not in DO_ANDAMENTO} for lead in DEMO["leads"]]
 
 
-def andamento() -> dict:
+def simples(texto: str) -> str:
+    """O nome como o CRM compara: sem acento, sem maiúscula e sem pontuação."""
+    return " ".join(re.findall("[a-z0-9]+", unicodedata.normalize("NFD", texto).encode("ascii", "ignore").decode().lower()))
+
+
+def andamento(chave: str = CHAVE) -> dict:
     """O que o navegador teria guardado de quem já vinha usando."""
-    return {"leads": {str(lead["id"]): {campo: valor for campo, valor in lead.items() if campo not in empresas()[0]}
-                      for lead in DEMO["leads"]}}
+    return {chave: {"leads": {str(lead["id"]): {
+        **{campo: lead[campo] for campo in DO_ANDAMENTO if campo in lead}, "id": str(lead["id"]), "nome": lead["nome"],
+        "quem": {"nome": simples(lead["nome"]), "cidade": simples(lead["cidade"])}} for lead in DEMO["leads"]}}}
+
+
+def por_etapa() -> dict[str, list[str]]:
+    return {etapa: sorted(lead["nome"] for lead in DEMO["leads"] if lead.get("status", "novo") == etapa) for etapa in ETAPAS}
+
+
+def textos(notas: list[dict]) -> list[str]:
+    return [nota["text"] for nota in notas]
+
+
+def ler_planilha(conteudo: bytes) -> list[dict]:
+    return list(csv.DictReader(io.StringIO(conteudo.decode("utf-8-sig"), newline=""), delimiter=";"))
+
+
+class Nuvem:
+    """Um Supabase de mentira, com o pouco da API dele que o CRM usa. As colunas são as do schema.sql."""
+
+    TABELA = (RAIZ / "supabase/schema.sql").read_text(encoding="utf-8").split("CREATE TABLE IF NOT EXISTS leads (")[1].split("\n);")[0]
+    COLUNAS = set(re.findall(r"^  ([a-z_]+) ", TABELA, re.M))
+    PASSA = {"eq": lambda tem, quer: str(tem) == quer, "is": lambda tem, quer: tem is None,
+             "in": lambda tem, quer: str(tem) in quer.strip("()").split(","),
+             "gt": lambda tem, quer: tem > (datetime.fromisoformat(quer.replace("Z", "+00:00")) if isinstance(tem, datetime) else quer)}
+
+    def __init__(self, leads):
+        self.minuto, self.no_ar, self.no_meio, self.gravados = 0, True, None, []
+        self.linhas = {lead["nome"]: {
+            **dict.fromkeys(self.COLUNAS), "id": f"linha-{n:02}", "external_id": str(lead["id"]), "agencia": AGENCIA,
+            "nome": lead["nome"], "cidade": lead["cidade"], "status": "novo", "notes": [], "activity": [],
+            "updated_at": self.agora()} for n, lead in enumerate(leads)}
+
+    def agora(self):
+        self.minuto += 1
+        return f"2026-12-20T{10 + self.minuto // 60}:{self.minuto % 60:02}:00.123456+00:00"
+
+    def gravar(self, nome, corpo):
+        self.linhas[nome].update(corpo, updated_at=self.agora())
+
+    def __call__(self, rota):
+        if not self.no_ar:
+            return rota.abort()
+        pedido, liberado = rota.request, {f"Access-Control-Allow-{nome}": "*" for nome in ("Origin", "Headers", "Methods")}
+        if pedido.method == "OPTIONS":
+            return rota.fulfill(status=204, headers=liberado)
+        if pedido.method == "PATCH" and self.no_meio:  # outro computador grava entre a leitura e a gravação daqui
+            de_la, self.no_meio = self.no_meio, None
+            self.gravar(*de_la)
+        procura = {nome: valor[0] for nome, valor in parse_qs(urlsplit(pedido.url).query).items()}
+        colunas, limite = procura.pop("select", "*").split(","), int(procura.pop("limit", 1000))
+        procura.pop("order", None)
+        estranhas = (set(procura) | set(colunas) | set(pedido.method == "PATCH" and pedido.post_data_json or [])) - {"*"} - self.COLUNAS
+        if estranhas:
+            return rota.fulfill(status=400, json={"message": f"column {estranhas} does not exist"}, headers=liberado)
+        achadas = [linha for linha in self.linhas.values() if all(self.serve(linha[campo], quer) for campo, quer in procura.items())]
+        achadas = sorted(achadas, key=lambda linha: linha["id"])[:limite]
+        if pedido.method == "PATCH":
+            for linha in achadas:
+                self.gravados.append(pedido.post_data_json)
+                self.gravar(linha["nome"], pedido.post_data_json)
+        colunas = sorted(self.COLUNAS) if colunas == ["*"] else colunas
+        return rota.fulfill(json=[{campo: linha[campo] for campo in colunas} for linha in achadas], headers=liberado)
+
+    def serve(self, tem, quer):
+        qual, _, valor = quer.partition(".")
+        if qual == "gt" and re.match(r"\d{4}-\d\d-\d\dT", str(tem)):
+            tem = datetime.fromisoformat(tem)
+        return self.PASSA[qual](tem, valor)
 
 
 class CrmTests(unittest.TestCase):
@@ -93,66 +179,254 @@ class CrmTests(unittest.TestCase):
             has_touch=toque, reduced_motion="reduce", offline=sem_internet, accept_downloads=True)
         self.addCleanup(contexto.close)
         contexto.set_default_timeout(6000)
+        contexto.clock.set_fixed_time(datetime.fromisoformat(agora))
         if nuvem:
             contexto.route("https://nuvem.example/**", nuvem)
         if salvo:
-            texto = json.dumps(json.dumps(salvo))
-            contexto.add_init_script(f"if (!localStorage.length) localStorage.setItem('invictus_crm', {texto})")
-        pagina = contexto.new_page()
-        pagina.clock.set_fixed_time(datetime.fromisoformat(agora))
+            em_texto = json.dumps({chave: json.dumps(valor, ensure_ascii=False) for chave, valor in salvo.items()})
+            contexto.add_init_script(f"if (!localStorage.length) Object.assign(localStorage, {em_texto})")
         self.erros, self.pedidos = [], []
+        return self.aba(contexto, url)
+
+    def aba(self, contexto, url):
+        pagina = contexto.new_page()
         pagina.on("pageerror", lambda erro: self.erros.append(str(erro)))
         pagina.on("console", lambda linha: self.erros.append(linha.text) if linha.type in ("error", "warning") else None)
         pagina.on("request", lambda p: self.pedidos.append(p.url) if p.url.startswith("http") else None)
         pagina.goto(url)
         return pagina
 
-    def guardado(self, pagina, id_empresa):
-        return pagina.evaluate("id => JSON.parse(localStorage.invictus_crm).leads[id]", str(id_empresa))
+    def cru(self, pagina, chave):
+        return pagina.evaluate("chave => localStorage.getItem(chave)", chave)
+
+    def guardado(self, pagina, chave=CHAVE):
+        return json.loads(self.cru(pagina, chave))
 
     def na_coluna(self, pagina, etapa):
+        """Os nomes que a coluna mostra. No celular aparece uma coluna por vez."""
+        if pagina.viewport_size["width"] < 700:
+            pagina.locator(f".etapas [data-qual={etapa}]").click()
         return pagina.locator(f".col[data-etapa={etapa}] .item-nome").all_inner_texts()
 
-    def test_todas_as_telas_em_todas_as_larguras(self):
-        com_dados = [*TELAS, *(f"lista/3/{guia}" for guia in GUIAS)]
-        casos = (("cheio", gerar("cheio", empresas()), andamento(), com_dados), ("vazio", gerar("vazio", []), None, TELAS))
-        for nome, url, salvo, rotas in casos:
-            for largura in LARGURAS:
-                pagina = self.abrir(url + "#nenhuma", largura, salvo=salvo)
-                for rota in rotas:
-                    with self.subTest(dados=nome, largura=largura, rota=rota):
-                        pagina.evaluate(IR, rota)
-                        tela, _, resto = rota.partition("/")
-                        self.assertTrue(pagina.locator("#palco").inner_text().strip())
-                        self.assertEqual(pagina.locator(f"[data-qual={tela}][aria-current=page]:visible").count(), 1)
-                        self.assertEqual(pagina.locator("#ficha").is_visible(), bool(resto))
-                        sobra = pagina.evaluate("document.documentElement.scrollWidth - innerWidth")
-                        self.assertLessEqual(sobra, 0, "a página passou da largura da tela")
-                self.assertEqual((self.erros, self.pedidos), ([], []))
+    def na_lista(self, pagina):
+        """Nome e etapa de cada linha da Lista, na ordem da tela."""
+        return [(linha.locator(".nome").inner_text(), linha.locator(".et").get_attribute("aria-label").split(".")[0])
+                for linha in pagina.locator("#palco tbody tr").all()]
 
-    def test_andamento_da_versao_1_4_1_continua_igual(self):
+    def menu(self, pagina, item):
+        pagina.get_by_role("button", name="Mais opções").click()
+        pagina.locator("#janela").get_by_role("button", name=item).click()
+
+    def baixar(self, pagina, clicar):
+        with pagina.expect_download() as espera:
+            clicar()
+        return Path(espera.value.path()).read_bytes(), espera.value.suggested_filename
+
+    def abrir_copia(self, pagina, conteudo: bytes):
+        with pagina.expect_file_chooser() as escolha:
+            self.menu(pagina, "Abrir cópia de segurança")
+        escolha.value.set_files({"name": "copia.json", "mimeType": "application/json", "buffer": conteudo})
+
+    def mover(self, pagina, etapa):
+        pagina.keyboard.press("m")
+        pagina.locator("#janela").get_by_role("button", name=etapa).click()
+
+    def avisou(self, pagina, texto):
+        pagina.locator("#aviso.visivel").get_by_text(texto).wait_for()
+
+    # ---------- O que cada tela mostra ----------
+
+    def conferir_tela(self, pagina, rota, largura):
+        """O conteúdo de cada tela, com as empresas da demonstração, e os comandos que precisam estar ao alcance."""
+        palco, corpo = pagina.locator("#palco"), pagina.locator("#f-corpo")
+        comandos = [pagina.get_by_role("button", name=nome) for nome in ("Buscar empresa", "Mais opções")]
+        if rota == "hoje":
+            self.assertEqual(palco.locator("h1").inner_text(), "Dois atrasados e dois para hoje")
+            self.assertEqual(palco.locator(".foco h2").inner_text(), "Floricultura Folhastro")
+            self.assertEqual(palco.get_by_text("Próximos dias").count(), 1)
+            dias = palco.locator(".bloco [data-acao=dia]")
+            if largura < 1024:  # em tela estreita, a agenda mostra um dia por vez
+                dias.nth(1).click()
+            self.assertTrue(palco.locator(".bloco").get_by_text("Estúdio de Pilates Gestoleve").is_visible())
+            botoes = "WhatsApp", "Feito", "Adiar para amanhã", "Pular"
+            comandos += [palco.locator(".foco").get_by_text(nome, exact=True) for nome in botoes]
+        elif rota == "quadro":
+            contador = ".etapas [data-qual={}] .n" if largura < 700 else ".col[data-etapa={}] strong"
+            for etapa, nomes in por_etapa().items():
+                self.assertEqual(palco.locator(contador.format(etapa)).inner_text(), str(len(nomes)), etapa)
+                if largura < 700 or etapa not in ("sem_resposta", "perdeu"):  # estas duas começam recolhidas
+                    self.assertEqual(sorted(self.na_coluna(pagina, etapa)), nomes)
+                    self.assertEqual(palco.locator(f".col[data-etapa={etapa}] .item-mover").count(), len(nomes))
+            comandos.append(palco.locator(".item-mover" if largura < 700 else ".item-nome").first)  # com mouse, o cartão se arrasta
+        elif rota == "lista":
+            esperado = sorted(DEMO["leads"], key=lambda lead: -lead["priority_score"])
+            self.assertEqual(self.na_lista(pagina), [(lead["nome"], ETAPAS[lead.get("status", "novo")]) for lead in esperado])
+            comandos += [palco.locator("tbody .nome").first, palco.locator("tbody .et").first]
+        elif rota == "funil":
+            self.assertEqual(palco.locator("h1").inner_text().replace("\xa0", " "), "De 17 empresas abordadas, 11 responderam")
+            self.assertEqual(palco.locator(".passo-nome strong").all_inner_texts(), ["24", "17", "11", "7", "4", "2"])
+            comandos.append(palco.get_by_role("button", name="Ver na Lista: Ganhou, 2"))
+        else:
+            lead, guia = DEMO["leads"][1], rota.split("/")[2]
+            self.assertEqual(pagina.locator("#f-titulo").inner_text(), lead["nome"])
+            aparece = {"geral": [lead["rapport_humano"][0], lead["gancho_dor"][0], lead["endereco_completo"]],
+                       "rapport": lead["rapport_humano"], "dor": lead["gancho_dor"], "mensagens": ["Rascunho"],
+                       "atividade": [lead["notes"][0]["text"], lead["activity"][0]["msg"]]}
+            for texto in aparece[guia]:
+                self.assertIn(texto, corpo.inner_text())
+            comandos = [pagina.get_by_role("tab", name=nome) for nome in GUIAS.values()]
+            comandos += [pagina.get_by_role("button", name=nome) for nome in ("Fechar ficha", "Próxima empresa")]
+            if guia == "mensagens":
+                escrito = [campo.input_value() for campo in corpo.locator("textarea").all()]
+                self.assertEqual(escrito, [rascunho["message"] for rascunho in lead["outreach_drafts"]])
+                comandos.append(corpo.get_by_role("button", name="Aprovar").first)
+            if guia == "atividade":
+                comandos.append(corpo.get_by_role("button", name="Salvar nota"))
+        return comandos
+
+    def conferir_vazia(self, pagina, rota, largura):
+        palco = pagina.locator("#palco")
+        self.assertEqual(palco.locator("h1").inner_text(), "A rua está pronta. Faltam as empresas")
+        for comando in ("python merge.py", "python consolidate_v2.py", "python build_html_v2.py"):
+            self.assertTrue(palco.locator("li").get_by_text(comando, exact=True).is_visible(), comando)
+        self.assertTrue(palco.locator("li").get_by_text("python extrator.py").is_visible())
+        return [pagina.get_by_role("button", name="Mais opções")]
+
+    def percorrer(self, url, rotas, conferir, salvo=None):
+        for largura in LARGURAS:
+            pagina = self.abrir(url + "#nenhuma", largura, salvo=salvo)
+            for rota in rotas:
+                with self.subTest(largura=largura, rota=rota):
+                    pagina.evaluate(IR, rota)
+                    self.assertEqual(pagina.locator(f"[data-qual={rota.partition('/')[0]}][aria-current=page]:visible").count(), 1)
+                    self.assertEqual(pagina.locator("#ficha").is_visible(), "/" in rota)
+                    for comando in conferir(pagina, rota, largura):
+                        comando.click(trial=True)  # à vista, parado, ligado e sem nada por cima
+                    self.assertNotRegex(pagina.locator("body").inner_text(), r"undefined|NaN|\[object|\bnull\b")
+                    self.assertEqual(pagina.evaluate(CORTADOS), [], "passou da borda da tela")
+            self.assertEqual((self.erros, self.pedidos), ([], []))
+
+    def test_todas_as_telas_em_todas_as_larguras(self):
+        self.percorrer(gerar("cheio", empresas()), ("hoje", "quadro", "lista", "funil"), self.conferir_tela, andamento())
+
+    def test_todas_as_guias_da_ficha_em_todas_as_larguras(self):
+        self.percorrer(gerar("cheio", empresas()), [f"lista/2/{guia}" for guia in GUIAS], self.conferir_tela, andamento())
+
+    def test_crm_vazio_em_todas_as_larguras(self):
+        self.percorrer(gerar("vazio", []), ("hoje", "quadro", "lista", "funil"), self.conferir_vazia)
+
+    def test_filtro_sem_resultado_e_funil_que_abre_a_lista(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#lista", salvo=andamento())
+        filtro = pagina.get_by_role("searchbox", name="Filtrar empresas")
+        filtro.fill("zzz")
+        self.assertEqual(self.na_lista(pagina), [])
+        self.assertTrue(pagina.get_by_text("Nenhuma empresa com estes filtros.").is_visible())
+        filtro.fill("clinica")  # sem acento também acha
+        self.assertEqual([nome for nome, _ in self.na_lista(pagina)], ["Clínica Veterinária Bichoalto"])
+        pagina.get_by_role("button", name="Limpar").click()
+        self.assertEqual(len(self.na_lista(pagina)), 24)
+        pagina.evaluate(IR, "funil")
+        pagina.get_by_role("button", name="Ver na Lista: Ganhou, 2").click()
+        self.assertEqual(sorted(self.na_lista(pagina)), [(nome, "Ganhou") for nome in por_etapa()["ganhou"]])
+        self.assertEqual(self.erros, [])
+
+    def test_funil_lembra_ate_onde_a_conversa_chegou(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#lista/1")
+        for etapa in ("Abordado", "Respondeu", "Novo"):
+            self.mover(pagina, etapa)
+        pagina.evaluate(IR, "funil")
+        self.assertEqual(pagina.locator("#palco h1").inner_text().replace("\xa0", " "), "De 1 empresa abordada, 1 respondeu")
+        pagina.evaluate(IR, "lista/2/atividade")
+        pagina.locator("#f-corpo textarea").fill("Só atende de manhã")
+        pagina.get_by_role("button", name="Salvar nota").click()
+        linha = pagina.locator("#palco tbody tr", has_text="Clínica Veterinária Bichoalto")
+        self.assertIn("Só atende de manhã", linha.locator(".c-atividade").inner_text())
+        pagina.keyboard.press("Escape")
+        pagina.evaluate(IR, "funil")
+        self.assertEqual(pagina.locator(".dias > div").last.get_attribute("title"), "Qui, 24 dez: 2 empresas")
+        self.assertEqual(self.erros, [])
+
+    def test_dados_estranhos_nao_quebram_nenhuma_tela(self):
+        estranhas = [
+            {"id": 1, "nome": "Oficina Brumazul", "socios_cnpj": {}, "dono": {}, "rapport_humano": "Só um texto", "gancho_dor": {},
+             "instagram": "@brumazul", "outreach_drafts": {}, "maps_nota": "4,7", "priority_score": "alta",
+             "cidade": ["Vila Inventada"], "site": {"url": "x"}},
+            {"id": 1, "nome": {}, "socios_cnpj": [{}, None, "Ana Prado"], "instagram": [],
+             "outreach_drafts": [{}, None, {"variant": "direta", "message": None}]},
+            {"nome": "<img src=x onerror=alert(1)>", "telefone": 5500900000003, "maps_url": "javascript:alert(1)"}, None, "texto solto"]
+        pagina = self.abrir(gerar("estranho", estranhas) + "#nenhuma")
+        fichas = [f"lista/{numero}/{guia}" for numero in ("1", "1-2", "linha-3") for guia in GUIAS]
+        for rota in ("hoje", "quadro", "funil", "lista", *fichas):
+            with self.subTest(rota=rota):
+                pagina.evaluate(IR, rota)
+                self.assertNotRegex(pagina.locator("body").inner_text(), r"undefined|NaN|\[object|\bnull\b")
+                self.assertEqual(pagina.locator("#ficha").is_visible(), "/" in rota)
+        nomes = [nome for nome, _ in self.na_lista(pagina)]
+        self.assertEqual(nomes, ["Oficina Brumazul", "Empresa sem nome", "<img src=x onerror=alert(1)>"])
+        self.assertEqual(pagina.locator("a[href^=javascript]").count(), 0)
+        self.assertEqual((self.erros, self.pedidos), ([], []))
+
+    # ---------- Conversas da versão 1 ----------
+
+    def test_conversas_da_versao_1_vem_depois_de_conferidas(self):
         antes = ANTIGO["invictus_crm"]["leads"]
-        pagina = self.abrir(gerar("antigo", ANTIGO["leads"]) + "#lista", salvo=ANTIGO["invictus_crm"], agora="2026-12-22T10:00:00")
-        self.assertEqual({linha.locator(".nome").inner_text(): linha.locator(".et").get_attribute("aria-label").split(".")[0]
-                          for linha in pagina.locator("#palco tbody tr").all()}, ETAPAS_DO_ANTIGO)
+        etapas = {lead["nome"]: ETAPAS[antes[str(lead["id"])]["status"]] for lead in ANTIGO["leads"]}
+        self.assertEqual(sorted(set(etapas.values())), sorted(ETAPAS.values()), "o arquivo de exemplo tem uma empresa em cada etapa")
+        pagina = self.abrir(gerar("antigo", ANTIGO["leads"]) + "#lista", salvo=DA_VERSAO_1, agora="2026-12-22T10:00:00")
+        janela, velha = pagina.locator("#janela"), self.cru(pagina, CHAVE_V1)
+        self.assertIn("8 conversas da versão anterior", janela.inner_text())
+        self.assertIn("Clínica Veterinária Bichoalto\nRespondeu · 2 notas\n" + antes["3"]["notes"][0]["text"], janela.inner_text())
+        self.assertIn("E mais 3 empresas.", janela.inner_text())
+        self.assertEqual({etapa for _, etapa in self.na_lista(pagina)}, {"Novo"}, "antes de conferir, nada entra")
+        janela.get_by_role("button", name="São essas, trazer").click()
+        self.avisou(pagina, "8 conversas trazidas.")
+        for volta in ("na hora", "ao reabrir"):
+            with self.subTest(volta=volta):
+                self.assertEqual(dict(self.na_lista(pagina)), etapas)
+                self.assertFalse(janela.is_visible())
+                self.assertEqual(self.cru(pagina, CHAVE_V1), velha, "a versão 1 continua com o que é dela")
+                pagina.reload()
         pagina.get_by_role("button", name="Clínica Veterinária Bichoalto", exact=True).click()
         pagina.get_by_role("tab", name="Atividade").click()
-        for nota in antes["3"]["notes"]:
-            self.assertIn(nota["text"], pagina.locator("#f-corpo").inner_text())
         pagina.locator("#f-corpo textarea").fill("Pediu para ligar cedo")
         pagina.get_by_role("button", name="Salvar nota").click()
-        depois = self.guardado(pagina, 3)
-        self.assertEqual([nota["text"] for nota in depois["notes"]], ["Pediu para ligar cedo", *(n["text"] for n in antes["3"]["notes"])])
-        for id_empresa, registro in antes.items():
-            novo = self.guardado(pagina, id_empresa) or {"status": "novo", "activity": []}  # sem andamento, nada é gravado
+        depois = self.guardado(pagina)["leads"]
+        self.assertEqual(textos(depois["3"]["notes"]), ["Pediu para ligar cedo", *textos(antes["3"]["notes"])])
+        for numero, registro in antes.items():
+            novo = depois.get(numero) or {"status": "novo", "activity": []}  # sem andamento, nada é gravado
             for campo in ("status", "proximo_passo_em", "motivo_perda"):
-                self.assertEqual(novo.get(campo) or "", registro.get(campo) or "", (id_empresa, campo))
+                self.assertEqual(novo.get(campo) or "", registro.get(campo) or "", (numero, campo))
             self.assertEqual(novo["activity"], registro["activity"])
         self.assertEqual(self.erros, [])
+
+    def test_lista_renumerada_nao_entrega_a_conversa_a_outra_empresa(self):
+        trocadas = [{**lead, "id": numero} for numero, lead in enumerate(reversed(ANTIGO["leads"]), 1)]
+        pagina = self.abrir(gerar("renumerado", trocadas) + "#lista", salvo=DA_VERSAO_1, agora="2026-12-22T10:00:00")
+        janela, velha = pagina.locator("#janela"), self.cru(pagina, CHAVE_V1)
+        esta = trocadas[2]["nome"] + "\nRespondeu · 2 notas"
+        self.assertIn(esta, janela.inner_text(), "a pessoa vê o nome de hoje ao lado da nota antiga")
+        janela.get_by_role("button", name="Não são essas").click()
+        self.avisou(pagina, "Elas continuam guardadas.")
+        pagina.reload()
+        self.assertFalse(janela.is_visible(), "respondeu uma vez, não pergunta de novo")
+        self.assertEqual({etapa for _, etapa in self.na_lista(pagina)}, {"Novo"})
+        self.assertEqual(self.cru(pagina, CHAVE_V1), velha)
+        self.menu(pagina, "Conversas da versão anterior")
+        self.assertIn("8 conversas da versão anterior", janela.inner_text())
+        self.assertEqual(self.erros, [])
+
+    # ---------- Usar no dia a dia ----------
 
     def test_teclado(self):
         pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento())
         titulo = pagina.locator("#f-titulo")
+        if NAVEGADOR.browser_type.name == "webkit":  # no Safari, a tecla Tab pula os links
+            pagina.locator("a.pular").focus()
+        else:
+            pagina.keyboard.press("Tab")
+        self.assertEqual(pagina.evaluate("document.activeElement.textContent"), "Ir para o conteúdo")
+        pagina.keyboard.press("Enter")
+        self.assertEqual(pagina.evaluate("[document.activeElement.id, location.hash]"), ["palco", "#quadro"])
         pagina.keyboard.press("/")
         pagina.keyboard.type("graoluar")
         pagina.keyboard.press("Enter")
@@ -161,12 +435,10 @@ class CrmTests(unittest.TestCase):
         pagina.keyboard.press("ArrowRight")
         self.assertEqual(pagina.locator("[role=tab][aria-selected=true]").get_attribute("aria-label"), "Rapport")
         pagina.keyboard.press("j")
-        seguinte = titulo.inner_text()
-        self.assertNotEqual(seguinte, "Cafeteria Grãoluar")
+        self.assertNotEqual(titulo.inner_text(), "Cafeteria Grãoluar")
         pagina.keyboard.press("k")
         self.assertEqual(titulo.inner_text(), "Cafeteria Grãoluar")
-        pagina.keyboard.press("m")
-        pagina.locator("#janela").get_by_role("button", name="Respondeu").click()
+        self.mover(pagina, "Respondeu")
         self.assertIn("Cafeteria Grãoluar", self.na_coluna(pagina, "respondeu"))
         pagina.keyboard.press("Control+z")
         self.assertIn("Cafeteria Grãoluar", self.na_coluna(pagina, "abordado"))
@@ -177,16 +449,25 @@ class CrmTests(unittest.TestCase):
     def test_arrastar_no_quadro_e_reabrir(self):
         pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento())
         cartao = pagina.locator(".col[data-etapa=novo] .item").first
-        nome, de, para = cartao.locator(".item-nome").inner_text(), cartao.bounding_box(), pagina.locator(".col[data-etapa=abordado]").bounding_box()
+        nome, de = cartao.locator(".item-nome").inner_text(), cartao.bounding_box()
+        para = pagina.locator(".col[data-etapa=abordado]").bounding_box()
         pagina.mouse.move(de["x"] + 30, de["y"] + 14)
         pagina.mouse.down()
         pagina.mouse.move(de["x"] + 60, de["y"] + 40, steps=3)
         pagina.mouse.move(para["x"] + 40, para["y"] + 120, steps=5)
         pagina.mouse.up()
-        pagina.wait_for_function("nome => [...document.querySelectorAll('.col[data-etapa=abordado] .item-nome')].some(e => e.innerText === nome)", arg=nome)
+        pagina.locator(".col[data-etapa=abordado]").get_by_text(nome, exact=True).wait_for()
+        cartao = pagina.locator(".col[data-etapa=respondeu] .item").first
+        de = cartao.bounding_box()
+        pagina.mouse.move(de["x"] + 30, de["y"] + 14)
+        pagina.mouse.down()
+        pagina.mouse.move(de["x"] + 90, de["y"] + 60, steps=3)
+        pagina.mouse.move(de["x"] + 34, de["y"] + 14, steps=3)
+        pagina.mouse.up()  # desistiu: soltou no mesmo lugar
+        pagina.evaluate("() => new Promise(foi => setTimeout(foi, 50))")
         self.assertFalse(pagina.locator("#ficha").is_visible(), "soltar o cartão não abre a ficha")
         pagina.reload()
-        self.assertIn(nome, self.na_coluna(pagina, "abordado"))
+        self.assertEqual([etapa for etapa in ETAPAS if nome in self.na_coluna(pagina, etapa)], ["abordado"])
         self.assertEqual(self.erros, [])
 
     def test_toque_no_tablet_e_no_celular(self):
@@ -200,7 +481,10 @@ class CrmTests(unittest.TestCase):
                 pagina.get_by_role("button", name="Fechar ficha").tap()
                 cartao.locator(".item-mover").tap()
                 pagina.locator("#janela").get_by_role("button", name="Agendado").tap()
-                self.assertNotIn(nome, self.na_coluna(pagina, "abordado"))
+                for _ in ("na hora", "ao reabrir"):
+                    onde = [etapa for etapa in ETAPAS for item in self.na_coluna(pagina, etapa) if item == nome]
+                    self.assertEqual(onde, ["agendado"], "aparece uma vez só, na etapa escolhida")
+                    pagina.reload()
                 self.assertEqual(self.erros, [])
 
     def test_nome_da_empresa_sobe_para_o_topo_ao_rolar_a_ficha(self):
@@ -225,72 +509,257 @@ class CrmTests(unittest.TestCase):
         self.assertEqual(aviso.count(), 0)
         self.assertEqual(self.erros, [])
 
-    def test_planilha_copia_de_seguranca_e_zerar(self):
-        pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento())
-        ganhou = sorted(self.na_coluna(pagina, "ganhou"))
+    def test_proximo_passo_datas_e_texto_comecado(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#lista/1", agora="2027-01-31T10:00:00")
+        o_que, quando = pagina.locator("#ficha [name=tipo]"), pagina.locator("#ficha [name=em]")
+        pagina.get_by_role("button", name="Marcar").click()
+        o_que.fill("Visita")
+        pagina.get_by_role("button", name="Em um mês").click()
+        self.assertEqual((o_que.input_value(), quando.input_value()), ("Visita", "2027-02-28"), "fevereiro não tem dia 31")
+        pagina.get_by_role("button", name="Cancelar").click()
+        pagina.get_by_role("button", name="Marcar").click()
+        self.assertEqual((o_que.input_value(), quando.input_value()), ("", ""), "cancelar joga o texto fora")
+        o_que.fill("Visita")
+        pagina.reload()
+        pagina.get_by_role("button", name="Marcar").click()
+        self.assertEqual(o_que.input_value(), "Visita", "fechar a página no meio não perde o que estava escrito")
+        pagina.get_by_role("button", name="Em uma semana").click()
+        pagina.get_by_role("button", name="Salvar", exact=True).click()
+        registro = self.guardado(pagina)["leads"]["1"]
+        self.assertEqual((registro["proximo_passo_tipo"], registro["proximo_passo_em"]), ("Visita", "2027-02-07"))
+        self.assertIn("Visita", pagina.locator("#palco tbody tr", has_text="Padaria Trigalume").locator(".c-passo").inner_text())
+        self.assertEqual(self.erros, [])
 
-        def baixar(*botoes):
-            for botao in botoes[:-1]:
-                pagina.get_by_role("button", name=botao).click()
-            with pagina.expect_download() as espera:
-                pagina.get_by_role("button", name=botoes[-1]).click()
-            return Path(espera.value.path()).read_text(encoding="utf-8-sig"), espera.value.suggested_filename
+    def test_mensagem_ajustada_e_aprovada(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#lista/1")
+        pagina.get_by_role("tab", name="Mensagens").click()
+        campo = pagina.locator("#f-corpo textarea").first
+        aprovar = pagina.locator("#f-corpo").get_by_role("button", name="Aprovar").first
+        caixa = aprovar.bounding_box()
+        self.assertLessEqual(caixa["y"] + caixa["height"], LARGURAS[1280], "o botão de aprovar cabe na tela ao abrir a guia")
+        original = campo.input_value()
+        campo.press("Control+Home")
+        pagina.keyboard.type("Oi, tudo bem? ")  # o cursor fica no lugar a cada letra
+        self.assertEqual(campo.input_value(), "Oi, tudo bem? " + original)
+        aprovar.click()
+        self.assertIn("Aprovado", pagina.locator("#f-corpo").inner_text())
+        pagina.reload()
+        self.assertEqual(campo.input_value(), "Oi, tudo bem? " + original)
+        self.assertIn("Aprovado", pagina.locator("#f-corpo").inner_text())
+        self.assertEqual(self.erros, [])
 
-        planilha, nome = baixar("Mais opções", "Baixar planilha")
+    # ---------- Planilha e cópia de segurança ----------
+
+    def test_planilha_traz_o_que_a_tela_mostra(self):
+        dificeis = [
+            {"id": 1, "nome": 'Café "Grãoluar"; pão & cia', "dono": "=HYPERLINK(x)", "cnpj": "00.000.000/0000-00",
+             "cidade": "Vila Inventada", "bairro": "Praça do Relógio, 10", "telefone": "+55 00 90000-0001",
+             "whatsapp_ativo": True, "priority_score": 90},
+            {"id": 2, "nome": " \n=1+1", "dono": "@fulano", "cidade": "-1-2", "bairro": "+1-2",
+             "whatsapp_ativo": False, "priority_score": 95}]
+        pagina = self.abrir(gerar("dificil", dificeis) + "#lista/1/atividade")
+        pagina.locator("#f-corpo textarea").fill('Linha um\nlinha dois; com "aspas"')
+        pagina.get_by_role("button", name="Salvar nota").click()
+        self.mover(pagina, "Abordado")
+        pagina.keyboard.press("Escape")
+        conteudo, nome = self.baixar(pagina, lambda: self.menu(pagina, "Baixar planilha"))
         self.assertTrue(nome.endswith(".csv"), nome)
-        self.assertEqual(len(planilha.strip().splitlines()), 1 + len(DEMO["leads"]))
-        copia, nome = baixar("Mais opções", "Zerar o andamento", "Baixar cópia e zerar")
-        self.assertTrue(nome.endswith(".json"), nome)
-        self.assertEqual(self.na_coluna(pagina, "ganhou"), [])
-        pagina.get_by_role("button", name="Mais opções").click()
-        with pagina.expect_file_chooser() as escolha:
-            pagina.get_by_role("button", name="Abrir cópia de segurança").click()
-        escolha.value.set_files({"name": "copia.json", "mimeType": "application/json", "buffer": copia.encode()})
-        pagina.get_by_role("button", name="Abrir cópia", exact=True).click()
-        self.assertEqual(sorted(self.na_coluna(pagina, "ganhou")), ganhou)
+        self.assertTrue(conteudo.startswith(b"\xef\xbb\xbf"), "a marca que faz o Excel ler os acentos")
+        conta, cafe = ler_planilha(conteudo)  # na ordem da Lista
+        esperado = {
+            "nome": 'Café "Grãoluar"; pão & cia', "dono": "'=HYPERLINK(x)", "cnpj": "00.000.000/0000-00",
+            "cidade": "Vila Inventada", "bairro": "Praça do Relógio", "telefone": "55 00 90000-0001", "wa_ativo": "sim",
+            "status": "Abordado", "notas": 'Linha um\nlinha dois; com "aspas"', "score_prioridade": "90"}
+        self.assertEqual({campo: cafe[campo] for campo in esperado}, esperado)
+        esperado = {"nome": "'=1+1", "dono": "'@fulano", "cidade": "'-1-2", "bairro": "'+1-2", "wa_ativo": "nao", "status": "Novo"}
+        self.assertEqual({campo: conta[campo] for campo in esperado}, esperado, "texto da internet não vira fórmula")
+        pagina.get_by_role("searchbox", name="Filtrar empresas").fill("cafe")
+        conteudo, _ = self.baixar(pagina, lambda: self.menu(pagina, "Baixar planilha"))
+        self.assertEqual([linha["id"] for linha in ler_planilha(conteudo)], ["1"])
         self.assertEqual((self.erros, self.pedidos), ([], []))
 
-    def test_nuvem(self):
-        linhas = {f"uuid-{lead['id']}": {
-            "id": f"uuid-{lead['id']}", "external_id": lead["id"], "nome": lead["nome"], "cidade": lead["cidade"],
-            "agencia": "Agência Exemplo", "status": "novo", "notes": [], "activity": [],
-            "updated_at": "2026-12-20T10:00:00+00:00"} for lead in empresas()}
-        gravados, no_ar = [], [True]
+    def test_zerar_e_voltar_pela_copia(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento())
 
-        def servidor(rota):
-            """Responde o que o CRM usa do Supabase: ler tudo, ler o que mudou, ler uma linha e gravar nela."""
-            if not no_ar[0]:
-                return rota.abort()
-            pedido, liberado = rota.request, {f"Access-Control-Allow-{nome}": "*" for nome in ("Origin", "Headers", "Methods")}
-            procura = {nome: valor[0] for nome, valor in parse_qs(urlsplit(pedido.url).query).items()}
-            escolhida = linhas.get(procura.get("id", "").removeprefix("eq."))
-            if pedido.method == "OPTIONS":
-                return rota.fulfill(status=204, headers=liberado)
-            if pedido.method == "PATCH":
-                gravados.append(pedido.post_data_json)
-                escolhida.update(pedido.post_data_json)
-            tudo = pedido.url.split("?")[0].endswith("/leads") and "updated_at" not in procura and procura.get("offset") == "0"
-            return rota.fulfill(json=[escolhida] if escolhida else list(linhas.values()) if tudo else [], headers=liberado)
+        def campos(registros):
+            return {numero: {campo: registro.get(campo) or None for campo in DO_ANDAMENTO} for numero, registro in registros.items()}
 
-        def mover(etapa):
-            pagina.keyboard.press("m")
-            pagina.locator("#janela").get_by_role("button", name=etapa).click()
+        antes = {numero: registro for numero, registro in andamento()[CHAVE]["leads"].items() if registro.get("status", "novo") != "novo"}
+        self.menu(pagina, "Zerar o andamento")
+        self.assertIn("17 empresas voltam para Novo", pagina.locator("#janela").inner_text())
+        copia, nome = self.baixar(pagina, pagina.get_by_role("button", name="Baixar cópia e zerar").click)
+        self.assertTrue(nome.endswith(".json"), nome)
+        self.avisou(pagina, "Andamento zerado.")
+        pagina.reload()
+        self.assertEqual(sorted(self.na_coluna(pagina, "novo")), sorted(lead["nome"] for lead in DEMO["leads"]))
+        self.abrir_copia(pagina, copia)
+        pagina.get_by_role("button", name="Abrir cópia", exact=True).click()
+        self.avisou(pagina, "17 empresas trazidas da cópia.")
+        self.assertEqual(campos(self.guardado(pagina)["leads"]), campos(antes))
+        pagina.reload()
+        for etapa in ("novo", "abordado", "respondeu", "agendado", "proposta", "ganhou"):
+            self.assertEqual(sorted(self.na_coluna(pagina, etapa)), por_etapa()[etapa])
+        self.assertEqual((self.erros, self.pedidos), ([], []))
 
-        pagina = self.abrir(gerar("nuvem", empresas(), NA_NUVEM) + "#quadro/1", nuvem=servidor)
-        situacao = pagina.locator(".nuvem")
+    def test_arquivo_que_nao_e_copia_nao_muda_nada(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento())
+        boa, _ = self.baixar(pagina, lambda: self.menu(pagina, "Salvar cópia de segurança"))
+        boa = json.loads(boa)
+        antes = pagina.evaluate("({ ...localStorage })"), pagina.locator("#palco").inner_text()
+        clinica = boa["leads"]["2"]
+        recusados = {
+            "lista de empresas": {"leads": DEMO["leads"]}, "vazio": None, "outro app": {**boa, "app": "outro"},
+            "guardados quebrados": {**boa, "guardados": {"x": 1}}, "empresa sem nome": {**boa, "leads": {"99": {"status": "novo"}}},
+            "etapa que não existe": {**boa, "leads": {"2": {**clinica, "status": "vip"}}}}
+        for nome, conteudo in recusados.items():
+            with self.subTest(arquivo=nome):
+                self.abrir_copia(pagina, json.dumps(conteudo).encode())
+                self.avisou(pagina, "Este arquivo não é uma cópia de segurança")
+                self.assertFalse(pagina.locator("#janela").is_visible())
+                self.assertEqual((pagina.evaluate("({ ...localStorage })"), pagina.locator("#palco").inner_text()), antes)
+                pagina.evaluate("sumirAviso()")
+        self.assertEqual((self.erros, self.pedidos), ([], []))
+
+    def test_copia_de_outra_agencia_avisa_antes(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento())
+        copia, _ = self.baixar(pagina, lambda: self.menu(pagina, "Salvar cópia de segurança"))
+        outra = self.abrir(gerar("outra-agencia", empresas(), QUEM_USA.replace(AGENCIA, "Agência Vizinha")) + "#lista/1/atividade")
+        outra.locator("#f-corpo textarea").fill("Só da vizinha")
+        outra.get_by_role("button", name="Salvar nota").click()
+        outra.keyboard.press("Escape")
+        self.abrir_copia(outra, copia)
+        outra.locator("#janela").get_by_text(f"Esta cópia foi salva com o nome “{AGENCIA}”").wait_for()
+        outra.get_by_role("button", name="Abrir cópia", exact=True).click()
+        self.avisou(outra, "17 empresas trazidas da cópia.")
+        registros = self.guardado(outra, "invictus_crm:Agência Vizinha")["leads"]
+        self.assertEqual((textos(registros["1"]["notes"]), registros["15"]["status"]), (["Só da vizinha"], "ganhou"))
+        self.assertEqual((self.erros, self.pedidos), ([], []))
+
+    # ---------- Duas abas, duas agências, pouco espaço ----------
+
+    def test_duas_abas_nao_se_atropelam(self):
+        rota = gerar("cheio", empresas()) + "#lista/1/atividade"
+        uma = self.abrir(rota)
+        outra = self.aba(uma.context, rota)
+        campo = "#f-corpo textarea"
+        uma.bring_to_front()  # o Firefox só aceita digitação na aba da frente
+        uma.locator(campo).press_sequentially("Gosta de café")
+        outra.bring_to_front()
+        outra.locator(campo).fill("Ligou de volta")
+        outra.get_by_role("button", name="Salvar nota").click()
+        uma.locator("#f-corpo").get_by_text("Ligou de volta").wait_for()
+        uma.bring_to_front()
+        self.assertEqual(uma.locator(campo).input_value(), "Gosta de café", "o texto começado continua aqui")
+        uma.get_by_role("button", name="Salvar nota").click()
+        outra.locator("#f-corpo").get_by_text("Gosta de café").wait_for()
+        self.mover(uma, "Respondeu")
+        outra.locator("#palco tbody tr").get_by_text("Respondeu").wait_for()
+        outra.bring_to_front()
+        outra.locator("#f-titulo").click()
+        self.mover(outra, "Agendado")
+        uma.locator("#palco tbody tr").get_by_text("Agendado").wait_for()
+        uma.bring_to_front()
+        uma.locator("#f-titulo").click()
+        uma.keyboard.press("Control+z")
+        self.avisou(uma, "Esta empresa mudou depois disso, então nada foi desfeito.")
+        for pagina in (uma, outra):
+            pagina.reload()
+            self.assertEqual(dict(self.na_lista(pagina))["Padaria Trigalume"], "Agendado")
+            for nota in ("Ligou de volta", "Gosta de café"):
+                self.assertIn(nota, pagina.locator("#f-corpo").inner_text())
+        self.assertEqual(self.erros, [])
+
+    def test_andamento_com_outro_nome_de_agencia(self):
+        for resposta, ficam in (("Sim, trazer para cá", por_etapa()["ganhou"]), ("Não, manter separado", [])):
+            with self.subTest(resposta=resposta):
+                chave = "invictus_crm:Nome Antigo"
+                pagina = self.abrir(gerar("cheio", empresas()) + "#quadro", salvo=andamento(chave))
+                velha, pergunta = self.cru(pagina, chave), pagina.get_by_text("É a mesma agência?")
+                self.assertIn("17 empresas daqui têm andamento salvo com o nome “Nome Antigo”", pergunta.inner_text())
+                self.assertEqual(self.na_coluna(pagina, "ganhou"), [])
+                pagina.get_by_role("button", name=resposta).click()
+                for _ in ("na hora", "ao reabrir"):
+                    self.assertEqual(sorted(self.na_coluna(pagina, "ganhou")), ficam)
+                    self.assertEqual(pergunta.count(), 0)
+                    pagina.reload()
+                self.assertEqual(self.cru(pagina, chave), velha)
+                self.assertEqual(self.erros, [])
+
+    def test_navegador_sem_espaco_avisa_e_se_recupera(self):
+        pagina = self.abrir(gerar("cheio", empresas()) + "#lista/1/atividade")
+        pagina.evaluate("""() => {
+          for (let n = 4e6, i = 0; n >= 1;) try { localStorage.setItem(`ocupado-${i++}`, 'x'.repeat(n)); } catch (e) { n = n / 2 | 0; }
+        }""")
+        aviso = pagina.get_by_text("Este navegador não deixou gravar.")
+        for nota, sem_espaco in (("Não coube", True), ("Agora coube", False)):
+            pagina.locator("#f-corpo textarea").fill(nota)
+            pagina.get_by_role("button", name="Salvar nota").click()
+            self.assertEqual(aviso.is_visible(), sem_espaco)
+            pagina.evaluate("localStorage.removeItem('ocupado-0')")
+        pagina.reload()
+        for nota in ("Não coube", "Agora coube"):
+            self.assertIn(nota, pagina.locator("#f-corpo").inner_text())
+
+    # ---------- Nuvem ----------
+
+    def test_nuvem_recebe_e_devolve(self):
+        nuvem = Nuvem(empresas())
+        pagina = self.abrir(gerar("nuvem", empresas(), NA_NUVEM) + "#quadro/1/atividade", nuvem=nuvem)
+        situacao, padaria = pagina.locator(".nuvem"), nuvem.linhas["Padaria Trigalume"]
         situacao.get_by_text("Salvo na nuvem").wait_for()
-        mover("Respondeu")
+        self.assertEqual(nuvem.gravados, [], "abrir não grava nada")
+        self.mover(pagina, "Respondeu")
         situacao.get_by_text("Enviando").wait_for()
         situacao.get_by_text("Salvo na nuvem").wait_for()
-        self.assertEqual([gravado["status"] for gravado in gravados], ["respondeu"])
-        no_ar[0] = False
-        mover("Agendado")
+        self.assertEqual((len(nuvem.gravados), padaria["status"]), (1, "respondeu"))
+
+        de_la = {"t": 1798113600000, "text": "Fechou por telefone", "type": "note", "msg": "Fechou por telefone"}
+        nuvem.no_meio = "Padaria Trigalume", {"status": "ganhou", "notes": [de_la]}
+        pagina.locator("#f-corpo textarea").fill("Prefere falar à tarde")
+        pagina.get_by_role("button", name="Salvar nota").click()
+        situacao.get_by_text("Enviando").wait_for()
+        situacao.get_by_text("Salvo na nuvem").wait_for()
+        self.assertEqual(padaria["status"], "ganhou")
+        ficou = sorted(textos(padaria["notes"]))
+        self.assertEqual(ficou, ["Fechou por telefone", "Prefere falar à tarde"], "fica o que os dois fizeram")
+        self.assertIn("Fechou por telefone", pagina.locator("#f-corpo").inner_text())
+        self.assertIn("Padaria Trigalume", self.na_coluna(pagina, "ganhou"))
+
+        nuvem.no_ar = False
+        self.mover(pagina, "Agendado")
         situacao.get_by_text("1 mudança por enviar").wait_for()
-        self.assertEqual(self.guardado(pagina, 1)["status"], "agendado", "sem conexão, a mudança fica neste navegador")
-        no_ar[0] = True
+        pagina.reload()
+        self.assertIn("Padaria Trigalume", self.na_coluna(pagina, "agendado"), "sem conexão, a mudança fica neste navegador")
+        situacao.get_by_text("1 mudança por enviar").wait_for()
+        self.assertEqual(padaria["status"], "ganhou")
+        nuvem.no_ar = True
         situacao.click()
         situacao.get_by_text("Salvo na nuvem").wait_for()
-        self.assertEqual([gravado["status"] for gravado in gravados], ["respondeu", "agendado"])
+        self.assertEqual(padaria["status"], "agendado")
+
+    def test_nuvem_zerar(self):
+        nuvem = Nuvem(empresas())
+        for nome, etapa in (("Oficina Brumazul", "respondeu"), ("Cafeteria Grãoluar", "ganhou")):
+            nuvem.gravar(nome, {"status": etapa})
+        pagina = self.abrir(gerar("nuvem", empresas(), NA_NUVEM) + "#quadro", nuvem=nuvem)
+        pagina.locator(".nuvem").get_by_text("Salvo na nuvem").wait_for()
+        nuvem.no_ar = False
+        self.menu(pagina, "Zerar o andamento")
+        pagina.locator("#janela").get_by_text("Não deu para conferir a nuvem agora. Nada mudou.").wait_for()
+        pagina.keyboard.press("Escape")
+        nuvem.no_ar = True
+        nuvem.gravar("Padaria Trigalume", {"status": "agendado"})  # chegou de outro computador e ainda não apareceu aqui
+        self.menu(pagina, "Zerar o andamento")
+        zerar = pagina.get_by_role("button", name="Baixar cópia e zerar")
+        zerar.wait_for()
+        aviso = "3 empresas voltam para Novo, sem notas, datas nem histórico, aqui e na nuvem."
+        self.assertIn(aviso, pagina.locator("#janela").inner_text())
+        copia, _ = self.baixar(pagina, zerar.click)
+        self.avisou(pagina, "Andamento zerado.")
+        self.assertEqual({linha["status"] for linha in nuvem.linhas.values()}, {"novo"})
+        na_copia = sorted(registro["status"] for registro in json.loads(copia)["leads"].values())
+        self.assertEqual(na_copia, ["agendado", "ganhou", "respondeu"], "a cópia leva também o que chegou por último")
+        self.assertEqual(len(self.na_coluna(pagina, "novo")), 24)
 
 
 if __name__ == "__main__":
