@@ -192,6 +192,8 @@ O `PROMPT.md` tem três variáveis parametrizáveis:
 [CIDADE]      qualquer cidade do Brasil que esteja no Google Maps
 ```
 
+Preencha os três também no `.env`: eles aparecem no topo do CRM.
+
 Funciona para qualquer nicho local presente no Google Maps. O autor já
 testou em certificadoras digitais e oftalmologia; outros segmentos
 viáveis: clínicas odontológicas e veterinárias, autoescolas, estúdios de

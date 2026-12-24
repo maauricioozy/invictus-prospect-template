@@ -29,7 +29,7 @@ WA_AURORA, WA_HORIZONTE, WA_SERRA = "5531900000001", "5531900000002", "553190000
 
 VARIAVEIS_DO_PROJETO = (
     "PASTA_TRABALHO", "GOOGLE_PLACES_API_KEY", "EVOLUTION_API_URL", "EVOLUTION_API_KEY", "EVOLUTION_INSTANCE",
-    "OUTREACH_DRAFTS", "SUPABASE_URL", "SUPABASE_ANON_KEY", "AGENCIA", "SEGMENTO",
+    "OUTREACH_DRAFTS", "SUPABASE_URL", "SUPABASE_ANON_KEY", "AGENCIA", "SEGMENTO", "CIDADE",
 )
 
 GOOGLE_SIMULADO = """
@@ -290,6 +290,34 @@ class PipelineLocalTests(unittest.TestCase):
         self.assertIn(r"agencia: 'Caixa d\'Água & Filhos'", html)
         self.assertIn("<title>Prospecção</title>", html)
         self.assertIn('id="marca-nome"></span>', html)
+
+    def test_crm_leva_o_segmento_e_a_cidade(self):
+        (self.projeto / "leads_final.json").write_text('{"leads": []}', encoding="utf-8")
+        casos = (
+            ("SEGMENTO=\"Bares & Restaurantes\"\nCIDADE=\"Santa Bárbara d'Oeste\"\n",
+             "segmento: 'Bares & Restaurantes'", r"cidade: 'Santa Bárbara d\'Oeste'",
+             "CRM interno de prospecção: Bares &amp; Restaurantes em Santa Bárbara d&#x27;Oeste"),
+            ("CIDADE=Recife\n", "segmento: ''", "cidade: 'Recife'", "CRM interno de prospecção: Recife"),
+            ("", "segmento: ''", "cidade: ''", "CRM interno de prospecção"),
+        )
+        for env, segmento, cidade, descricao in casos:
+            with self.subTest(env=env):
+                (self.projeto / ".env").write_text(env, encoding="utf-8")
+                self.rodar("build_html_v2.py")
+                html = (self.projeto / "index.html").read_text(encoding="utf-8")
+                self.assertIn(segmento, html)
+                self.assertIn(cidade, html)
+                self.assertIn(f'<meta property="og:description" content="{descricao}">', html)
+                self.assertIn('id="trilha"></div>', html)
+
+    def test_demo_nao_leva_dados_do_env(self):
+        (self.projeto / "examples").mkdir()
+        shutil.copy(RAIZ / "examples/leads_demo.json", self.projeto / "examples")
+        (self.projeto / ".env").write_text("AGENCIA=Minha\nSEGMENTO=academias\nCIDADE=Recife\n", encoding="utf-8")
+        self.rodar("build_html_v2.py", "--demo")
+        html = (self.projeto / "examples/index.html").read_text(encoding="utf-8")
+        for campo in ("agencia", "segmento", "cidade"):
+            self.assertIn(f"{campo}: ''", html)
 
     def test_merge_sem_csv_diz_onde_procurou(self):
         saida = self.rodar("merge.py", codigo=1)

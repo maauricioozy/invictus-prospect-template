@@ -31,6 +31,8 @@ Execute as nove fases na ordem a seguir. Entre cada uma, apresente um resumo cur
 
 Os dados da rodada (`prospects/`, `lotes_v2/`, CSVs, JSONs e `index.html`) ficam na pasta do projeto. Se o `.env` definir `PASTA_TRABALHO`, leia e grave todos eles nessa pasta.
 
+Antes da Fase 01, confira no `.env` se `AGENCIA`, `SEGMENTO` e `CIDADE` são os deste pedido e corrija se não forem. Os três aparecem no topo do CRM.
+
 ### Fase 01 — Extração via Google Places
 
 Use o extrator Python disponível no template (`extrator.py`, um wrapper sobre Google Places Text Search v1).

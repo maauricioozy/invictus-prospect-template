@@ -6,7 +6,7 @@
 <title>Prospecção</title>
 <meta name="description" content="CRM interno de prospecção de leads">
 <meta property="og:title" content="Prospecção">
-<meta property="og:description" content="CRM interno - certificadoras BH">
+<meta property="og:description" content="__DESCRICAO__">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230A0A0A'/%3E%3Cpath d='M22 26h14v48H22zM43 26h14v34H43zM64 26h14v22H64z' fill='%233B82F6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -212,9 +212,10 @@
 
 <!-- TOPBAR FIXA -->
 <header class="fixed top-0 left-0 right-0 h-16 bg-[#0A0A0A]/95 backdrop-blur-md border-b border-line z-40">
-  <div class="h-full px-5 flex items-center gap-5">
+  <!-- Se falta largura, encolhe primeiro quem tem o flex-shrink maior: a busca, depois os números, por último a trilha. -->
+  <div class="h-full px-5 flex items-center gap-2 md:gap-3 xl:gap-5 whitespace-nowrap">
     <!-- Marca: iniciais e nome vêm da AGENCIA do .env (renderMarca). Sem ela, fica só "Prospecção". -->
-    <div class="flex items-center gap-2.5">
+    <div class="flex-shrink-0 flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
         <span class="font-display text-white text-sm" id="marca-iniciais">P</span>
       </div>
@@ -223,39 +224,35 @@
         <span class="hidden peer-empty:inline 2xl:inline text-ink-dim text-[13px] font-ui">Prospecção</span>
       </div>
     </div>
-    <!-- Breadcrumb -->
-    <div class="hidden md:flex items-center gap-2 text-[13px] text-ink-muted">
-      <svg class="w-3.5 h-3.5 text-ink-faded" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-      <span>Certificadoras</span>
-      <svg class="w-3.5 h-3.5 text-ink-faded" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-      <span class="text-ink">Belo Horizonte</span>
-    </div>
-    <!-- Stats inline -->
-    <div class="hidden lg:flex items-center gap-5 ml-2 text-[12px]" id="header-stats">
-      <!-- populado via JS -->
-    </div>
+    <!-- Trilha: SEGMENTO e CIDADE do .env (renderTrilha). Sem os dois, some. -->
+    <div class="hidden md:flex md:empty:hidden min-w-0 items-center gap-2 text-[13px] text-ink-muted" id="trilha"></div>
+    <!-- Números (renderHeaderStats): uma linha só, e o que não cabe inteiro desce para fora dela -->
+    <div class="hidden lg:flex flex-[1_99999_auto] min-w-0 h-5 flex-wrap content-start items-center overflow-hidden before:h-full" id="header-stats"></div>
     <!-- Search (abre palette) -->
-    <button id="btn-search" class="ml-auto flex items-center gap-2 px-3 py-2 bg-panel hover:bg-panel-hover border border-line hover:border-line-hover rounded-lg text-[13px] text-ink-muted transition-colors min-w-[200px] max-w-[280px]">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <span class="flex-1 text-left">Buscar lead ou ação</span>
-      <span class="flex items-center gap-1"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+    <button id="btn-search" title="Buscar lead ou ação (Ctrl K)" class="ml-auto flex-1 md:flex-[0_9999999999_auto] min-w-[36px] lg:min-w-[190px] max-w-[280px] h-9 px-2 flex flex-wrap content-start justify-center overflow-hidden bg-panel hover:bg-panel-hover border border-line hover:border-line-hover rounded-lg text-[13px] leading-[34px] text-ink-muted transition-colors">
+      <svg class="w-4 h-[34px] mx-px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span class="ml-2">Buscar</span>
+      <span class="ml-1">lead ou ação</span>
+      <span class="hidden md:flex items-center gap-1 h-[34px] leading-normal ml-auto pl-3"><kbd>Ctrl</kbd><kbd>K</kbd></span>
     </button>
     <!-- Acoes -->
-    <button id="btn-export" title="Exportar CSV" class="w-9 h-9 flex items-center justify-center bg-panel hover:bg-panel-hover border border-line hover:border-line-hover rounded-lg text-ink-muted hover:text-ink transition-colors">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-    </button>
-    <button id="btn-reset" title="Resetar pipeline" class="w-9 h-9 flex items-center justify-center bg-panel hover:bg-panel-hover border border-line hover:border-line-hover rounded-lg text-ink-muted hover:text-ink transition-colors">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-    </button>
-    <button id="btn-execucoes" title="Histórico de execuções" class="w-9 h-9 flex items-center justify-center bg-panel hover:bg-panel-hover border border-line hover:border-line-hover rounded-lg text-ink-muted hover:text-ink transition-colors hidden">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-    </button>
-    <button id="btn-theme" title="Tema" class="w-9 h-9 flex items-center justify-center bg-panel hover:bg-panel-hover border border-line hover:border-line-hover rounded-lg text-ink-muted hover:text-ink transition-colors">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    </button>
-    <div id="sync-indicator" title="Status do sync com a nuvem" class="hidden flex items-center gap-1.5 px-2.5 h-9 bg-panel border border-line rounded-lg">
-      <span id="sync-dot" class="w-2 h-2 rounded-full bg-ink-faded transition-colors"></span>
-      <span id="sync-label" class="text-[11px] text-ink-muted font-ui">Local</span>
+    <div class="flex-shrink-0 flex items-center gap-1 md:gap-2">
+      <button id="btn-export" title="Exportar CSV" class="w-9 h-9 flex items-center justify-center bg-panel hover:bg-panel-hover border border-line hover:border-line-hover rounded-lg text-ink-muted hover:text-ink transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button id="btn-reset" title="Resetar pipeline" class="w-9 h-9 flex items-center justify-center bg-panel hover:bg-panel-hover border border-line hover:border-line-hover rounded-lg text-ink-muted hover:text-ink transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <button id="btn-execucoes" title="Histórico de execuções" class="w-9 h-9 flex items-center justify-center bg-panel hover:bg-panel-hover border border-line hover:border-line-hover rounded-lg text-ink-muted hover:text-ink transition-colors hidden">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </button>
+      <button id="btn-theme" title="Tema" class="w-9 h-9 flex items-center justify-center bg-panel hover:bg-panel-hover border border-line hover:border-line-hover rounded-lg text-ink-muted hover:text-ink transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <div id="sync-indicator" title="Status do sync com a nuvem" class="hidden flex items-center gap-1.5 px-2.5 h-9 bg-panel border border-line rounded-lg">
+        <span id="sync-dot" class="w-2 h-2 rounded-full bg-ink-faded transition-colors"></span>
+        <span id="sync-label" class="hidden xl:inline min-w-[72px] text-[11px] text-ink-muted font-ui">Local</span>
+      </div>
     </div>
   </div>
 </header>
@@ -352,6 +349,7 @@
     supabaseAnonKey: '__SUPABASE_ANON_KEY__',
     agencia: '__AGENCIA__',
     segmento: '__SEGMENTO__',
+    cidade: '__CIDADE__',
   };
 </script>
 
@@ -406,6 +404,8 @@
     const lbl = document.getElementById('sync-label');
     if (dot) dot.style.background = color;
     if (lbl) lbl.textContent = label;
+    // Em tela menor aparece só a bolinha: o texto fica na dica.
+    document.getElementById('sync-indicator').title = `Nuvem: ${label}`;
   }
   function bumpPending(delta) {
     pendingWrites = Math.max(0, pendingWrites + delta);
@@ -1534,6 +1534,17 @@
   }
 
   // ==========================================================================
+  // TRILHA (segmento e cidade no topo)
+  // ==========================================================================
+  function renderTrilha() {
+    const partes = [CRM_CONFIG.segmento, CRM_CONFIG.cidade].filter(Boolean);
+    document.getElementById('trilha').innerHTML = partes.map(p => `
+      <svg class="flex-shrink-0 w-3.5 h-3.5 text-ink-faded" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+      <span class="truncate first-letter:uppercase max-w-[160px] 2xl:max-w-[220px] last:text-ink" title="${esc(p)}">${esc(p)}</span>
+    `).join('');
+  }
+
+  // ==========================================================================
   // COUNTERS + STATS
   // ==========================================================================
   function updateCounter() {
@@ -1554,11 +1565,11 @@
       { k: 'CNPJ', v: n_cnpj, c: '#F59E0B' },
     ];
     document.getElementById('header-stats').innerHTML = stats.map(s => `
-      <div class="flex items-baseline gap-1.5">
+      <div class="flex items-baseline gap-1.5 leading-4 px-3 border-l border-line">
         <span class="font-display font-bold text-[14px] nums" ${s.c ? `style="color:${s.c}"` : ''}>${s.v}</span>
         <span class="text-[11px] text-ink-dim font-ui">${s.k}</span>
       </div>
-    `).join('<span class="w-px h-4 bg-line"></span>');
+    `).join('');
   }
 
   // ==========================================================================
@@ -1744,6 +1755,7 @@
     if (state.theme === 'light') document.body.classList.add('light');
     // Render inicial
     renderMarca();
+    renderTrilha();
     renderHeaderStats();
     renderKanban();
     initFilters();

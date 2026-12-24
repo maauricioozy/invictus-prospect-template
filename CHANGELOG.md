@@ -4,6 +4,19 @@ Todas as mudanças notáveis deste projeto são registradas aqui. O formato
 segue [Keep a Changelog](https://keepachangelog.com/) e o projeto adere
 ao [SemVer](https://semver.org/).
 
+## [1.4.1] - 2026-12-23
+
+### Corrigido
+- O topo do CRM mostra o `SEGMENTO` e a `CIDADE` do `.env`. Antes dizia sempre
+  "Certificadoras > Belo Horizonte". Sem os dois, essa parte some.
+- A descrição que aparece ao compartilhar o link do CRM segue os mesmos valores.
+- O topo do CRM cabe na tela, do celular ao monitor largo. Antes, a busca e os
+  botões podiam ficar para fora. Quando falta espaço, a busca encolhe primeiro
+  e os números saem inteiros, sem corte no meio.
+
+### Alterado
+- Os guias pedem para preencher `SEGMENTO` e `CIDADE` antes de rodar.
+
 ## [1.4.0] - 2026-12-23
 
 ### Adicionado

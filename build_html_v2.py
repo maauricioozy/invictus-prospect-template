@@ -9,7 +9,9 @@ Gera o `index.html` final substituindo placeholders no `template_crm.html`:
     __SUPABASE_URL__     -> SUPABASE_URL (do .env, vazio se ausente)
     __SUPABASE_ANON_KEY__-> SUPABASE_ANON_KEY (do .env, vazio se ausente)
     __AGENCIA__          -> AGENCIA (do .env, vazio se ausente)
-    __SEGMENTO__         -> SEGMENTO (do .env, "geral" se ausente)
+    __SEGMENTO__         -> SEGMENTO (do .env, vazio se ausente)
+    __CIDADE__           -> CIDADE (do .env, vazio se ausente)
+    __DESCRICAO__        -> resumo com o segmento e a cidade, para a prévia do link
 
 Quando todos os placeholders Supabase estão vazios, o CRM gerado opera
 100% local via localStorage (modo standalone). Quando estão preenchidos,
@@ -24,6 +26,7 @@ import io
 import json
 import os
 import sys
+from html import escape
 from pathlib import Path
 
 from pasta_trabalho import carregar_env, pasta_trabalho
@@ -86,7 +89,10 @@ def main() -> int:
     supabase_url = env.get("SUPABASE_URL", "").strip()
     supabase_key = env.get("SUPABASE_ANON_KEY", "").strip()
     agencia = env.get("AGENCIA", "").strip()
-    segmento = env.get("SEGMENTO", "geral").strip() or "geral"
+    segmento = env.get("SEGMENTO", "").strip()
+    cidade = env.get("CIDADE", "").strip()
+    recorte = " em ".join(filter(None, (segmento, cidade)))
+    descricao = "CRM interno de prospecção" + (f": {recorte}" if recorte else "")
 
     cloud_on = bool(supabase_url and supabase_key and agencia)
 
@@ -98,6 +104,8 @@ def main() -> int:
     html = html.replace("__SUPABASE_ANON_KEY__", supabase_key)
     html = html.replace("__AGENCIA__", agencia.replace("'", "\\'"))
     html = html.replace("__SEGMENTO__", segmento.replace("'", "\\'"))
+    html = html.replace("__CIDADE__", cidade.replace("'", "\\'"))
+    html = html.replace("__DESCRICAO__", escape(descricao))
 
     output.write_text(html, encoding="utf-8")
     kb = output.stat().st_size / 1024
@@ -110,7 +118,7 @@ def main() -> int:
     print(f"Cloud mode: {'ativo (Supabase)' if cloud_on else 'desativado (localStorage)'}")
     if cloud_on:
         print(f"  Agência: {agencia}")
-        print(f"  Segmento: {segmento}")
+        print(f"  Segmento: {segmento or 'geral'}")
     return 0
 
 

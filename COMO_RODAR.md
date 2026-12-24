@@ -12,7 +12,7 @@ cd invictus-prospect-template
 
 O `setup.sh` cria a venv, instala dependências, baixa Chromium do
 Playwright e prepara o `.env`. Depois disso, edite o `.env` (no mínimo
-`GOOGLE_PLACES_API_KEY` e `AGENCIA`) e rode:
+`GOOGLE_PLACES_API_KEY`, `AGENCIA`, `SEGMENTO` e `CIDADE`) e rode:
 
 ```bash
 claude < PROMPT.md
@@ -65,7 +65,12 @@ Um caminho relativo parte da pasta do projeto, e a pasta é criada se não exist
 
 ```env
 GOOGLE_PLACES_API_KEY=AIzaSy...SUA_CHAVE
+AGENCIA="Sua Marca"
+SEGMENTO="academias"
+CIDADE="Recife"
 ```
+
+A agência, o segmento e a cidade aparecem no topo do CRM. O que ficar vazio não aparece.
 
 ## Passo 3 — Rodar o extrator (Fase 01)
 
@@ -259,7 +264,9 @@ Use sempre uma pasta à parte, só com o `index.html`. O Vercel envia os arquivo
 
 ## Adaptando para outro segmento ou cidade
 
-Três arquivos precisam ser ajustados:
+O que ajustar em cada arquivo:
+
+**`.env`**: `SEGMENTO` e `CIDADE`, que aparecem no topo do CRM.
 
 **`merge.py`**:
 - `NICHE_TERMS` — termos que aparecem no nome de empresas do novo segmento (ex: `['odontolog', 'dentista', 'ortodontia']`).

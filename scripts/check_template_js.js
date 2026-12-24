@@ -6,7 +6,8 @@ html = html
   .replaceAll('__SUPABASE_URL__', '')
   .replaceAll('__SUPABASE_ANON_KEY__', '')
   .replaceAll('__AGENCIA__', '')
-  .replaceAll('__SEGMENTO__', 'geral');
+  .replaceAll('__SEGMENTO__', '')
+  .replaceAll('__CIDADE__', '');
 
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
   .map(match => match[1])
