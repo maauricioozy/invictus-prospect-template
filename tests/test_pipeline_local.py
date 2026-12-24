@@ -20,6 +20,8 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from pasta_trabalho import cabecalhos_supabase
+
 RAIZ = Path(__file__).resolve().parents[1]
 
 # Dígitos verificadores inválidos de propósito: nenhum dos dois CNPJs existe.
@@ -236,9 +238,10 @@ class PipelineLocalTests(unittest.TestCase):
         self.rodar("gerar_lotes_v2.py")
         lote = ler("lotes_v2/lote_v2_1.json")
         self.assertEqual([item["socios_cnpj"] for item in lote], [["ANA EXEMPLO"], ["ANA EXEMPLO"], []])
-        # Faz o papel do subagente da Fase 05.
-        (pasta / "lotes_v2/enriched_v2_1.json").write_text(
-            json.dumps([{"id": 3, "rapport_humano": ["Atende o bairro"]}]), encoding="utf-8")
+        # Faz o papel do subagente da Fase 05, no formato que o PROMPT.md manda gravar.
+        prompt = (RAIZ / "PROMPT.md").read_text(encoding="utf-8")
+        pesquisa = {**json.loads(re.search(r"```json\n(.+?)```", prompt, re.S)[1])[0], "id": 3}
+        (pasta / "lotes_v2/enriched_v2_1.json").write_text(json.dumps([pesquisa]), encoding="utf-8")
 
         self.rodar("fase_d_wa_validar.py", EVOLUTION_API_URL=evolution.url + "/",
                    EVOLUTION_API_KEY="teste", EVOLUTION_INSTANCE="minha instancia")
@@ -256,9 +259,10 @@ class PipelineLocalTests(unittest.TestCase):
         leads = {lead["id"]: lead for lead in ler("leads_final.json")["leads"]}
         self.assertEqual(leads[1]["razao_social"], "EMPRESA FICTICIA LTDA")
         self.assertEqual((leads[1]["whatsapp_ativo"], leads[1]["meta_ads_count"]), (True, 2))
-        self.assertEqual(leads[3]["rapport_humano"], ["Atende o bairro"])
+        nomes = {"dono_identificado": "dono", "nicho_cliente_principal": "nicho_cliente", "bairro_atuacao": "bairro"}
+        self.assertEqual({campo: leads[3][nomes.get(campo, campo)] for campo in pesquisa}, pesquisa)
         self.assertEqual([(leads[i]["cidade"], leads[i]["bairro"]) for i in (1, 2, 3)],
-                         [("Belo Horizonte", "Centro"), ("Contagem", "Industrial"), ("Nova Lima", "")])
+                         [("Belo Horizonte", "Centro"), ("Contagem", "Industrial"), ("Nova Lima", "Centro")])
 
         self.rodar("build_html_v2.py")
         self.assertIn("Aurora Certificado Digital", (pasta / "index.html").read_text(encoding="utf-8"))
@@ -390,6 +394,18 @@ class PipelineLocalTests(unittest.TestCase):
                            EVOLUTION_API_KEY="outra", EVOLUTION_INSTANCE="principal")
         self.assertIn("HTTP 401", saida)
         self.assertFalse((self.projeto / "wa_validado.json").exists())
+
+
+class ChaveDoSupabaseTests(unittest.TestCase):
+    """A nova (sb_...) é recusada no cabeçalho Authorization. A antiga (eyJ...) vale nos dois."""
+
+    def test_chave_nova_vai_so_no_apikey(self):
+        nova, antiga = cabecalhos_supabase("sb_secret_abc"), cabecalhos_supabase("eyJabc.def.ghi")
+        self.assertEqual((nova["apikey"], nova.get("Authorization")), ("sb_secret_abc", None))
+        self.assertEqual((antiga["apikey"], antiga["Authorization"]), ("eyJabc.def.ghi", "Bearer eyJabc.def.ghi"))
+
+    def test_todo_programa_usa_os_mesmos_cabecalhos(self):
+        self.assertEqual([p.name for p in RAIZ.glob("*.py") if "Bearer" in p.read_text(encoding="utf-8")], ["pasta_trabalho.py"])
 
 
 class SemCaminhoFixoTests(unittest.TestCase):

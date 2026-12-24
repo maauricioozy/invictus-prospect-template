@@ -10,7 +10,7 @@ Uso:
 
 Requer no `.env`:
     SUPABASE_URL=https://xxxxx.supabase.co
-    SUPABASE_SERVICE_ROLE_KEY=eyJ...        (apenas para validação; nunca commitar)
+    SUPABASE_SERVICE_ROLE_KEY=sb_secret_... (secreta; as antigas começam com eyJ)
     SUPABASE_DB_URL=postgresql://...        (opcional, modo automático)
 
 Modos de execução:
@@ -38,8 +38,8 @@ except ImportError:
 
 import urllib.request
 import urllib.error
-import json
 
+from pasta_trabalho import cabecalhos_supabase
 
 SCHEMA_PATH = Path(__file__).parent / "supabase" / "schema.sql"
 TABELAS_ESPERADAS = ["leads", "execucoes"]
@@ -64,7 +64,7 @@ def carregar_env() -> dict:
         sys.exit(1)
     if not service_key:
         print("[erro] SUPABASE_SERVICE_ROLE_KEY ausente no .env")
-        print("       Pegue em: Project Settings > API > service_role (secret)")
+        print("       No Supabase, abra Settings > API Keys e copie a chave secret (ou service_role).")
         sys.exit(1)
 
     return {"url": url, "service_key": service_key, "db_url": db_url}
@@ -103,7 +103,7 @@ def instrucoes_modo_manual(schema_sql: str, supabase_url: str) -> None:
     """Imprime instruções para o usuário aplicar o schema manualmente."""
     print()
     print("=" * 70)
-    print("  Modo manual — aplicar o schema")
+    print("  Modo manual: aplicar o schema")
     print("=" * 70)
     print()
     print(f"Conteúdo a aplicar: {SCHEMA_PATH}")
@@ -131,11 +131,7 @@ def instrucoes_modo_manual(schema_sql: str, supabase_url: str) -> None:
 def validar_tabelas(url: str, service_key: str) -> bool:
     """Verifica via PostgREST se as tabelas existem e respondem."""
     print("[info] Validando tabelas no Supabase...")
-    headers = {
-        "apikey": service_key,
-        "Authorization": f"Bearer {service_key}",
-        "Content-Type": "application/json",
-    }
+    headers = cabecalhos_supabase(service_key)
     todas_ok = True
     for tabela in TABELAS_ESPERADAS:
         endpoint = f"{url}/rest/v1/{tabela}?limit=0"
@@ -159,7 +155,7 @@ def validar_tabelas(url: str, service_key: str) -> bool:
 def main() -> int:
     print()
     print("=" * 70)
-    print("  Invictus Prospect Template — Setup Supabase")
+    print("  Preparar o Supabase")
     print("=" * 70)
     print()
 
@@ -174,9 +170,9 @@ def main() -> int:
     if cfg["db_url"]:
         aplicado = aplicar_schema_automatico(cfg["db_url"], schema_sql)
     else:
-        print("[info] SUPABASE_DB_URL não configurado — modo manual.")
+        print("[info] SUPABASE_DB_URL não configurado: modo manual.")
         print("       (Para automático, adicione SUPABASE_DB_URL no .env;")
-        print("        pegue em Project Settings > Database > Connection string > URI)")
+        print("        no Supabase, clique em Connect e copie a de Session pooler)")
 
     if not aplicado:
         instrucoes_modo_manual(schema_sql, cfg["url"])

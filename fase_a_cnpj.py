@@ -93,7 +93,7 @@ with ThreadPoolExecutor(max_workers=8) as ex:
         r = fut.result()
         results.append(r)
         status = f"  [{r['id']:2d}] {r['nome'][:45]:45s} | "
-        status += f"CNPJ {r['cnpj']}" if r.get("cnpj") else "—"
+        status += f"CNPJ {r['cnpj']}" if r.get("cnpj") else "sem CNPJ"
         print(status)
 
 elapsed = time.time() - start

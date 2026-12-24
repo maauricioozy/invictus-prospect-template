@@ -8,4 +8,3 @@ per-file-ignores =
     fase_e_anuncia_real.py:E401,E402,E302,E722,F541,E305
     gerar_lotes_v2.py:E401,E226,E741
     merge.py:E401,E302,E305,E722,E701
-    setup_supabase.py:F401

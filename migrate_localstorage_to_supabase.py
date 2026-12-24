@@ -2,7 +2,11 @@
 migrate_localstorage_to_supabase.py
 ====================================
 
-Migra o estado do CRM standalone (localStorage) para o Supabase.
+Leva as conversas da versão 1 do CRM, guardadas no navegador, para o Supabase.
+
+Quase nunca é preciso: a versão 2 do CRM traz as conversas da versão 1 e, com a
+nuvem ligada, manda tudo sozinha. Este script serve para quem quer enviar as
+conversas sem abrir a versão 2.
 
 Uso típico:
 
@@ -39,6 +43,7 @@ except ImportError:
     print("[erro] requests nao instalado. Rode: pip install requests")
     sys.exit(1)
 
+from pasta_trabalho import cabecalhos_supabase
 
 BASE = Path(__file__).parent
 
@@ -56,15 +61,6 @@ def carregar_env() -> dict:
         print("[erro] SUPABASE_URL, chave e AGENCIA obrigatorios no .env")
         sys.exit(1)
     return {"url": url, "key": key, "agencia": agencia}
-
-
-def headers(key: str) -> dict:
-    return {
-        "apikey": key,
-        "Authorization": f"Bearer {key}",
-        "Content-Type": "application/json",
-        "Prefer": "return=representation",
-    }
 
 
 def main() -> int:
@@ -115,7 +111,7 @@ def main() -> int:
         "external_id": f"in.({ext_ids})",
         "select": "id,external_id,status,notes,activity",
     }
-    resp = requests.get(url, headers=headers(cfg["key"]), params=params, timeout=30)
+    resp = requests.get(url, headers=cabecalhos_supabase(cfg["key"]), params=params, timeout=30)
     if resp.status_code != 200:
         print(f"[erro] HTTP {resp.status_code}: {resp.text[:200]}")
         return 1
@@ -150,7 +146,7 @@ def main() -> int:
             payload["novo_nesta_rodada"] = False
         resp = requests.patch(
             url,
-            headers=headers(cfg["key"]),
+            headers=cabecalhos_supabase(cfg["key"]),
             params={"id": f"eq.{r['id']}"},
             json=payload,
             timeout=30,

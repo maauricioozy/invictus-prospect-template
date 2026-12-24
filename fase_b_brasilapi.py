@@ -81,8 +81,8 @@ with ThreadPoolExecutor(max_workers=3) as ex:
         r = fut.result()
         results.append(r)
         if r.get("brasilapi_ok"):
-            socios = ", ".join([s["nome"] for s in r.get("qsa") or []][:2]) or "—"
-            print(f"  [OK] {r['nome'][:40]:40s} | {r.get('razao_social', '—')[:30]:30s} | socios: {socios}")
+            socios = ", ".join([s["nome"] for s in r.get("qsa") or []][:2]) or "-"
+            print(f"  [OK] {r['nome'][:40]:40s} | {r.get('razao_social', '-')[:30]:30s} | socios: {socios}")
         else:
             print(f"  [ER] {r['nome'][:40]:40s} | {r.get('erro')}")
         time.sleep(0.3)

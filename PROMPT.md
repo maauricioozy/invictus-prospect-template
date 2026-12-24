@@ -1,66 +1,54 @@
-# PROMPT raiz — Pipeline de prospecção B2B com Claude Code
+# O pedido que o Claude Code segue
 
-Este é o prompt parametrizável do Invictus Prospect Template. Substitua as três variáveis do bloco abaixo pelo seu recorte e cole o arquivo inteiro no Claude Code. Ele executa as nove fases em ordem e entrega um CRM kanban no final.
+Este arquivo é a receita das nove fases. Você não precisa copiar nada daqui:
 
-## Três variáveis a substituir
+1. Preencha `GOOGLE_PLACES_API_KEY`, `AGENCIA`, `SEGMENTO` e `CIDADE` no arquivo `.env`.
+2. Abra o Claude Code na pasta do projeto, com o comando `claude`.
+3. Escreva: **Leia o PROMPT.md e siga as fases.**
 
-- `[AGENCIA]` — nome da sua operação (ex: "Agência Exemplo", ou só o seu nome).
-- `[SEGMENTO]` — qualquer nicho local (ex: "certificado digital", "academias", "clínicas odontológicas", "escolas de curso livre", "restaurantes vegetarianos", "escritórios de advocacia").
-- `[CIDADE]` — qualquer cidade brasileira (ex: "Belo Horizonte", "Curitiba", "Recife", "São José dos Campos", "Porto Alegre").
+Quer algo diferente do padrão? Diga na mesma frase. Por exemplo: "deixe de fora as empresas da Vila Inventada", "pare depois de juntar as listas para eu ver" ou "no fim, publique na Vercel com login".
 
-Opcionais:
-
-- `[REGIAO_EVITAR]` — cidade/região que não deve ser prospectada (normalmente a matriz de um cliente seu, para evitar conflito). Se não há, deixe "nenhuma".
-- `[URL_VERCEL]` — slug da URL final no Vercel (ex: "leads-odonto-curitiba"). Se não tiver preferência, o Claude Code gera um nome.
+Daqui para baixo, o texto é para o Claude Code.
 
 ---
 
-## Prompt a colar no Claude Code
+## Contexto
 
-Você é um engenheiro de dados sênior. Vou pedir para você executar um pipeline de prospecção B2B em nove fases, escrito em Python e com suporte do Claude Code (subagentes `general-purpose` em paralelo para a parte de IA).
+Você é um engenheiro de dados sênior. Execute um pipeline de prospecção B2B em nove fases, em Python, com cinco subagentes `general-purpose` em paralelo na parte de pesquisa.
 
-Contexto do pedido:
+- Agência, segmento e cidade: `AGENCIA`, `SEGMENTO` e `CIDADE` do `.env`. Se algum estiver vazio ou com o valor do exemplo, pergunte.
+- Região a evitar: nenhuma, a não ser que o usuário diga.
+- Meta: 50 empresas pesquisadas e organizadas no CRM, um `index.html` que abre direto no navegador.
 
-- Agência: `[AGENCIA]`
-- Segmento alvo: `[SEGMENTO]`
-- Cidade alvo: `[CIDADE]`
-- Região a evitar: `[REGIAO_EVITAR]`
-- Meta: 50 leads qualificados e organizados em um CRM kanban gerado estaticamente.
+Regras para todas as fases:
 
-Execute as nove fases na ordem a seguir. Entre cada uma, apresente um resumo curto do que saiu. Se algo falhar, investigue antes de prosseguir.
+- Execute na ordem. Entre uma e outra, apresente um resumo curto do que saiu. Se algo falhar, investigue antes de prosseguir.
+- Use o Python do projeto em todos os comandos. Onde este arquivo diz `python`, rode `.venv\Scripts\python` no Windows ou `.venv/bin/python` no Mac e no Linux. Se a pasta `.venv` não existir, peça para o usuário rodar o instalador do README.
+- O `.env` guarda chaves. Leia só as linhas de que precisar e nunca mostre o valor de uma chave.
+- Os dados da rodada (`prospects/`, `lotes_v2/`, CSVs, JSONs e `index.html`) ficam na pasta do projeto. Se o `.env` definir `PASTA_TRABALHO`, leia e grave todos eles nessa pasta.
+- Fale com o usuário em linguagem simples. Ele pode nunca ter aberto um terminal.
 
-Os dados da rodada (`prospects/`, `lotes_v2/`, CSVs, JSONs e `index.html`) ficam na pasta do projeto. Se o `.env` definir `PASTA_TRABALHO`, leia e grave todos eles nessa pasta.
+Antes da Fase 01, veja se já existe um `index.html` de uma rodada anterior com o texto `cdn.tailwindcss.com`. Ele foi feito pela versão 1, que guardava as conversas pelo número da empresa na lista, e esse número muda a cada busca. Nesse caso, rode primeiro só a Fase 09, com a lista que já existe, e peça para o usuário abrir o `index.html` no navegador de sempre e responder à janela sobre as conversas antigas. Só depois comece a busca nova.
 
-Antes da Fase 01, confira no `.env` se `AGENCIA`, `SEGMENTO` e `CIDADE` são os deste pedido e corrija se não forem. Os três aparecem no topo do CRM.
+### Fase 01: extração no Google Places
 
-### Fase 01 — Extração via Google Places
+Use o `extrator.py`, que consulta o Google Places Text Search (New).
 
-Use o extrator Python disponível no template (`extrator.py`, um wrapper sobre Google Places Text Search v1).
-
-Rode entre oito e doze queries para ampliar a base. Combine o segmento com sinônimos e cidades vizinhas, por exemplo:
+Rode entre oito e doze buscas para ampliar a base. Combine o segmento com sinônimos e cidades vizinhas, por exemplo:
 
 ```bash
 python extrator.py "[SEGMENTO] [CIDADE]"
-python extrator.py "[SEGMENTO_SINONIMO_1] [CIDADE]"
-python extrator.py "[SEGMENTO_SINONIMO_2] [CIDADE]"
+python extrator.py "[SINÔNIMO_1] [CIDADE]"
+python extrator.py "[SINÔNIMO_2] [CIDADE]"
 python extrator.py "[SEGMENTO] [CIDADE_VIZINHA_1]"
 python extrator.py "[SEGMENTO] [CIDADE_VIZINHA_2]"
 ```
 
-Objetivo: entre 80 e 120 empresas brutas. Os CSVs ficam salvos em `prospects/`.
+Objetivo: entre 80 e 120 empresas brutas. Os CSVs ficam em `prospects/`.
 
 O Google cobra por consulta, e cada busca faz de uma a quatro. As primeiras 1.000 do mês são gratuitas. Só use `--avaliacoes`, que é mais caro, se o usuário pedir. Se o extrator mostrar um erro do Google, pare e explique o erro ao usuário.
 
-### Fase 02 — Dedup e filtro regional
-
-Rode `merge.py`. Ele faz:
-
-- Leitura dos CSVs do dia mais recente em `prospects/`.
-- Dedup por telefone no formato E.164 e por nome.
-- Filtro por DDD e endereço para manter apenas leads do estado alvo.
-- Blacklist de termos fora do nicho (receita federal, prefeitura, repartição pública, etc).
-- Ranqueamento pelo score do extrator, que é maior quando o perfil da empresa no Google é mais fraco.
-- Saída: top 50 em `leads_bh_merged.csv`.
+### Fase 02: juntar, tirar repetidas e filtrar
 
 Ajuste em `merge.py`:
 
@@ -69,139 +57,158 @@ Ajuste em `merge.py`:
 - `UF` e `DDDS` com a sigla e os DDDs do estado alvo.
 - `DATE` só se a extração levou mais de um dia. Aceita o começo da data: `2026-12` junta o mês todo.
 
-### Fase 03 — Extração de CNPJ
+Rode `merge.py`. Ele lê os CSVs do dia mais recente, tira as repetidas por telefone e por nome, mantém só as do estado alvo, descarta as que têm termo da lista de exclusão e ordena pelo score do extrator, que é maior quando o perfil da empresa no Google é mais fraco.
 
-Rode `fase_a_cnpj.py`. Para cada lead com site, ele faz GET em:
+Saída: as 50 melhores, em `leads_bh_merged.csv`.
 
-- `/`, `/contato`, `/sobre`, `/sobre-nos`, `/quem-somos`, `/politica-privacidade`, `/politica-de-privacidade`, `/termos`, `/termos-de-uso`, `/empresa`.
+### Fase 03: CNPJ no site
 
-Regex: `\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}`. Valida CNPJ minimamente (não pode ser sequência de zeros nem dígitos repetidos).
+Rode `fase_a_cnpj.py`. Para cada empresa com site, ele procura o CNPJ na página inicial e em endereços como `/contato`, `/sobre`, `/politica-privacidade` e `/termos`.
 
-Saída: `cnpj_encontrados.json`. Taxa de acerto típica: 40 a 60 por cento.
+Saída: `cnpj_encontrados.json`. Costuma achar em 40 a 60 por cento.
 
-### Fase 04 — Enriquecimento via BrasilAPI
+### Fase 04: dados da Receita pela BrasilAPI
 
-Rode `fase_b_brasilapi.py`. Para cada CNPJ, consulta `https://brasilapi.com.br/api/cnpj/v1/{CNPJ}`.
+Rode `fase_b_brasilapi.py`. Para cada CNPJ, ele consulta `https://brasilapi.com.br/api/cnpj/v1/{CNPJ}` e guarda razão social, nome fantasia, data de abertura, capital social, porte, CNAE principal, situação cadastral e sócios.
 
-Extrai: razão social, nome fantasia, data de início de atividade, capital social, porte, CNAE principal, situação cadastral, e QSA (quadro de sócios). Saída: `cnpj_enriquecidos.json`.
+Saída: `cnpj_enriquecidos.json`.
 
-Rate limit confortável com três threads em paralelo. 16 a 19 CNPJs por minuto.
+### Fase 05: pesquisa com IA
 
-### Fase 05 — Pesquisa de contexto via IA
+Rode `gerar_lotes_v2.py`. Ele divide as 50 empresas em cinco lotes de dez, em `lotes_v2/lote_v2_[1-5].json`.
 
-Rode `gerar_lotes_v2.py` para dividir os 50 leads em cinco lotes de dez.
+Dispare cinco subagentes `general-purpose` em paralelo, um para cada lote. Cada um pesquisa:
 
-Em seguida, no Claude Code, dispare cinco subagentes `general-purpose` em paralelo, um para cada lote. O prompt de cada subagente pesquisa:
+1. **Instagram**: endereço do perfil, bio, três a cinco posts recentes com data, tema e tipo (humano, comercial ou institucional), e frequência.
+2. **Dono**: se `socios_cnpj` veio preenchido, use o primeiro. Senão, procure na bio do Instagram, nas respostas às avaliações do Google Maps, na página "sobre" do site e no LinkedIn.
+3. **Contexto**: tempo de mercado, quem são os clientes, bairro, equipe visível e tom das respostas no Google Maps.
+4. **Presença**: o que a empresa entrega, em uma frase, e o que falta no site dela.
+5. **Rapport e gancho de dor, sem misturar os dois**: em `rapport_humano`, três a quatro fatos que aproximam. Em `gancho_dor`, duas a três observações sobre o negócio.
 
-1. Instagram: handle, bio, três a cinco posts recentes com data, tema e tipo (humano, comercial ou institucional), frequência de postagens.
-2. Dono: se o `socios_cnpj` já veio preenchido, usa o primeiro. Caso contrário, busca em bio do Instagram, respostas a reviews no Google Maps, página "sobre" do site, LinkedIn.
-3. Contexto humano: tempo de mercado calculado pela data de abertura, nicho de cliente principal inferido (MEI, contador, advogado etc), bairro de atuação, equipe visível, tom das respostas em reviews no Maps.
-4. Anúncios: `anuncia_google` (heurística via Google Search) e `anuncia_meta` (checagem via Meta Ad Library, marcado como "nao_verificado" se o scraping cair em proteção anti-bot — a validação objetiva acontece na Fase 07).
-5. Separação estrita entre `rapport_humano[]` (três a quatro fatos de conexão humana) e `gancho_dor[]` (duas a três observações comerciais duras). Sem misturar os dois. Nesta fase, ainda não escreva mensagens.
+Só vale o que o subagente viu em uma página. O que ele não achar fica vazio, nunca inventado. Nesta fase, ninguém escreve mensagem para a empresa.
 
-Cada subagente salva o enriquecimento do seu lote em `lotes_v2/enriched_v2_X.json`.
+Cada subagente grava uma lista em `lotes_v2/enriched_v2_[1-5].json`, com o mesmo `id` que veio no lote:
 
-### Fase 06 — Validação real de WhatsApp (opcional)
+```json
+[
+  {
+    "id": 1,
+    "dono_identificado": "Elisa Prado",
+    "dono_fonte": "bio do Instagram",
+    "tempo_mercado": "12 anos",
+    "nicho_cliente_principal": "famílias do bairro",
+    "bairro_atuacao": "Centro",
+    "equipe_visivel": "quatro pessoas nas fotos",
+    "tom_respostas_maps": "responde com o nome do cliente",
+    "proposta_valor": "Pão de fermentação natural, assado duas vezes por dia",
+    "site_gap": "o site não mostra o telefone",
+    "instagram": {
+      "handle": "@perfil_da_empresa",
+      "url": "https://www.instagram.com/perfil_da_empresa/",
+      "bio": "Encomendas até as 17h",
+      "frequencia": "três posts por semana",
+      "posts_recentes": [
+        { "data": "2026-12-18", "tema": "aniversário da equipe", "tipo": "humano" }
+      ]
+    },
+    "rapport_humano": ["Responde as avaliações pelo nome do cliente", "Faz aniversário em maio", "Apoia a escola do bairro"],
+    "gancho_dor": ["O cardápio em PDF não abre bem no celular", "Três avaliações recentes estão sem resposta"],
+    "score_qualidade_pesquisa": 8
+  }
+]
+```
 
-Se houver uma Evolution API self-hosted rodando, execute `fase_d_wa_validar.py`. Ele usa `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` e `EVOLUTION_INSTANCE` do `.env` e consulta todos os números de uma vez no endpoint `/chat/whatsappNumbers/[INSTANCIA]`. Retorna, para cada número, `exists: true|false` e nome do perfil, quando disponível.
+Se não achar o dono, grave `"nao_identificado"`. Nos outros campos, texto vazio ou lista vazia. `score_qualidade_pesquisa` vai de 0 a 10: quanto do que está aí foi confirmado em uma página. Os anúncios não entram aqui, porque a Fase 07 conta de verdade.
 
-Saída: `wa_validado.json`. Se não houver Evolution API, pule esta fase. O CRM exibirá "não verificado" no campo.
+Quando os cinco terminarem, confira se os arquivos abrem como JSON e se nenhum `id` ficou de fora. Se um lote falhar, peça só esse de novo.
 
-### Fase 07 — Checagem de anúncios no Meta via Playwright
+### Fase 06: WhatsApp (opcional)
 
-Rode `fase_e_anuncia_real.py`. Ele abre um Chromium headless via Playwright e, para cada lead, consulta a Meta Ad Library pública em `https://www.facebook.com/ads/library/` com filtros `active_status=active&country=BR&q=[NOME]`.
+Se o `.env` tiver `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` e `EVOLUTION_INSTANCE`, rode `fase_d_wa_validar.py`. Ele pergunta à Evolution API quais números têm WhatsApp e o nome do perfil.
 
-Captura a contagem real de anúncios ativos de cada empresa no momento da execução. Saída: `anuncia_validado.json`. Taxa de confirmação típica sem bloqueio: 100 por cento.
+Saída: `wa_validado.json`. Sem a Evolution API, pule esta fase. O CRM mostra "Ainda não verificado" ao lado do número.
 
-### Fase 08 — Consolidação
+### Fase 07: anúncios no Meta
 
-Rode `consolidate_v2.py`. Ele faz o merge final de todas as fases anteriores em `leads_final.json`. Normaliza campos, calcula um `priority_score` ponderado (score do Google Maps, qualidade da pesquisa humana, WhatsApp ativo, dono identificado, Instagram localizado) e ordena os leads por prioridade decrescente.
+Rode `fase_e_anuncia_real.py`. Ele abre a Biblioteca de Anúncios pública do Meta em um navegador sem janela e conta os anúncios no ar de cada empresa.
 
-### Fase 08a — Sync incremental no Supabase (opcional)
+Saída: `anuncia_validado.json`. Se o Meta bloquear, repita uma vez com pausas maiores. Se persistir, siga em frente: o CRM só mostra o que foi contado.
 
-Se o `.env` tiver `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `AGENCIA` preenchidos, rode `fase_sync_supabase.py`. Ele garante o comportamento incremental:
+### Fase 08: consolidação
 
-- Identifica leads já existentes no Supabase (match por CNPJ, depois telefone, depois nome normalizado).
-- Insere apenas os leads realmente novos.
-- Atualiza somente campos voláteis dos existentes (sinais Maps, contagem Meta Ads, último visto). Nunca sobrescreve status, notas, atividade ou rapport.
-- Registra a rodada em `execucoes` (consultável no header do CRM).
-- Atualiza o `leads_final.json` local com a flag `novo_nesta_rodada`, usada pelo CRM para o badge "Novo" e pelo filtro "Novos nesta rodada".
+Rode `consolidate_v2.py`. Ele junta as fases anteriores em `leads_final.json`, calcula a prioridade de cada empresa (score do Google Maps, qualidade da pesquisa, WhatsApp ativo, dono e Instagram encontrados) e ordena da maior para a menor.
 
-Se o usuário ainda não criou o projeto Supabase, execute primeiro `setup_supabase.py` (que aplica o `supabase/schema.sql`). Sem Supabase configurado, pule esta fase: o CRM cai para localStorage automaticamente.
+### Fase 08a: nuvem (opcional)
 
-### Fase 09 — Build HTML e deploy
+Se o `.env` tiver `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `AGENCIA`, rode `fase_sync_supabase.py`. Ele:
 
-Rode `build_html_v2.py`. Ele substitui o placeholder `__LEADS_DATA__` no `template_crm.html` pelo JSON embutido e gera `index.html`.
+- Reconhece as empresas que já estão na conta, por CNPJ, depois telefone, depois nome.
+- Insere só as que faltam.
+- Nas que já existem, atualiza os sinais do Google Maps e a contagem de anúncios. Nunca mexe em etapa, notas, atividade nem rapport.
+- Registra a rodada, que o CRM mostra em **Buscas já feitas**, no menu ⋯.
+- Marca as empresas novas no `leads_final.json`. O CRM usa isso no selo **Nova** e no filtro **Da última busca**.
 
-O deploy na Vercel é opcional. O `index.html` leva todos os leads dentro dele e, com o Supabase ligado, também a chave que lê e altera a tabela de leads. Sem proteção, qualquer pessoa que tenha o endereço vê tudo. Explique isso ao usuário e só publique se ele confirmar.
+Se o usuário ainda não criou as tabelas, rode antes `setup_supabase.py`, que aplica o `supabase/schema.sql`. Sem o Supabase, pule esta fase: as conversas ficam no navegador.
 
-Publique só o `index.html`, em uma pasta à parte: o Vercel envia os arquivos da pasta em que o comando roda, e a do projeto guarda também o `.env` com as chaves. Crie o projeto vazio e exija login antes de publicar:
+### Fase 09: montar o CRM
+
+Rode `build_html_v2.py`. Ele coloca as empresas dentro do `template_crm.html` e gera o `index.html`. Não edite o `index.html`: ele é refeito a cada vez.
+
+Conte ao usuário onde está o arquivo e diga para abrir com dois cliques. Lembre que as conversas ficam no navegador em que ele trabalhar, e que o menu ⋯ tem **Salvar cópia de segurança**.
+
+Publicar na Vercel é opcional. O `index.html` leva todas as empresas dentro dele e, com o Supabase ligado, também a chave que lê e altera a tabela de leads. Sem proteção, qualquer pessoa que tenha o endereço vê tudo. Explique isso ao usuário e só publique se ele confirmar.
+
+Publique só o `index.html`, em uma pasta à parte: a Vercel recebe os arquivos da pasta em que o comando roda, e a do projeto guarda também o `.env` com as chaves. Crie o projeto vazio e exija login antes de publicar:
 
 ```bash
-mkdir [URL_VERCEL]
-cp index.html [URL_VERCEL]/
-cd [URL_VERCEL]
+mkdir [NOME_DO_PROJETO]
+cp index.html [NOME_DO_PROJETO]/
+cd [NOME_DO_PROJETO]
 vercel link --yes
 vercel project protection enable --vercel-authentication --deployment-type all
 ```
 
-Se o comando de proteção falhar, pare. Peça ao usuário para abrir o projeto no painel do Vercel, entrar em Deployment Protection, ligar Vercel Authentication, escolher All Deployments e salvar. Só depois publique:
+Se o comando de proteção falhar, pare. Peça ao usuário para abrir o projeto no painel da Vercel, entrar em Deployment Protection, ligar Vercel Authentication, escolher All Deployments e salvar. Só depois publique:
 
 ```bash
 vercel --prod --yes
 ```
 
-Abra o endereço sem login e confirme que o CRM não aparece. O projeto no Vercel recebe o nome da pasta. Nas próximas vezes, copie o `index.html` novo para a mesma pasta e repita só o comando de publicar.
+Abra o endereço sem login e confirme que o CRM não aparece. O projeto na Vercel recebe o nome da pasta. Nas próximas vezes, copie o `index.html` novo para a mesma pasta e repita só o comando de publicar.
 
 ---
 
-## O que o HTML final entrega
+## O que o CRM entrega
 
-- Kanban de seis colunas: Novo, Abordado, Respondeu, Agendado, Ganhou, Perdeu.
-- Drag-and-drop entre colunas (Sortable.js via CDN).
-- Dossiê slide-in à direita com quatro abas: Visão Geral, Rapport Humano, Ganchos de Dor, Atividade.
-- Command palette (Cmd K ou Ctrl K) com busca global e ações rápidas.
-- Filtros combináveis em chips: Com Instagram, WhatsApp real, Com dono, CNPJ oficial, Anuncia Meta, Priority 70+, Cidade.
-- Export CSV com status atual e notas.
-- Timeline automática (clicar em WhatsApp registra interação) e notas manuais.
-- Estado persistido em `localStorage` com chave configurável.
-- Tema dark por padrão com toggle para light.
-- Responsivo no mobile (kanban vira lista vertical agrupada por status).
-
----
-
-## Requisitos técnicos
-
-- Python 3.10 ou superior com `requests`.
-- Chave da Google Places API com Places API (New) e faturamento ativados. São 1.000 consultas gratuitas por mês, e doze buscas gastam no máximo 48.
-- Playwright instalado (`pip install playwright` e `python -m playwright install chromium`).
-- Conta Vercel (ou qualquer host estático equivalente).
-- Claude Code no seu plano atual.
-- Opcional: Evolution API self-hosted para validação real de WhatsApp.
+- **Hoje**: a próxima conversa, a fila do dia e a agenda dos próximos sete dias.
+- **Quadro**: oito etapas, de Novo a Ganhou, mais Sem resposta e Perdeu. Arrasta com o mouse, e no celular há o botão Mover.
+- **Lista**: tabela com ordem, etapa, cidade e filtros, que baixa em CSV só o que está na tela.
+- **Funil**: quantas empresas seguem de uma etapa para a outra, em qual contato respondem e por que se perde.
+- **Ficha** de cada empresa: visão geral, rapport, ganchos de dor, mensagens e atividade, com notas e próximo passo.
+- **Tudo no navegador**: funciona sem internet, com cópia de segurança em arquivo. Com o Supabase, em mais de um aparelho.
 
 ---
 
 ## Metas de qualidade por execução
 
-- 50 leads consolidados, todos da cidade alvo.
+- 50 empresas consolidadas, todas da região pedida.
 - 40 por cento ou mais com CNPJ.
-- 25 por cento ou mais com dono identificado via CNPJ oficial ou LinkedIn.
+- 25 por cento ou mais com dono identificado.
 - 60 por cento ou mais com Instagram localizado.
-- 70 por cento ou mais com WhatsApp validado (se rodou a Fase 06).
-- Todos com três ou mais pontos de rapport humano.
-- Todos com duas ou mais observações de gancho comercial.
+- 70 por cento ou mais com WhatsApp confirmado, se a Fase 06 rodou.
+- Todas com três ou mais pontos de rapport humano.
+- Todas com duas ou mais observações de gancho de dor.
 
-Se bater esse alvo, a entrega está no padrão. Abaixo disso, vale reextrair com queries adicionais.
+Se ficar abaixo disso, conte ao usuário o que faltou e sugira mais buscas.
 
 ---
 
 ## Observações finais
 
-- Mensagens só podem ser geradas pela fase opcional `generate_outreach.py`, em modo rascunho, com evidências explícitas, validação determinística e aprovação humana antes de abrir o WhatsApp.
-- NUNCA envie mensagem automaticamente. O operador revisa, edita e confirma cada abordagem.
-- Rapport humano é diferente de gancho comercial. Rapport é ponto de conexão (bairro, tempo de mercado, cultura da empresa, nicho atendido). Gancho é observação dura (site em HTTP sem SSL, review sem resposta há 18 meses, Instagram parado).
-- Se a Fase 07 falhar por bloqueio da Meta, repita uma vez com delays maiores. Se persistir, marque como "não verificado".
-- Se os seus leads saírem com DDD de outro estado, verifique se o filtro regional da Fase 02 está configurado para o estado certo.
+- Mensagens só saem da fase opcional `generate_outreach.py`, em modo rascunho, com evidências explícitas, conferência em código e aprovação de uma pessoa antes de abrir o WhatsApp.
+- Nunca envie mensagem. Quem revisa, edita e envia é sempre o usuário.
+- Rapport é ponto de conexão: bairro, tempo de mercado, cultura da empresa, quem ela atende. Gancho de dor é observação concreta: site sem cadeado de segurança, avaliação sem resposta há 18 meses, Instagram parado.
+- Se as empresas saírem com DDD de outro estado, confira `UF` e `DDDS` na Fase 02.
 
 ---
 

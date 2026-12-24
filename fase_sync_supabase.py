@@ -49,7 +49,7 @@ except ImportError:
     print("[erro] requests não instalado. Rode: pip install requests")
     sys.exit(1)
 
-from pasta_trabalho import pasta_trabalho
+from pasta_trabalho import cabecalhos_supabase, pasta_trabalho
 
 
 BASE = Path(__file__).parent
@@ -128,15 +128,6 @@ def carregar_env() -> dict:
     }
 
 
-def headers_supabase(key: str) -> dict:
-    return {
-        "apikey": key,
-        "Authorization": f"Bearer {key}",
-        "Content-Type": "application/json",
-        "Prefer": "return=representation",
-    }
-
-
 def carregar_local(path: Path) -> list[dict]:
     if not path.exists():
         print(f"[erro] arquivo de entrada não encontrado: {path}")
@@ -158,7 +149,7 @@ def buscar_remoto(cfg: dict) -> list[dict]:
         "agencia": f"eq.{cfg['agencia']}",
         "select": "id,external_id,cnpj,whatsapp_numero,nome,segmento,status,novo_nesta_rodada",
     }
-    resp = requests.get(url, headers=headers_supabase(cfg["key"]), params=params, timeout=30)
+    resp = requests.get(url, headers=cabecalhos_supabase(cfg["key"]), params=params, timeout=30)
     if resp.status_code != 200:
         print(f"[erro] HTTP {resp.status_code} ao buscar: {resp.text[:200]}")
         sys.exit(1)
@@ -268,12 +259,12 @@ def bulk_insert(cfg: dict, novos: list[dict]) -> int:
     for i in range(0, len(novos), LOTE):
         chunk = novos[i:i + LOTE]
         url = f"{cfg['url']}/rest/v1/leads"
-        resp = requests.post(url, headers=headers_supabase(cfg["key"]), json=chunk, timeout=60)
+        resp = requests.post(url, headers=cabecalhos_supabase(cfg["key"]), json=chunk, timeout=60)
         if resp.status_code in (200, 201):
             aceitos += len(chunk)
             print(f"  [ok] lote {i // LOTE + 1}: {len(chunk)} aceitos")
         else:
-            print(f"  [erro] lote {i // LOTE + 1}: HTTP {resp.status_code} — {resp.text[:300]}")
+            print(f"  [erro] lote {i // LOTE + 1}: HTTP {resp.status_code}: {resp.text[:300]}")
     return aceitos
 
 
@@ -282,7 +273,7 @@ def patch_lead(cfg: dict, lead_id: str, payload: dict) -> bool:
     params = {"id": f"eq.{lead_id}"}
     resp = requests.patch(
         url,
-        headers=headers_supabase(cfg["key"]),
+        headers=cabecalhos_supabase(cfg["key"]),
         params=params,
         json=payload,
         timeout=30,
@@ -301,11 +292,11 @@ def registrar_execucao(cfg: dict, extraidos: int, novos: int, existentes: int, d
         "data_execucao": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
     }
     url = f"{cfg['url']}/rest/v1/execucoes"
-    resp = requests.post(url, headers=headers_supabase(cfg["key"]), json=payload, timeout=30)
+    resp = requests.post(url, headers=cabecalhos_supabase(cfg["key"]), json=payload, timeout=30)
     if resp.status_code in (200, 201):
         print("[ok] Execução registrada no histórico")
     else:
-        print(f"[aviso] Falha ao registrar execução: HTTP {resp.status_code} — {resp.text[:200]}")
+        print(f"[aviso] Falha ao registrar execução: HTTP {resp.status_code}: {resp.text[:200]}")
 
 
 def main() -> int:
@@ -319,7 +310,7 @@ def main() -> int:
 
     print()
     print("=" * 70)
-    print("  Fase 08a — Sync incremental Supabase")
+    print("  Fase 08a: enviar as empresas ao Supabase")
     print("=" * 70)
     print(f"  Agência:  {cfg['agencia']}")
     print(f"  Segmento: {cfg['segmento']}")

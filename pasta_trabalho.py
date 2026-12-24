@@ -42,6 +42,14 @@ def configuracao(nome: str) -> str:
     return valor.strip()
 
 
+def cabecalhos_supabase(chave: str) -> dict[str, str]:
+    """Cabeçalhos de um pedido ao Supabase, com a chave nova ou com a antiga."""
+    cabecalhos = {"apikey": chave, "Content-Type": "application/json", "Prefer": "return=representation"}
+    if chave.startswith("eyJ"):  # só as antigas (anon e service_role) valem também neste
+        cabecalhos["Authorization"] = f"Bearer {chave}"
+    return cabecalhos
+
+
 def pasta_trabalho() -> Path:
     """Pasta dos dados da rodada, criada se ainda não existir."""
     # Caminho relativo parte da raiz do projeto; vazio é a própria raiz.

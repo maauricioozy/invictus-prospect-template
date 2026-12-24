@@ -30,7 +30,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from pasta_trabalho import RAIZ, pasta_trabalho
+from pasta_trabalho import RAIZ, cabecalhos_supabase, pasta_trabalho
 
 if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
@@ -40,7 +40,7 @@ OUT = BASE / "leads_final.json"
 
 
 # ---------------------------------------------------------------------
-# Modo LOCAL — comportamento histórico do CMD-3
+# Modo LOCAL: junta os arquivos da rodada
 # ---------------------------------------------------------------------
 
 def cidade_e_bairro(endereco: str) -> tuple[str, str]:
@@ -182,8 +182,8 @@ def consolidar_local() -> tuple[list, dict]:
             "anuncia_meta": v2.get("anuncia_meta"),
             "anuncia_google": v2.get("anuncia_google"),
             "meta_ads_count": v2.get("meta_ads_count", 0),
-            "proposta_valor": v1.get("proposta_valor"),
-            "site_gap": v1.get("site_gap"),
+            "proposta_valor": v2.get("proposta_valor") or v1.get("proposta_valor"),
+            "site_gap": v2.get("site_gap") or v1.get("site_gap"),
             "rapport_humano": v2.get("rapport_humano") or [],
             "gancho_dor": v2.get("gancho_dor") or [],
             "score_qualidade_pesquisa": v2.get("score_qualidade_pesquisa"),
@@ -220,7 +220,7 @@ def consolidar_local() -> tuple[list, dict]:
 
 
 # ---------------------------------------------------------------------
-# Modo SUPABASE — pull do estado atual da nuvem
+# Modo SUPABASE: lê o estado atual da nuvem
 # ---------------------------------------------------------------------
 
 def consolidar_supabase() -> tuple[list, dict]:
@@ -252,10 +252,7 @@ def consolidar_supabase() -> tuple[list, dict]:
         print("[erro] SUPABASE_URL, chave e AGENCIA são obrigatórios no .env")
         sys.exit(1)
 
-    headers = {
-        "apikey": key,
-        "Authorization": f"Bearer {key}",
-    }
+    headers = cabecalhos_supabase(key)
     params = {
         "agencia": f"eq.{agencia}",
         "select": "*",
@@ -331,7 +328,7 @@ def consolidar_supabase() -> tuple[list, dict]:
 
 
 # ---------------------------------------------------------------------
-# Modo HYBRID — local + sobrepõe estado de trabalho do Supabase
+# Modo HYBRID: arquivos da rodada, com a etapa que está na nuvem
 # ---------------------------------------------------------------------
 
 def consolidar_hybrid() -> tuple[list, dict]:

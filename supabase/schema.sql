@@ -1,5 +1,5 @@
 -- =====================================================================
--- Invictus Prospect Template — Schema Supabase
+-- Invictus Prospect Template: schema do Supabase
 -- =====================================================================
 -- Aplicado pela primeira execução de `python setup_supabase.py`.
 -- Idempotente: pode ser rodado várias vezes sem quebrar.
