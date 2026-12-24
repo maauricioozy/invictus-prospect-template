@@ -1337,16 +1337,16 @@ function conhece(esta, outra) { // tudo o que foi gravado na outra também está
 function lembrar(texto, conta) {
   gravado = texto; vezes = conta;
   historia.push([conta, texto]);
-  while (historia.length > 30 || historia.length > 3 && historia.length * texto?.length > 3e7) historia.shift();
+  while (historia.length > 30 || historia.length > 3 && historia.length * texto?.length > 1e7) historia.shift();
 }
 function gravar() { // sem espaço para tudo, guarda ao menos as etapas e as notas
   semGravar = ![true, false].some(comDados => {
     try {
-      const dados = paraGravar(comDados), t = Date.now();
-      if (JSON.stringify({ vezes, ...dados }) === gravado) return true;
-      const conta = { ...Object.fromEntries(Object.entries(vezes).filter(([, x]) => t - x[1] <= DIA)), [ABA]: [++gravei, t] }, texto = JSON.stringify({ vezes: conta, ...dados });
-      localStorage.setItem(CHAVE, texto);
-      lembrar(texto, conta);
+      const t = Date.now(), dados = JSON.stringify(paraGravar(comDados)), com = conta => `{"vezes":${JSON.stringify(conta)},${dados.slice(1)}`;
+      if (com(vezes) === gravado) return true;
+      const conta = { ...Object.fromEntries(Object.entries(vezes).filter(([, x]) => t - x[1] <= DIA)), [ABA]: [++gravei, t] };
+      localStorage.setItem(CHAVE, com(conta));
+      lembrar(com(conta), conta);
       return true;
     } catch (e) { return false; }
   });
