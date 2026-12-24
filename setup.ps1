@@ -1,108 +1,65 @@
-# =====================================================================
-# Invictus Prospect Template — setup automatizado (Windows)
-# =====================================================================
-# Cria venv, instala dependências, baixa Chromium, prepara .env.
-# Rode uma vez por máquina:
+﻿# Prepara o projeto no Windows: ambiente do Python, dependências, navegador sem janela e o arquivo .env.
+# Rode uma vez, no terminal aberto dentro da pasta do projeto:
 #
 #     powershell -ExecutionPolicy Bypass -File .\setup.ps1
 #
-# =====================================================================
+# Este arquivo é salvo em UTF-8 com BOM. Sem essa marca, o PowerShell que vem no Windows
+# lê os acentos errado e nem começa.
 
 $ErrorActionPreference = "Stop"
 Set-Location -Path $PSScriptRoot
 
-Write-Host ""
-Write-Host "===================================================================="
-Write-Host "  Invictus Prospect Template — Setup"
-Write-Host "===================================================================="
-Write-Host ""
+function Stop-Setup($motivo) {
+    Write-Host ""
+    Write-Host "[erro] $motivo" -ForegroundColor Red
+    exit 1
+}
+function Invoke-Passo($nome, $programa, $partes) {
+    Write-Host "[...] $nome"
+    & $programa @partes
+    if ($LASTEXITCODE -ne 0) { Stop-Setup "$nome não terminou. Veja a mensagem acima, resolva e rode de novo." }
+}
 
-# ---------------------------------------------------------------------
-# Python 3.10+ check (prefere `py` launcher do Windows)
-# ---------------------------------------------------------------------
-$pythonCmd = $null
-if (Get-Command py -ErrorAction SilentlyContinue) {
-    $pythonCmd = "py"
-} elseif (Get-Command python -ErrorAction SilentlyContinue) {
-    $pythonCmd = "python"
+# O Windows pode ter um "python" que só abre a loja: vale o primeiro que responder com a versão certa.
+$python = $null
+$achado = $null
+foreach ($nome in "py", "python", "python3") {
+    if (-not (Get-Command $nome -ErrorAction SilentlyContinue)) { continue }
+    $versao = $null
+    try { $versao = & $nome -c "import sys; print('%d.%d' % sys.version_info[:2])" } catch { }
+    if ("$versao" -match '^\d+\.\d+$') {
+        $achado = $versao
+        if ([version]$versao -ge [version]"3.10") { $python = $nome; break }
+    }
+}
+if (-not $python) {
+    if ($achado) { Stop-Setup "Este projeto pede o Python 3.10 ou mais novo, e aqui está o $achado. Baixe em https://www.python.org/downloads/" }
+    Stop-Setup "Não encontrei o Python. Baixe em https://www.python.org/downloads/ e, se o instalador mostrar a opção Add python.exe to PATH, marque. Depois feche este terminal e abra outro."
+}
+Write-Host "[ok] Python $versao"
+
+$doProjeto = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
+if (-not (Test-Path $doProjeto)) { Invoke-Passo "Criando o ambiente do Python na pasta .venv" $python @("-m", "venv", "--clear", ".venv") }
+Invoke-Passo "Atualizando o pip" $doProjeto @("-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--upgrade", "pip")
+Invoke-Passo "Instalando as dependências" $doProjeto @("-m", "pip", "install", "--quiet", "-r", "requirements.txt")
+Invoke-Passo "Baixando o navegador sem janela que confere os anúncios" $doProjeto @("-m", "playwright", "install", "--only-shell", "chromium")
+
+if (Test-Path ".env") {
+    Write-Host "[ok] O seu .env continua como estava"
 } else {
-    Write-Host "[erro] Python 3 não encontrado."
-    Write-Host "       Instale em: https://www.python.org/downloads/"
-    exit 1
-}
-
-$pyVersion = & $pythonCmd -c 'import sys; print(".".join(map(str, sys.version_info[:2])))'
-$pyMajor = [int](& $pythonCmd -c 'import sys; print(sys.version_info[0])')
-$pyMinor = [int](& $pythonCmd -c 'import sys; print(sys.version_info[1])')
-
-if ($pyMajor -lt 3 -or ($pyMajor -eq 3 -and $pyMinor -lt 10)) {
-    Write-Host "[erro] Python 3.10+ obrigatório. Você tem $pyVersion."
-    exit 1
-}
-Write-Host "[ok] Python $pyVersion detectado"
-
-# ---------------------------------------------------------------------
-# Virtualenv
-# ---------------------------------------------------------------------
-if (-not (Test-Path ".venv")) {
-    Write-Host "[info] Criando ambiente virtual em .venv/"
-    & $pythonCmd -m venv .venv
-} else {
-    Write-Host "[info] Reaproveitando .venv existente"
-}
-
-# Ativa venv para o resto do script
-$venvActivate = ".\.venv\Scripts\Activate.ps1"
-if (-not (Test-Path $venvActivate)) {
-    Write-Host "[erro] Falha ao criar venv (Activate.ps1 não existe)."
-    exit 1
-}
-. $venvActivate
-
-Write-Host "[info] Atualizando pip..."
-python -m pip install --upgrade pip --quiet
-
-# ---------------------------------------------------------------------
-# Dependências Python
-# ---------------------------------------------------------------------
-Write-Host "[info] Instalando dependências de requirements.txt..."
-python -m pip install -r requirements.txt --quiet
-
-# ---------------------------------------------------------------------
-# Playwright (Chromium para a Fase E)
-# ---------------------------------------------------------------------
-Write-Host "[info] Instalando Chromium (Playwright)..."
-python -m playwright install chromium
-
-# ---------------------------------------------------------------------
-# .env
-# ---------------------------------------------------------------------
-if (-not (Test-Path ".env")) {
     Copy-Item ".env.example" ".env"
-    Write-Host "[ok] .env criado a partir do .env.example"
-    Write-Host "     Edite-o agora antes de rodar o pipeline:"
-    Write-Host "       notepad .env"
-} else {
-    Write-Host "[info] .env já existe — não sobrescrevi"
+    Write-Host "[ok] Arquivo .env criado"
 }
 
-# ---------------------------------------------------------------------
-# Próximos passos
-# ---------------------------------------------------------------------
 Write-Host ""
-Write-Host "===================================================================="
-Write-Host "  Setup concluído. Próximos passos:"
-Write-Host "===================================================================="
+Write-Host "Tudo pronto. Agora:" -ForegroundColor Green
 Write-Host ""
-Write-Host "  1. Edite o .env com suas chaves (Google Places obrigatório,"
-Write-Host "     Supabase opcional mas recomendado para sync multi-device)."
+Write-Host "  1. Abra o .env com  notepad .env"
+Write-Host "     e preencha GOOGLE_PLACES_API_KEY, AGENCIA, SEGMENTO e CIDADE."
+Write-Host "  2. Nesta mesma pasta, abra o Claude Code com  claude"
+Write-Host "  3. Escreva para ele: Leia o PROMPT.md e siga as fases."
 Write-Host ""
-Write-Host "  2. Se for usar Supabase, crie o projeto e aplique o schema:"
-Write-Host "       python setup_supabase.py"
-Write-Host ""
-Write-Host "  3. Inicie o pipeline com o Claude Code:"
-Write-Host "       claude < PROMPT.md"
-Write-Host ""
-Write-Host "  Para ativar o ambiente em sessões futuras:"
-Write-Host "       .\.venv\Scripts\Activate.ps1"
+Write-Host "Para ver antes o CRM de exemplo, com empresas inventadas:"
+Write-Host "  .venv\Scripts\python build_html_v2.py --demo"
+Write-Host "  e abra o arquivo examples\index.html"
 Write-Host ""

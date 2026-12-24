@@ -1,98 +1,47 @@
 #!/usr/bin/env bash
-# =====================================================================
-# Invictus Prospect Template — setup automatizado (macOS / Linux)
-# =====================================================================
-# Cria venv, instala dependências, baixa Chromium, prepara .env.
-# Rode uma vez por máquina:
+# Prepara o projeto no Mac e no Linux: ambiente do Python, dependências, navegador sem janela e o arquivo .env.
+# Rode uma vez, no terminal aberto dentro da pasta do projeto:
 #
-#     chmod +x setup.sh && ./setup.sh
+#     bash setup.sh
 #
-# =====================================================================
 set -euo pipefail
-
 cd "$(dirname "$0")"
 
-echo
-echo "===================================================================="
-echo "  Invictus Prospect Template — Setup"
-echo "===================================================================="
-echo
+parar() { printf '\n[erro] %s\n' "$1" >&2; exit 1; }
+passo() { echo "[...] $1"; shift; "$@" || parar "Este passo não terminou. Veja a mensagem acima, resolva e rode de novo."; }
 
-# ---------------------------------------------------------------------
-# Python 3.10+ check
-# ---------------------------------------------------------------------
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "[erro] Python 3 não encontrado."
-  echo "       Instale em: https://www.python.org/downloads/"
-  exit 1
-fi
-PY_VERSION=$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:2])))')
-PY_MAJOR=$(python3 -c 'import sys; print(sys.version_info[0])')
-PY_MINOR=$(python3 -c 'import sys; print(sys.version_info[1])')
-if [ "$PY_MAJOR" -lt 3 ] || { [ "$PY_MAJOR" -eq 3 ] && [ "$PY_MINOR" -lt 10 ]; }; then
-  echo "[erro] Python 3.10+ obrigatório. Você tem $PY_VERSION."
-  exit 1
-fi
-echo "[ok] Python $PY_VERSION detectado"
+command -v python3 >/dev/null 2>&1 || parar "Não encontrei o Python. Baixe em https://www.python.org/downloads/"
+versao=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' ||
+  parar "Este projeto pede o Python 3.10 ou mais novo, e aqui está o $versao. Baixe em https://www.python.org/downloads/"
+echo "[ok] Python $versao"
 
-# ---------------------------------------------------------------------
-# Virtualenv
-# ---------------------------------------------------------------------
-if [ ! -d ".venv" ]; then
-  echo "[info] Criando ambiente virtual em .venv/"
-  python3 -m venv .venv
+do_projeto=.venv/bin/python
+if ! "$do_projeto" -m pip --version >/dev/null 2>&1; then
+  passo "Criando o ambiente do Python na pasta .venv" python3 -m venv --clear .venv
+fi
+passo "Atualizando o pip" "$do_projeto" -m pip install --quiet --disable-pip-version-check --upgrade pip
+passo "Instalando as dependências" "$do_projeto" -m pip install --quiet -r requirements.txt
+passo "Baixando o navegador sem janela que confere os anúncios" "$do_projeto" -m playwright install --only-shell chromium
+
+if [ -f .env ]; then
+  echo "[ok] O seu .env continua como estava"
 else
-  echo "[info] Reaproveitando .venv existente"
-fi
-
-# Ativa venv para o resto do script
-# shellcheck disable=SC1091
-source .venv/bin/activate
-
-echo "[info] Atualizando pip..."
-python -m pip install --upgrade pip --quiet
-
-# ---------------------------------------------------------------------
-# Dependências Python
-# ---------------------------------------------------------------------
-echo "[info] Instalando dependências de requirements.txt..."
-python -m pip install -r requirements.txt --quiet
-
-# ---------------------------------------------------------------------
-# Playwright (Chromium para a Fase E)
-# ---------------------------------------------------------------------
-echo "[info] Instalando Chromium (Playwright)..."
-python -m playwright install chromium
-
-# ---------------------------------------------------------------------
-# .env
-# ---------------------------------------------------------------------
-if [ ! -f ".env" ]; then
   cp .env.example .env
-  echo "[ok] .env criado a partir do .env.example"
-  echo "     Edite-o agora antes de rodar o pipeline:"
-  echo "       \$EDITOR .env"
-else
-  echo "[info] .env já existe — não sobrescrevi"
+  echo "[ok] Arquivo .env criado"
 fi
 
-# ---------------------------------------------------------------------
-# Próximos passos
-# ---------------------------------------------------------------------
-echo
-echo "===================================================================="
-echo "  Setup concluído. Próximos passos:"
-echo "===================================================================="
-echo
-echo "  1. Edite o .env com suas chaves (Google Places obrigatório,"
-echo "     Supabase opcional mas recomendado para sync multi-device)."
-echo
-echo "  2. Se for usar Supabase, crie o projeto e aplique o schema:"
-echo "       python setup_supabase.py"
-echo
-echo "  3. Inicie o pipeline com o Claude Code:"
-echo "       claude < PROMPT.md"
-echo
-echo "  Para ativar o ambiente em sessões futuras:"
-echo "       source .venv/bin/activate"
-echo
+cat <<'FIM'
+
+Tudo pronto. Agora:
+
+  1. Abra o .env em um editor de texto
+     e preencha GOOGLE_PLACES_API_KEY, AGENCIA, SEGMENTO e CIDADE.
+  2. Nesta mesma pasta, abra o Claude Code com  claude
+  3. Escreva para ele: Leia o PROMPT.md e siga as fases.
+
+Para ver antes o CRM de exemplo, com empresas inventadas:
+  .venv/bin/python build_html_v2.py --demo
+  e abra o arquivo examples/index.html
+
+FIM
