@@ -271,6 +271,9 @@ test('duas abas: a mudança de uma não apaga a da outra, mesmo que o aviso do n
   outra.fazer("mover('3', 'respondeu')");
   const depois = abrir({ leads: LOJAS, guarda });
   assert.deepEqual([[1, 2, 3].map(id => depois.r(id).status), depois.notas(2)], [['abordado', 'ganhou', 'respondeu'], ['da primeira aba']]);
+  outra.nota(1, 'e a aba foi fechada logo depois');
+  uma.fazer("mudar('3', r => { r.status = 'ganhou'; })"); // ninguém mais vai juntar nada pela outra: toda mudança relê antes
+  assert.deepEqual(abrir({ leads: LOJAS, guarda }).notas(1), ['e a aba foi fechada logo depois']);
 });
 
 test('duas abas gravando no mesmo instante: a que foi atropelada percebe e junta as duas', () => {

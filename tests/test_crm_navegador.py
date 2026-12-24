@@ -287,9 +287,9 @@ class CrmTests(unittest.TestCase):
     def conferir_vazia(self, pagina, rota, largura):
         palco = pagina.locator("#palco")
         self.assertEqual(palco.locator("h1").inner_text(), "A rua está pronta. Faltam as empresas")
-        for comando in ("python merge.py", "python consolidate_v2.py", "python build_html_v2.py"):
+        for comando in ('python extrator.py "Comércio local Vila Inventada"',  # o ramo e a cidade de quem usa
+                        "python merge.py", "python consolidate_v2.py", "python build_html_v2.py"):
             self.assertTrue(palco.locator("li").get_by_text(comando, exact=True).is_visible(), comando)
-        self.assertTrue(palco.locator("li").get_by_text("python extrator.py").is_visible())
         return [pagina.get_by_role("button", name="Mais opções")]
 
     def percorrer(self, url, rotas, conferir, salvo=None):

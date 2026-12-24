@@ -1658,6 +1658,7 @@ function feitasHoje() {
 
 /* ---------- Pedaços usados em mais de uma tela ---------- */
 const curto = nome => nomeProprio(nome).split(' ').slice(0, 3).join(' ');
+const ONDE = [CRM_CONFIG.segmento, CRM_CONFIG.cidade].map(x => x.replace(/["`$]/g, '').trim()), BUSCAR = `python extrator.py "${ONDE.every(Boolean) ? ONDE.join(' ') : 'academias Vila Inventada'}"`;
 const donoEBairro = l => { const p = [curto(l.dono), l.bairro || l.cidade].filter(Boolean); return p.length ? p : ['Sem dono identificado']; };
 const quem = l => donoEBairro(l).join(' · ');
 const sinais = l => [zap(l) ? (l.whatsapp_ativo === false ? 'WhatsApp não ativo' : 'WhatsApp') : 'Sem WhatsApp', comLink(l.instagram.url) && 'Instagram',
@@ -1737,7 +1738,7 @@ function blocoEmDia() {
       <div class="foco-acoes"><button class="bt forte" data-acao="ficha" data-id="${l.id}">Abrir a ficha</button></div>`
     : html`<h2>Hora de trazer mais empresas</h2>
       <p class="foco-quem">Nenhum retorno marcado e nenhuma empresa nova. Rode uma busca, junte o resultado e gere a página de novo.</p>
-      <div class="foco-acoes"><code>python extrator.py "academias Vila Inventada"</code></div>`}</div>
+      <div class="foco-acoes"><code>${BUSCAR}</code></div>`}</div>
     ${l && naPorta(l, false)}</section>`;
 }
 
@@ -1964,7 +1965,7 @@ function movimento() {
 function telaVazia() {
   return html`<div class="hoje"><header class="heroi"><h1>A rua está pronta. Faltam as empresas</h1>
       <p>Elas chegam em três passos, no terminal, dentro da pasta do projeto.</p>${rua([])}</header>
-    <div class="chao"><ol class="chegada"><li><h2>Busque no Google Maps</h2><code>python extrator.py "academias Vila Inventada"</code></li>
+    <div class="chao"><ol class="chegada"><li><h2>Busque no Google Maps</h2><code>${BUSCAR}</code></li>
       <li><h2>Junte e organize o que veio</h2><code>python merge.py</code><code>python consolidate_v2.py</code></li>
       <li><h2>Gere esta página de novo</h2><code>python build_html_v2.py</code></li></ol>
       <p class="chegada-pe">Quer ver como fica antes? Rode <code>python build_html_v2.py --demo</code> e abra <code>examples/index.html</code>.</p></div></div>`;
