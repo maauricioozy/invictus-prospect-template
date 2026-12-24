@@ -159,7 +159,7 @@ Then follow from step 4 on, with the text editor of your choice instead of `note
 - **Update:** download the new version, extract it over the old folder and run the command from step 3 again. Your `.env`, your lists and your conversations stay. If you edited `merge.py`, keep a copy first. Then rebuild the page with `.venv\Scripts\python build_html_v2.py`.
 - **Uninstall:** run `.venv\Scripts\python -m playwright uninstall`, which removes the downloaded browser, and delete the folder. Conversations are kept in your web browser. To erase them too, first use **Zerar o andamento** in the CRM's ⋯ menu.
 
-> **Coming from version 1?** Open the new page with the same list of businesses, in the same browser, before running another search. It shows examples of the old conversations and asks whether they belong to those businesses. Version 1 renumbered every business on each search, so only you can confirm.
+> **Coming from version 1?** Open the new page with the same list of businesses, in the same browser, before running another search. It shows every old conversation next to its business and only brings the ones you leave checked. Version 1 renumbered every business on each search, so only you can confirm.
 
 ## How to use it
 

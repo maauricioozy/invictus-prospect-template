@@ -203,7 +203,7 @@ No `localStorage` do navegador, na chave `invictus_crm:<nome da agência>`. O ex
 
 ```json
 {
-  "vezes": { "aba-k3x9q2": [14, 1798096229641] },
+  "contados": ["0my0544g0-ojxx0o", "0my0544g1-o5421q"],
   "theme": "dark",
   "leads": {
     "2": {
@@ -227,7 +227,6 @@ No `localStorage` do navegador, na chave `invictus_crm:<nome da agência>`. O ex
       "proximo_passo_nota": "",
       "motivo_perda": "",
       "outreach_state": {},
-      "mexido": 1798096229641,
       "empresa": { "nome": "Clínica Veterinária Bichoalto", "cidade": "Vila Inventada" }
     }
   },
@@ -239,18 +238,30 @@ No `localStorage` do navegador, na chave `invictus_crm:<nome da agência>`. O ex
 - **`quem`** é a identidade da empresa. O número dela na lista muda a cada busca, então a página procura cada registro pelo endereço no Google Maps, depois pelo CNPJ, pelo telefone e por nome com cidade e rua. 
 - **`empresa`** é uma cópia dos dados públicos. Com ela, quem não veio na busca nova continua no CRM. O exemplo acima mostra só dois campos.
 - **`guardados`** leva os registros que ainda não têm empresa correspondente.
-- **`vezes`** conta as gravações de cada aba. Quando duas abas gravam quase juntas, uma percebe que não viu a gravação da outra e junta as duas a partir da última versão que ambas conheciam. As notas dos dois lados ficam.
+- **`contados`** diz quais mudanças já entraram neste retrato. A próxima seção explica por quê.
 
-A versão 1 usava a chave `invictus_crm`, só com o número da empresa. A versão 2 nunca altera essa chave: ela mostra os exemplos e só traz as conversas depois que a pessoa confirma.
+A versão 1 usava a chave `invictus_crm`, só com o número da empresa. A versão 2 nunca altera essa chave: ela mostra todas as conversas, cada uma ao lado da empresa que hoje tem aquele número, e só traz as que a pessoa deixar marcadas.
+
+### Por que cada mudança é gravada duas vezes
+
+Duas abas abertas não se enxergam na hora. Uma pode gravar o retrato inteiro sem saber da nota que a outra acabou de salvar, e a última que grava passa por cima.
+
+Por isso, toda mudança vai primeiro para uma chave só dela, `invictus_lance:<chave do CRM>:<hora>-<sorteio>`, com a empresa, como estava e como ficou. Só depois entra no retrato. Ao abrir, e antes de cada mudança, a página procura os lances que não estão em `contados` e aplica os que faltam, do mais antigo para o mais novo. A nota aparece mesmo que a aba que a escreveu já tenha sido fechada.
+
+Ficam guardados os 100 lances mais recentes e todos os da última hora, e nenhum sai antes de entrar no retrato. Se faltar espaço para um lance, ele espera na memória da aba e é tentado de novo a cada mudança e ao sair da página.
 
 ## Como a nuvem funciona
 
 O navegador é sempre o primeiro lugar onde tudo é gravado. Com o Supabase ligado, cada registro guarda também a versão da linha que leu (`updated_at`) e como ele estava antes da mudança.
 
 1. Ao enviar, a página pede para gravar só se a linha ainda estiver na versão lida.
-2. Se outro aparelho mexeu nela, a página lê de novo, junta os três retratos (antes, aqui e lá) e tenta outra vez. Notas e atividades dos dois lados se somam. Na etapa e nas datas, vale a decisão mais recente.
-3. Sem conexão, o que mudou espera e sobe depois. O topo mostra quantas mudanças faltam.
-4. Com a página aberta, ela procura novidades a cada minuto.
+2. Se outro aparelho mexeu nela, a página lê de novo, junta os três retratos (antes, aqui e lá) e tenta outra vez. Notas e atividades dos dois lados se somam.
+3. Se só um lado mudou a etapa, vale a mudança. Se os dois mudaram, fica a mais avançada, e uma faixa pede para a pessoa conferir. A hora não decide nada, porque o relógio de um dos aparelhos pode estar errado.
+4. Uma mudança só conta como salva quando a nuvem responde com o número da linha gravada. Resposta incompleta ou linha fora do formato para a sincronização, e nada muda no navegador.
+5. Sem conexão, o que mudou espera e sobe depois. O topo mostra quantas mudanças faltam.
+6. Com a página aberta, ela procura novidades a cada minuto.
+
+**Zerar o andamento** confere a nuvem antes, guarda uma cópia no próprio navegador, em `invictus_zerado:<chave do CRM>:<hora>`, e lê essa cópia de volta. Sem espaço para ela, nada é apagado.
 
 ## O caminho de uma conversa
 

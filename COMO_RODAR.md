@@ -220,7 +220,7 @@ Quando fizer outra busca, rode este passo de novo. O CRM reconhece as empresas q
 
 ### Já usava a versão 1?
 
-A versão 1 guardava as conversas pelo número da empresa na lista, e esse número muda a cada busca. Por isso, abra a página nova **com a mesma lista, antes de fazer outra busca**. O CRM mostra alguns exemplos, com o nome da empresa e o que estava anotado, e pergunta se combinam. Se combinarem, escolha **São essas, trazer**. Se não, **Não são essas**: nada se perde, e dá para ver de novo pelo menu ⋯.
+A versão 1 guardava as conversas pelo número da empresa na lista, e esse número muda a cada busca. Por isso, abra a página nova **com a mesma lista, antes de fazer outra busca**. O CRM mostra todas as conversas, cada uma com o nome da empresa e o que estava anotado. Desmarque as que não combinam e clique em **Trazer**. Se nenhuma combinar, escolha **Não são essas**. O que não vier continua guardado, e dá para ver de novo pelo menu ⋯.
 
 ## Passo 12: publicar na Vercel (opcional)
 

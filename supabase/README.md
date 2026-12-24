@@ -63,9 +63,11 @@ No topo, ao lado da busca, o CRM diz se está tudo guardado. Clicar ali sincroni
 | **Salvo na nuvem** | Tudo o que você fez já subiu |
 | **2 mudanças por enviar** | Está guardado no navegador e sobe em seguida |
 | **Sem conexão** | Continue trabalhando. O que mudar sobe quando a internet voltar |
+| **3 fora da nuvem** | Essas empresas ainda não foram enviadas. Rode o `fase_sync_supabase.py` de novo |
 | **Nuvem parada** | O Supabase recusou. Uma faixa na tela explica o motivo |
 
-- Notas escritas em dois aparelhos ficam as duas. Na etapa e nas datas, vale a decisão mais recente.
+- Notas escritas em dois aparelhos ficam as duas.
+- Se a etapa mudou nos dois antes de um saber do outro, fica a mais avançada. Uma faixa avisa, e você escolhe qual vale.
 - A página aberta procura novidades a cada minuto.
 - Aparecem os filtros **Não contactados** e **Da última busca** e, no menu ⋯, **Buscas já feitas**.
 

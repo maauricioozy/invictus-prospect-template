@@ -155,7 +155,7 @@ Depois siga do passo 4 em diante, com o editor de texto que você preferir no lu
 - **Atualizar:** baixe a versão nova, extraia por cima da pasta antiga e rode de novo o comando do passo 3. O `.env`, as suas listas e as conversas continuam. Se você ajustou o `merge.py`, guarde a sua cópia antes. Depois refaça a página com `.venv\Scripts\python build_html_v2.py`.
 - **Desinstalar:** rode `.venv\Scripts\python -m playwright uninstall`, que remove o navegador baixado, e apague a pasta. As conversas ficam guardadas no seu navegador. Para apagar também, use antes **Zerar o andamento**, no menu ⋯ do CRM.
 
-> **Já usava a versão 1?** Abra a página nova com a mesma lista de empresas, no mesmo navegador, antes de fazer outra busca. Ela mostra exemplos das conversas antigas e pergunta se são daquelas empresas. A versão 1 numerava as empresas de novo a cada busca, por isso só você pode confirmar.
+> **Já usava a versão 1?** Abra a página nova com a mesma lista de empresas, no mesmo navegador, antes de fazer outra busca. Ela mostra todas as conversas antigas, cada uma ao lado da empresa, e só traz as que você deixar marcadas. A versão 1 numerava as empresas de novo a cada busca, por isso só você pode confirmar.
 
 ## Como usar
 

@@ -10,8 +10,8 @@ O CRM foi redesenhado do zero, em todas as telas, e funciona sem internet. Cada
 empresa virou uma lojinha que ganha cor conforme a conversa anda.
 
 **Já usava a versão 1?** Antes de fazer outra busca, refaça a página com a mesma
-lista e abra no navegador de sempre. Ela mostra exemplos das conversas antigas e
-pergunta se são daquelas empresas. Nada é apagado.
+lista e abra no navegador de sempre. Ela mostra todas as conversas antigas, cada
+uma ao lado da empresa, e só traz as que você deixar marcadas. Nada é apagado.
 
 ### Adicionado
 - **Hoje**, a tela que abre primeiro: a próxima conversa, a fila do dia e a
@@ -22,6 +22,8 @@ pergunta se são daquelas empresas. Nada é apagado.
   elas respondem e por que se perde.
 - **Desfazer**, no aviso que aparece depois de cada mudança ou com `Ctrl` + `Z`.
 - **Cópia de segurança** em um arquivo, que abre em outro computador.
+- **O que já foi zerado**, no menu ⋯. Antes de zerar, o CRM guarda uma cópia no
+  próprio navegador, com as notas e até o texto que você ainda não tinha salvado.
 - Depois de abrir o WhatsApp, o CRM pergunta se a mensagem foi e, com um toque,
   muda a etapa ou conta o contato.
 - Telas próprias para o celular, com botões do tamanho do dedo.
@@ -38,6 +40,7 @@ pergunta se são daquelas empresas. Nada é apagado.
   como fórmula entra como texto.
 - Com o Supabase, o topo mostra se tudo subiu. O que for feito sem conexão espera
   e sobe depois. Notas de dois aparelhos se juntam, em vez de uma apagar a outra.
+  Se a etapa mudou nos dois, fica a mais avançada, e o CRM pergunta qual vale.
 - Com a nuvem desligada, a página não leva o endereço nem a chave do Supabase.
 - O instalador baixa só o navegador sem janela que o projeto usa e ocupa cerca de
   500 MB. Antes, o mesmo passo baixava dois navegadores.
@@ -57,7 +60,8 @@ pergunta se são daquelas empresas. Nada é apagado.
 - Os programas aceitam as chaves novas do Supabase, `sb_publishable_` e
   `sb_secret_`. Antes, só as antigas funcionavam, e elas serão descontinuadas no
   começo de 2027.
-- Rascunho de mensagem só entra na empresa para a qual foi escrito.
+- Rascunho de mensagem só entra na empresa para a qual foi escrito, e o que foi
+  aprovado para uma campanha não vale para a seguinte.
 - A proposta de valor e o que falta no site, vindos da pesquisa com IA, chegam à
   ficha da empresa.
 - O tema claro é legível em todas as telas, e nada fica cortado entre 360 e
