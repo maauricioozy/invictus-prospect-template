@@ -1,0 +1,1183 @@
+{
+ "de_onde_veio": "Gravado pelo CRM 1.4.1 aberto no Chromium, com cliques de verdade. Empresas inventadas.",
+ "leads": [
+  {
+   "id": 1,
+   "nome": "Padaria Trigalume",
+   "razao_social": "Padaria Trigalume Ltda",
+   "nome_fantasia": "Padaria Trigalume",
+   "cnpj": "00.000.000/0000-00",
+   "cnpj_fonte": "BrasilAPI",
+   "endereco_completo": "Rua das Amostras, 10, Centro Velho, Vila Inventada",
+   "cidade": "Vila Inventada",
+   "bairro": "Centro Velho",
+   "telefone": "(00) 90000-0001",
+   "whatsapp_numero": "5500900000001",
+   "whatsapp_ativo": true,
+   "whatsapp_wa_me": "https://wa.me/5500900000001",
+   "whatsapp_perfil_nome": "Padaria Trigalume",
+   "site": "https://trigalume.example",
+   "maps_url": "https://mapa.example/trigalume",
+   "data_abertura": "2009-05-18",
+   "tempo_mercado_anos": 17.6,
+   "capital_social": 80000,
+   "porte_receita": "EMPRESA DE PEQUENO PORTE",
+   "cnae_principal": "Fabricação de produtos de panificação",
+   "situacao_receita": "ATIVA",
+   "socios_cnpj": [
+    {
+     "nome": "Elisa Prado",
+     "qualificacao": "Sócio-Administrador"
+    }
+   ],
+   "dono": "Elisa Prado",
+   "dono_raw": "Elisa Prado",
+   "dono_fonte": "CNPJ",
+   "maps_nota": 4.8,
+   "maps_avaliacoes": 312,
+   "maps_fotos": 10,
+   "maps_recencia_dias": 3,
+   "maps_nrl": 8.8,
+   "tom_respostas_maps": "Caloroso, assina com o primeiro nome",
+   "nicho_cliente": "Famílias do bairro e escritórios da praça",
+   "tempo_mercado": "17 anos",
+   "equipe_visivel": "Oito pessoas aparecem nas fotos",
+   "instagram": {
+    "handle": "@trigalume.exemplo",
+    "url": "https://instagram.example/trigalume",
+    "bio": "Pão de fermentação lenta desde 2009. Encomendas até as 17h.",
+    "frequencia": "Três posts por semana",
+    "posts_recentes": [
+     {
+      "data": "2026-12-21",
+      "tema": "Fornada das seis da manhã, com a Elisa abrindo a massa",
+      "tipo": "humano"
+     },
+     {
+      "data": "2026-12-18",
+      "tema": "Cardápio novo e prazo das encomendas",
+      "tipo": "comercial"
+     },
+     {
+      "data": "2026-12-12",
+      "tema": "Aniversário da casa, com a foto do primeiro forno",
+      "tipo": "institucional"
+     }
+    ]
+   },
+   "anuncia_meta": "sim",
+   "anuncia_google": "nao_verificado",
+   "meta_ads_count": 4,
+   "proposta_valor": "Pão artesanal com encomenda por WhatsApp",
+   "site_gap": "O cardápio abre em PDF e o pedido não leva ao WhatsApp",
+   "rapport_humano": [
+    "A Elisa responde as avaliações pelo nome de cada cliente",
+    "Todo mês de maio a padaria comemora o aniversário com a foto do primeiro forno",
+    "Dá café da manhã para a equipe da escola municipal uma vez por mês"
+   ],
+   "gancho_dor": [
+    "Quatro anúncios ativos levam para o perfil, e não para o pedido",
+    "O cardápio em PDF não abre bem no celular",
+    "Três avaliações recentes perguntam o horário de feriado e estão sem resposta"
+   ],
+   "score_qualidade_pesquisa": 10,
+   "priority_score": 94,
+   "query_origem": "comercio_local_Vila_Inventada",
+   "novo_nesta_rodada": true,
+   "outreach_drafts": [
+    {
+     "variant": "direta",
+     "message": "Oi, Elisa. Vi que os anúncios da Padaria Trigalume levam para o perfil, e o pedido fica para depois. Faz sentido eu te mostrar como levar direto para o WhatsApp?",
+     "evidence_ids": [
+      "owner_name",
+      "company_name",
+      "opportunity_1"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Elisa Prado"
+      },
+      "company_name": {
+       "label": "Empresa",
+       "value": "Padaria Trigalume"
+      },
+      "opportunity_1": {
+       "label": "Oportunidade observada 1",
+       "value": "Quatro anúncios ativos levam para o perfil, e não para o pedido"
+      }
+     },
+     "rationale": "Vai direto ao ponto que mais custa dinheiro hoje.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    },
+    {
+     "variant": "gancho_real",
+     "message": "Oi, Elisa. Reparei que você responde cada avaliação pelo nome da pessoa. Quem cuida disso também cuida dos pedidos que chegam pelo Instagram?",
+     "evidence_ids": [
+      "owner_name",
+      "rapport_1"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Elisa Prado"
+      },
+      "rapport_1": {
+       "label": "Sinal de rapport 1",
+       "value": "A Elisa responde as avaliações pelo nome de cada cliente"
+      }
+     },
+     "rationale": "Abre por algo que a própria empresa mostrou.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    },
+    {
+     "variant": "diagnostica",
+     "message": "Oi, Elisa. Garanto que a Padaria Trigalume vai vender mais com o pedido pelo celular. Posso explicar?",
+     "evidence_ids": [
+      "owner_name",
+      "company_name"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Elisa Prado"
+      },
+      "company_name": {
+       "label": "Empresa",
+       "value": "Padaria Trigalume"
+      }
+     },
+     "rationale": "Pergunta sobre o processo de hoje.",
+     "valid": false,
+     "violations": [
+      "promessa ou garantia"
+     ],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    }
+   ],
+   "outreach_context_hash": "exemplo",
+   "outreach_generated_at": "2026-12-23T12:00:00+00:00"
+  },
+  {
+   "id": 2,
+   "nome": "Oficina Brumazul",
+   "razao_social": "Oficina Brumazul Ltda",
+   "nome_fantasia": "Oficina Brumazul",
+   "cnpj": "00.000.000/0000-00",
+   "cnpj_fonte": "BrasilAPI",
+   "endereco_completo": "Rua das Amostras, 30, Cais Novo, Porto Imaginário",
+   "cidade": "Porto Imaginário",
+   "bairro": "Cais Novo",
+   "telefone": "(00) 90000-0003",
+   "whatsapp_numero": "5500900000003",
+   "whatsapp_ativo": true,
+   "whatsapp_wa_me": "https://wa.me/5500900000003",
+   "whatsapp_perfil_nome": "Oficina Brumazul",
+   "site": "",
+   "maps_url": "https://mapa.example/brumazul",
+   "data_abertura": "1998-09-01",
+   "tempo_mercado_anos": 28.3,
+   "capital_social": 30000,
+   "porte_receita": "MICRO EMPRESA",
+   "cnae_principal": "Manutenção mecânica de veículos",
+   "situacao_receita": "ATIVA",
+   "socios_cnpj": [
+    {
+     "nome": "Fábio Teles",
+     "qualificacao": "Sócio-Administrador"
+    }
+   ],
+   "dono": "Fábio Teles",
+   "dono_raw": "Fábio Teles",
+   "dono_fonte": "CNPJ",
+   "maps_nota": 4.7,
+   "maps_avaliacoes": 184,
+   "maps_fotos": 7,
+   "maps_recencia_dias": 12,
+   "maps_nrl": 8.4,
+   "tom_respostas_maps": "Direto e bem-humorado",
+   "nicho_cliente": "Donos de carros com mais de dez anos",
+   "tempo_mercado": "28 anos",
+   "equipe_visivel": "Quatro mecânicos",
+   "instagram": {
+    "handle": "@brumazul.exemplo",
+    "url": "https://instagram.example/brumazul",
+    "bio": "Mecânica honesta há duas gerações.",
+    "frequencia": "Um post por mês",
+    "posts_recentes": [
+     {
+      "data": "2026-11-30",
+      "tema": "Restauração de um motor 1.6 em 12 fotos",
+      "tipo": "humano"
+     }
+    ]
+   },
+   "anuncia_meta": "nao",
+   "anuncia_google": "nao_verificado",
+   "meta_ads_count": 0,
+   "proposta_valor": "Orçamento por vídeo antes de abrir o carro",
+   "site_gap": "",
+   "rapport_humano": [
+    "O Fábio assumiu a oficina do pai em 2011",
+    "Mostra a peça trocada em vídeo para o cliente"
+   ],
+   "gancho_dor": [
+    "Não tem site, e o telefone do Google é o fixo que ninguém atende no almoço",
+    "Um post por mês, sem chamada para orçamento"
+   ],
+   "score_qualidade_pesquisa": 8,
+   "priority_score": 88,
+   "query_origem": "comercio_local_Vila_Inventada",
+   "novo_nesta_rodada": true,
+   "outreach_drafts": [
+    {
+     "variant": "direta",
+     "message": "Oi, Fábio. Procurei a Oficina Brumazul no Google e só achei o fixo, que ninguém atende no almoço. Faz sentido eu te mostrar como receber esse pedido por mensagem?",
+     "evidence_ids": [
+      "owner_name",
+      "company_name",
+      "opportunity_1"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Fábio Teles"
+      },
+      "company_name": {
+       "label": "Empresa",
+       "value": "Oficina Brumazul"
+      },
+      "opportunity_1": {
+       "label": "Oportunidade observada 1",
+       "value": "Não tem site, e o telefone do Google é o fixo que ninguém atende no almoço"
+      }
+     },
+     "rationale": "Vai direto ao ponto que mais custa dinheiro hoje.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    },
+    {
+     "variant": "gancho_real",
+     "message": "Oi, Fábio. Achei boa a ideia de mostrar em vídeo a peça trocada. Quem ainda não é cliente chega a ver esses vídeos?",
+     "evidence_ids": [
+      "owner_name",
+      "rapport_1"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Fábio Teles"
+      },
+      "rapport_1": {
+       "label": "Sinal de rapport 1",
+       "value": "O Fábio assumiu a oficina do pai em 2011"
+      }
+     },
+     "rationale": "Abre por algo que a própria empresa mostrou.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    },
+    {
+     "variant": "diagnostica",
+     "message": "Oi, Fábio. Dos orçamentos que pedem na Oficina Brumazul, quantos chegam por mensagem e quantos pelo telefone?",
+     "evidence_ids": [
+      "owner_name",
+      "company_name"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Fábio Teles"
+      },
+      "company_name": {
+       "label": "Empresa",
+       "value": "Oficina Brumazul"
+      }
+     },
+     "rationale": "Pergunta sobre o processo de hoje.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    }
+   ],
+   "outreach_context_hash": "exemplo",
+   "outreach_generated_at": "2026-12-23T12:00:00+00:00"
+  },
+  {
+   "id": 3,
+   "nome": "Clínica Veterinária Bichoalto",
+   "razao_social": "Clínica Veterinária Bichoalto Ltda",
+   "nome_fantasia": "Clínica Veterinária Bichoalto",
+   "cnpj": "00.000.000/0000-00",
+   "cnpj_fonte": "BrasilAPI",
+   "endereco_completo": "Rua das Amostras, 20, Jardim Aurora, Vila Inventada",
+   "cidade": "Vila Inventada",
+   "bairro": "Jardim Aurora",
+   "telefone": "(00) 90000-0002",
+   "whatsapp_numero": "5500900000002",
+   "whatsapp_ativo": true,
+   "whatsapp_wa_me": "https://wa.me/5500900000002",
+   "whatsapp_perfil_nome": "Clínica Veterinária Bichoalto",
+   "site": "https://veterinariabichoalto.example",
+   "maps_url": "https://mapa.example/veterinariabichoalto",
+   "data_abertura": "2014-02-10",
+   "tempo_mercado_anos": 12.9,
+   "capital_social": 120000,
+   "porte_receita": "EMPRESA DE PEQUENO PORTE",
+   "cnae_principal": "Atividades veterinárias",
+   "situacao_receita": "ATIVA",
+   "socios_cnpj": [
+    {
+     "nome": "Renata Alves",
+     "qualificacao": "Sócio-Administrador"
+    }
+   ],
+   "dono": "Renata Alves",
+   "dono_raw": "Renata Alves",
+   "dono_fonte": "CNPJ",
+   "maps_nota": 4.9,
+   "maps_avaliacoes": 228,
+   "maps_fotos": 10,
+   "maps_recencia_dias": 6,
+   "maps_nrl": 8.9,
+   "tom_respostas_maps": "Técnico e gentil",
+   "nicho_cliente": "Tutores de cães e gatos",
+   "tempo_mercado": "12 anos",
+   "equipe_visivel": "Três veterinárias e uma recepcionista",
+   "instagram": {
+    "handle": "@veterinariabichoalto.exemplo",
+    "url": "https://instagram.example/veterinariabichoalto",
+    "bio": "Consulta com hora marcada e sala só para gatos.",
+    "frequencia": "Dois posts por semana",
+    "posts_recentes": [
+     {
+      "data": "2026-12-22",
+      "tema": "Alta do Farofa depois de dez dias de internação",
+      "tipo": "humano"
+     },
+     {
+      "data": "2026-12-17",
+      "tema": "Campanha de vacinação do mês",
+      "tipo": "comercial"
+     }
+    ]
+   },
+   "anuncia_meta": "sim",
+   "anuncia_google": "nao_verificado",
+   "meta_ads_count": 2,
+   "proposta_valor": "Atendimento separado para gatos",
+   "site_gap": "O botão de agendar abre um e-mail",
+   "rapport_humano": [
+    "A Renata grava os vídeos de alta com o nome do bicho",
+    "A sala separada para gatos virou assunto nas avaliações"
+   ],
+   "gancho_dor": [
+    "O agendamento pelo site abre um e-mail e se perde no celular",
+    "Dois anúncios ativos sem mensagem automática de resposta"
+   ],
+   "score_qualidade_pesquisa": 9,
+   "priority_score": 91,
+   "query_origem": "comercio_local_Vila_Inventada",
+   "novo_nesta_rodada": true,
+   "outreach_drafts": [
+    {
+     "variant": "direta",
+     "message": "Oi, Renata. O botão de agendar da Clínica Veterinária Bichoalto abre um e-mail, e no celular isso se perde. Faz sentido eu te mostrar como levar direto para o WhatsApp?",
+     "evidence_ids": [
+      "owner_name",
+      "company_name",
+      "opportunity_1"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Renata Alves"
+      },
+      "company_name": {
+       "label": "Empresa",
+       "value": "Clínica Veterinária Bichoalto"
+      },
+      "opportunity_1": {
+       "label": "Oportunidade observada 1",
+       "value": "O agendamento pelo site abre um e-mail e se perde no celular"
+      }
+     },
+     "rationale": "Vai direto ao ponto que mais custa dinheiro hoje.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    },
+    {
+     "variant": "gancho_real",
+     "message": "Oi, Renata. Vi os vídeos de alta que você grava com o nome de cada bicho. Quem chega por eles consegue marcar a consulta por ali mesmo?",
+     "evidence_ids": [
+      "owner_name",
+      "rapport_1"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Renata Alves"
+      },
+      "rapport_1": {
+       "label": "Sinal de rapport 1",
+       "value": "A Renata grava os vídeos de alta com o nome do bicho"
+      }
+     },
+     "rationale": "Abre por algo que a própria empresa mostrou.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    },
+    {
+     "variant": "diagnostica",
+     "message": "Oi, Renata. Hoje, quando alguém pede horário fora do expediente, quem responde na Clínica Veterinária Bichoalto?",
+     "evidence_ids": [
+      "owner_name",
+      "company_name"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Renata Alves"
+      },
+      "company_name": {
+       "label": "Empresa",
+       "value": "Clínica Veterinária Bichoalto"
+      }
+     },
+     "rationale": "Pergunta sobre o processo de hoje.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    }
+   ],
+   "outreach_context_hash": "exemplo",
+   "outreach_generated_at": "2026-12-23T12:00:00+00:00"
+  },
+  {
+   "id": 4,
+   "nome": "Cafeteria Grãoluar",
+   "razao_social": "Cafeteria Grãoluar Ltda",
+   "nome_fantasia": "Cafeteria Grãoluar",
+   "cnpj": "00.000.000/0000-00",
+   "cnpj_fonte": "BrasilAPI",
+   "endereco_completo": "Rua das Amostras, 40, Praça do Relógio, Vila Inventada",
+   "cidade": "Vila Inventada",
+   "bairro": "Praça do Relógio",
+   "telefone": "(00) 90000-0004",
+   "whatsapp_numero": "5500900000004",
+   "whatsapp_ativo": true,
+   "whatsapp_wa_me": "https://wa.me/5500900000004",
+   "whatsapp_perfil_nome": "Cafeteria Grãoluar",
+   "site": "https://graoluar.example",
+   "maps_url": "https://mapa.example/graoluar",
+   "data_abertura": "2019-07-22",
+   "tempo_mercado_anos": 7.4,
+   "capital_social": 45000,
+   "porte_receita": "MICRO EMPRESA",
+   "cnae_principal": "Lanchonetes, casas de chá e similares",
+   "situacao_receita": "ATIVA",
+   "socios_cnpj": [
+    {
+     "nome": "Olívia Cunha",
+     "qualificacao": "Sócio-Administrador"
+    }
+   ],
+   "dono": "Olívia Cunha",
+   "dono_raw": "Olívia Cunha",
+   "dono_fonte": "CNPJ",
+   "maps_nota": 4.6,
+   "maps_avaliacoes": 97,
+   "maps_fotos": 10,
+   "maps_recencia_dias": 2,
+   "maps_nrl": 6.5,
+   "tom_respostas_maps": "Leve, com humor",
+   "nicho_cliente": "Estudantes e quem trabalha de notebook",
+   "tempo_mercado": "7 anos",
+   "equipe_visivel": "Cinco pessoas",
+   "instagram": {
+    "handle": "@graoluar.exemplo",
+    "url": "https://instagram.example/graoluar",
+    "bio": "Café torrado aqui mesmo, tomada em toda mesa.",
+    "frequencia": "Todo dia útil",
+    "posts_recentes": [
+     {
+      "data": "2026-12-23",
+      "tema": "Torra do dia, com desconto no pacote",
+      "tipo": "comercial"
+     },
+     {
+      "data": "2026-12-20",
+      "tema": "Primeira noite de leitura aberta",
+      "tipo": "humano"
+     }
+    ]
+   },
+   "anuncia_meta": "sim",
+   "anuncia_google": "nao_verificado",
+   "meta_ads_count": 1,
+   "proposta_valor": "Torra própria e mesa com tomada",
+   "site_gap": "A assinatura de café só é explicada em um destaque antigo",
+   "rapport_humano": [
+    "A noite de leitura começou com oito pessoas e hoje tem lista de espera"
+   ],
+   "gancho_dor": [
+    "A assinatura mensal de café não aparece no site nem no Google"
+   ],
+   "score_qualidade_pesquisa": 8,
+   "priority_score": 86,
+   "query_origem": "comercio_local_Vila_Inventada",
+   "novo_nesta_rodada": false,
+   "outreach_drafts": [
+    {
+     "variant": "direta",
+     "message": "Oi, Olívia. A assinatura de café da Cafeteria Grãoluar não aparece no site nem no Google. Faz sentido eu te mostrar onde ela renderia mais?",
+     "evidence_ids": [
+      "owner_name",
+      "company_name",
+      "opportunity_1"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Olívia Cunha"
+      },
+      "company_name": {
+       "label": "Empresa",
+       "value": "Cafeteria Grãoluar"
+      },
+      "opportunity_1": {
+       "label": "Oportunidade observada 1",
+       "value": "A assinatura mensal de café não aparece no site nem no Google"
+      }
+     },
+     "rationale": "Vai direto ao ponto que mais custa dinheiro hoje.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    },
+    {
+     "variant": "gancho_real",
+     "message": "Oi, Olívia. Soube que a noite de leitura começou com oito pessoas e hoje tem lista de espera. Quem fica na lista recebe algum convite de vocês depois?",
+     "evidence_ids": [
+      "owner_name",
+      "rapport_1"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Olívia Cunha"
+      },
+      "rapport_1": {
+       "label": "Sinal de rapport 1",
+       "value": "A noite de leitura começou com oito pessoas e hoje tem lista de espera"
+      }
+     },
+     "rationale": "Abre por algo que a própria empresa mostrou.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    },
+    {
+     "variant": "diagnostica",
+     "message": "Oi, Olívia. Hoje, quem assina o café da Cafeteria Grãoluar descobre a assinatura por onde?",
+     "evidence_ids": [
+      "owner_name",
+      "company_name"
+     ],
+     "evidence": {
+      "owner_name": {
+       "label": "Responsável",
+       "value": "Olívia Cunha"
+      },
+      "company_name": {
+       "label": "Empresa",
+       "value": "Cafeteria Grãoluar"
+      }
+     },
+     "rationale": "Pergunta sobre o processo de hoje.",
+     "valid": true,
+     "violations": [],
+     "model": "modelo-de-exemplo",
+     "prompt_version": "outreach-v1"
+    }
+   ],
+   "outreach_context_hash": "exemplo",
+   "outreach_generated_at": "2026-12-23T12:00:00+00:00"
+  },
+  {
+   "id": 5,
+   "nome": "Marcenaria Cedronil",
+   "razao_social": "Marcenaria Cedronil Ltda",
+   "nome_fantasia": "Marcenaria Cedronil",
+   "cnpj": "00.000.000/0000-00",
+   "cnpj_fonte": "BrasilAPI",
+   "endereco_completo": "Rua das Amostras, 60, Vila dos Ofícios, Porto Imaginário",
+   "cidade": "Porto Imaginário",
+   "bairro": "Vila dos Ofícios",
+   "telefone": "(00) 90000-0006",
+   "whatsapp_numero": "5500900000006",
+   "whatsapp_ativo": true,
+   "whatsapp_wa_me": "https://wa.me/5500900000006",
+   "whatsapp_perfil_nome": "Marcenaria Cedronil",
+   "site": "https://cedronil.example",
+   "maps_url": "https://mapa.example/cedronil",
+   "data_abertura": "2005-11-03",
+   "tempo_mercado_anos": 21.1,
+   "capital_social": 60000,
+   "porte_receita": "MICRO EMPRESA",
+   "cnae_principal": "Fabricação de móveis com predominância de madeira",
+   "situacao_receita": "ATIVA",
+   "socios_cnpj": [
+    {
+     "nome": "Nilo Barros",
+     "qualificacao": "Sócio-Administrador"
+    }
+   ],
+   "dono": "Nilo Barros",
+   "dono_raw": "Nilo Barros",
+   "dono_fonte": "CNPJ",
+   "maps_nota": 4.5,
+   "maps_avaliacoes": 43,
+   "maps_fotos": 10,
+   "maps_recencia_dias": 48,
+   "maps_nrl": 5.4,
+   "tom_respostas_maps": "Formal",
+   "nicho_cliente": "Arquitetos e casais em obra",
+   "tempo_mercado": "21 anos",
+   "equipe_visivel": "Seis marceneiros",
+   "instagram": {
+    "handle": "@cedronil.exemplo",
+    "url": "https://instagram.example/cedronil",
+    "bio": "Móvel sob medida, do desenho à entrega.",
+    "frequencia": "Um post por semana",
+    "posts_recentes": [
+     {
+      "data": "2026-12-15",
+      "tema": "Cozinha em cedro entregue em 32 dias",
+      "tipo": "comercial"
+     }
+    ]
+   },
+   "anuncia_meta": "nao",
+   "anuncia_google": "nao_verificado",
+   "meta_ads_count": 0,
+   "proposta_valor": "Prazo de entrega em contrato",
+   "site_gap": "O formulário de orçamento não confirma o envio",
+   "rapport_humano": [
+    "O Nilo publica o antes e o depois com o nome do arquiteto"
+   ],
+   "gancho_dor": [
+    "O formulário não confirma o envio, e duas avaliações reclamam de falta de retorno"
+   ],
+   "score_qualidade_pesquisa": 7,
+   "priority_score": 82,
+   "query_origem": "comercio_local_Vila_Inventada",
+   "novo_nesta_rodada": false
+  },
+  {
+   "id": 6,
+   "nome": "Escola de Música Solfejar",
+   "razao_social": "Escola de Música Solfejar Ltda",
+   "nome_fantasia": "Escola de Música Solfejar",
+   "cnpj": "00.000.000/0000-00",
+   "cnpj_fonte": "BrasilAPI",
+   "endereco_completo": "Rua das Amostras, 70, Jardim Aurora, Vila Inventada",
+   "cidade": "Vila Inventada",
+   "bairro": "Jardim Aurora",
+   "telefone": "(00) 90000-0007",
+   "whatsapp_numero": "5500900000007",
+   "whatsapp_ativo": true,
+   "whatsapp_wa_me": "https://wa.me/5500900000007",
+   "whatsapp_perfil_nome": "Escola de Música Solfejar",
+   "site": "https://demusicasolfejar.example",
+   "maps_url": "https://mapa.example/demusicasolfejar",
+   "data_abertura": "2012-01-30",
+   "tempo_mercado_anos": 14.9,
+   "capital_social": 15000,
+   "porte_receita": "MICRO EMPRESA",
+   "cnae_principal": "Ensino de música",
+   "situacao_receita": "ATIVA",
+   "socios_cnpj": [
+    {
+     "nome": "Davi Moreira",
+     "qualificacao": "Sócio-Administrador"
+    }
+   ],
+   "dono": "Davi Moreira",
+   "dono_raw": "Davi Moreira",
+   "dono_fonte": "CNPJ",
+   "maps_nota": 4.9,
+   "maps_avaliacoes": 76,
+   "maps_fotos": 9,
+   "maps_recencia_dias": 9,
+   "maps_nrl": 6.4,
+   "tom_respostas_maps": "Animado",
+   "nicho_cliente": "Crianças e adultos iniciantes",
+   "tempo_mercado": "14 anos",
+   "equipe_visivel": "Sete professores",
+   "instagram": {
+    "handle": "@demusicasolfejar.exemplo",
+    "url": "https://instagram.example/demusicasolfejar",
+    "bio": "A primeira aula é por nossa conta.",
+    "frequencia": "Um post por semana",
+    "posts_recentes": [
+     {
+      "data": "2026-12-17",
+      "tema": "Recital da turma, com 38 alunos",
+      "tipo": "humano"
+     }
+    ]
+   },
+   "anuncia_meta": "nao",
+   "anuncia_google": "nao_verificado",
+   "meta_ads_count": 0,
+   "proposta_valor": "Primeira aula gratuita",
+   "site_gap": "A aula gratuita não aparece na página inicial",
+   "rapport_humano": [
+    "O último recital lotou o teatro da cidade"
+   ],
+   "gancho_dor": [
+    "A aula gratuita só é citada no perfil, e não no site"
+   ],
+   "score_qualidade_pesquisa": 7,
+   "priority_score": 79,
+   "query_origem": "comercio_local_Vila_Inventada",
+   "novo_nesta_rodada": false
+  },
+  {
+   "id": 7,
+   "nome": "Floricultura Folhastro",
+   "razao_social": "Floricultura Folhastro Ltda",
+   "nome_fantasia": "Floricultura Folhastro",
+   "cnpj": "00.000.000/0000-00",
+   "cnpj_fonte": "BrasilAPI",
+   "endereco_completo": "Rua das Amostras, 110, Praça do Relógio, Vila Inventada",
+   "cidade": "Vila Inventada",
+   "bairro": "Praça do Relógio",
+   "telefone": "(00) 90000-0011",
+   "whatsapp_numero": "5500900000011",
+   "whatsapp_ativo": true,
+   "whatsapp_wa_me": "https://wa.me/5500900000011",
+   "whatsapp_perfil_nome": "Floricultura Folhastro",
+   "site": "https://folhastro.example",
+   "maps_url": "https://mapa.example/folhastro",
+   "data_abertura": "2011-08-15",
+   "tempo_mercado_anos": 15.4,
+   "capital_social": 25000,
+   "porte_receita": "MICRO EMPRESA",
+   "cnae_principal": "Comércio varejista de plantas e flores",
+   "situacao_receita": "ATIVA",
+   "socios_cnpj": [
+    {
+     "nome": "Iara Campos",
+     "qualificacao": "Sócio-Administrador"
+    }
+   ],
+   "dono": "Iara Campos",
+   "dono_raw": "Iara Campos",
+   "dono_fonte": "CNPJ",
+   "maps_nota": 4.6,
+   "maps_avaliacoes": 84,
+   "maps_fotos": 9,
+   "maps_recencia_dias": 7,
+   "maps_nrl": 6.3,
+   "tom_respostas_maps": "Delicado",
+   "nicho_cliente": "Presentes e pequenos eventos",
+   "tempo_mercado": "15 anos",
+   "equipe_visivel": "Três pessoas",
+   "instagram": {
+    "handle": "@folhastro.exemplo",
+    "url": "https://instagram.example/folhastro",
+    "bio": "Entrega no mesmo dia até as 16h.",
+    "frequencia": "Dois posts por semana",
+    "posts_recentes": [
+     {
+      "data": "2026-12-20",
+      "tema": "Arranjos de mesa para receber em casa",
+      "tipo": "comercial"
+     }
+    ]
+   },
+   "anuncia_meta": "sim",
+   "anuncia_google": "nao_verificado",
+   "meta_ads_count": 2,
+   "proposta_valor": "Entrega no mesmo dia",
+   "site_gap": "O preço da entrega só aparece no fim da compra",
+   "rapport_humano": [
+    "A Iara escreve os cartões à mão"
+   ],
+   "gancho_dor": [
+    "O valor da entrega só aparece no último passo do pedido"
+   ],
+   "score_qualidade_pesquisa": 7,
+   "priority_score": 71,
+   "query_origem": "comercio_local_Vila_Inventada",
+   "novo_nesta_rodada": false
+  },
+  {
+   "id": 8,
+   "nome": "Cerâmica Barroluz",
+   "razao_social": "Cerâmica Barroluz Ltda",
+   "nome_fantasia": "Cerâmica Barroluz",
+   "cnpj": "00.000.000/0000-00",
+   "cnpj_fonte": "BrasilAPI",
+   "endereco_completo": "Rua das Amostras, 150, Baixada, Serra de Faz de Conta",
+   "cidade": "Serra de Faz de Conta",
+   "bairro": "Baixada",
+   "telefone": "(00) 90000-0015",
+   "whatsapp_numero": "5500900000015",
+   "whatsapp_ativo": true,
+   "whatsapp_wa_me": "https://wa.me/5500900000015",
+   "whatsapp_perfil_nome": "Cerâmica Barroluz",
+   "site": "https://barroluz.example",
+   "maps_url": "https://mapa.example/barroluz",
+   "data_abertura": "2008-10-27",
+   "tempo_mercado_anos": 18.2,
+   "capital_social": 12000,
+   "porte_receita": "MICRO EMPRESA",
+   "cnae_principal": "Fabricação de produtos cerâmicos",
+   "situacao_receita": "ATIVA",
+   "socios_cnpj": [
+    {
+     "nome": "Tânia Moura",
+     "qualificacao": "Sócio-Administrador"
+    }
+   ],
+   "dono": "Tânia Moura",
+   "dono_raw": "Tânia Moura",
+   "dono_fonte": "CNPJ",
+   "maps_nota": 4.7,
+   "maps_avaliacoes": 29,
+   "maps_fotos": 10,
+   "maps_recencia_dias": 52,
+   "maps_nrl": 5.3,
+   "tom_respostas_maps": "Sereno",
+   "nicho_cliente": "Lojas de decoração",
+   "tempo_mercado": "18 anos",
+   "equipe_visivel": "Duas pessoas",
+   "instagram": {
+    "handle": "@barroluz.exemplo",
+    "url": "https://instagram.example/barroluz",
+    "bio": "Peças feitas à mão em pequenas séries.",
+    "frequencia": "Um post por semana",
+    "posts_recentes": [
+     {
+      "data": "2026-12-14",
+      "tema": "Abertura do forno do mês",
+      "tipo": "humano"
+     }
+    ]
+   },
+   "anuncia_meta": "nao",
+   "anuncia_google": "nao_verificado",
+   "meta_ads_count": 0,
+   "proposta_valor": "Séries pequenas e numeradas",
+   "site_gap": "",
+   "rapport_humano": [
+    "A Tânia numera cada peça e guarda a foto de todas"
+   ],
+   "gancho_dor": [
+    "Quem quer revender precisa pedir a tabela por mensagem"
+   ],
+   "score_qualidade_pesquisa": 7,
+   "priority_score": 62,
+   "query_origem": "comercio_local_Vila_Inventada",
+   "novo_nesta_rodada": false
+  },
+  {
+   "id": 9,
+   "nome": "Pet Shop Patavento",
+   "razao_social": "Pet Shop Patavento Ltda",
+   "nome_fantasia": "Pet Shop Patavento",
+   "cnpj": "00.000.000/0000-00",
+   "cnpj_fonte": "BrasilAPI",
+   "endereco_completo": "Rua das Amostras, 80, Baixada, Serra de Faz de Conta",
+   "cidade": "Serra de Faz de Conta",
+   "bairro": "Baixada",
+   "telefone": "(00) 90000-0008",
+   "whatsapp_numero": "5500900000008",
+   "whatsapp_ativo": null,
+   "whatsapp_wa_me": "https://wa.me/5500900000008",
+   "whatsapp_perfil_nome": "",
+   "site": "https://shoppatavento.example",
+   "maps_url": "https://mapa.example/shoppatavento",
+   "data_abertura": "2020-06-08",
+   "tempo_mercado_anos": 6.5,
+   "capital_social": 10000,
+   "porte_receita": "MICRO EMPRESA",
+   "cnae_principal": "Higiene e embelezamento de animais",
+   "situacao_receita": "ATIVA",
+   "socios_cnpj": [
+    {
+     "nome": "Karen Lopes",
+     "qualificacao": "Sócio-Administrador"
+    }
+   ],
+   "dono": "Karen Lopes",
+   "dono_raw": "Karen Lopes",
+   "dono_fonte": "CNPJ",
+   "maps_nota": 4.4,
+   "maps_avaliacoes": 58,
+   "maps_fotos": 6,
+   "maps_recencia_dias": 15,
+   "maps_nrl": 5.6,
+   "tom_respostas_maps": "Informal",
+   "nicho_cliente": "Tutores que preferem busca em casa",
+   "tempo_mercado": "6 anos",
+   "equipe_visivel": "Três pessoas",
+   "instagram": {
+    "handle": "@shoppatavento.exemplo",
+    "url": "https://instagram.example/shoppatavento",
+    "bio": "Banho e tosa com busca em casa.",
+    "frequencia": "Três posts por semana",
+    "posts_recentes": [
+     {
+      "data": "2026-12-21",
+      "tema": "Turma do banho de sábado",
+      "tipo": "humano"
+     }
+    ]
+   },
+   "anuncia_meta": "nao_verificado",
+   "anuncia_google": "nao_verificado",
+   "meta_ads_count": null,
+   "proposta_valor": "Busca e entrega no mesmo dia",
+   "site_gap": "",
+   "rapport_humano": [
+    "A Karen batizou a van de entrega com o nome da primeira cliente"
+   ],
+   "gancho_dor": [
+    "A busca em casa só é explicada nos comentários"
+   ],
+   "score_qualidade_pesquisa": 6,
+   "priority_score": 77,
+   "query_origem": "comercio_local_Vila_Inventada",
+   "novo_nesta_rodada": false
+  }
+ ],
+ "invictus_crm": {
+  "leads": {
+   "1": {
+    "status": "novo",
+    "notes": [],
+    "activity": [
+     {
+      "t": 1797855303004,
+      "type": "outreach",
+      "msg": "Rascunho direta aprovado para revisão final"
+     }
+    ],
+    "followup_num": 0,
+    "proximo_passo_em": "",
+    "proximo_passo_tipo": "",
+    "proximo_passo_nota": "",
+    "motivo_perda": "",
+    "outreach_state": {
+     "direta": {
+      "text": "Oi, Elisa. Mudei este texto antes de aprovar.",
+      "status": "aprovado",
+      "approved_at": 1797855303004
+     }
+    }
+   },
+   "2": {
+    "status": "novo",
+    "notes": [],
+    "activity": [],
+    "followup_num": 0,
+    "proximo_passo_em": "",
+    "proximo_passo_tipo": "",
+    "proximo_passo_nota": "",
+    "motivo_perda": "",
+    "outreach_state": {}
+   },
+   "3": {
+    "status": "respondeu",
+    "notes": [
+     {
+      "t": 1797855545079,
+      "text": "Pediu exemplo de agenda pelo WhatsApp",
+      "type": "note",
+      "msg": "Pediu exemplo de agenda pelo WhatsApp"
+     },
+     {
+      "t": 1797855485060,
+      "text": "Falou que decide na quinta. 100% certo <b>?</b>",
+      "type": "note",
+      "msg": "Falou que decide na quinta. 100% certo <b>?</b>"
+     }
+    ],
+    "activity": [
+     {
+      "t": 1797855423030,
+      "type": "status",
+      "msg": "Movido de Abordado para Respondeu"
+     },
+     {
+      "t": 1797855363025,
+      "type": "status",
+      "msg": "Movido de Novo para Abordado"
+     }
+    ],
+    "followup_num": 0,
+    "proximo_passo_em": "",
+    "proximo_passo_tipo": "",
+    "proximo_passo_nota": "",
+    "motivo_perda": "",
+    "outreach_state": {}
+   },
+   "4": {
+    "status": "abordado",
+    "notes": [],
+    "activity": [
+     {
+      "t": 1797855667128,
+      "type": "followup",
+      "msg": "Follow-up 1 registrado"
+     },
+     {
+      "t": 1797855605088,
+      "type": "status",
+      "msg": "Movido de Novo para Abordado"
+     }
+    ],
+    "followup_num": 1,
+    "proximo_passo_em": "2026-12-23",
+    "proximo_passo_tipo": "Follow-up 2",
+    "proximo_passo_nota": "",
+    "motivo_perda": "",
+    "outreach_state": {}
+   },
+   "5": {
+    "status": "sem_resposta",
+    "notes": [],
+    "activity": [
+     {
+      "t": 1797855913248,
+      "type": "followup",
+      "msg": "Follow-up 3 registrado"
+     },
+     {
+      "t": 1797855851214,
+      "type": "followup",
+      "msg": "Follow-up 2 registrado"
+     },
+     {
+      "t": 1797855789169,
+      "type": "followup",
+      "msg": "Follow-up 1 registrado"
+     },
+     {
+      "t": 1797855727144,
+      "type": "status",
+      "msg": "Movido de Novo para Abordado"
+     }
+    ],
+    "followup_num": 3,
+    "proximo_passo_em": "",
+    "proximo_passo_tipo": "",
+    "proximo_passo_nota": "",
+    "motivo_perda": "",
+    "outreach_state": {}
+   },
+   "6": {
+    "status": "agendado",
+    "notes": [],
+    "activity": [
+     {
+      "t": 1797856035302,
+      "type": "agenda",
+      "msg": "Próximo passo atualizado: Reunião em 2026-12-28"
+     },
+     {
+      "t": 1797855973261,
+      "type": "status",
+      "msg": "Movido de Novo para Agendado"
+     }
+    ],
+    "followup_num": 0,
+    "proximo_passo_em": "2026-12-28",
+    "proximo_passo_tipo": "Reunião",
+    "proximo_passo_nota": "Levar a proposta impressa",
+    "motivo_perda": "",
+    "outreach_state": {}
+   },
+   "7": {
+    "status": "proposta",
+    "notes": [],
+    "activity": [
+     {
+      "t": 1797856095315,
+      "type": "status",
+      "msg": "Movido de Novo para Proposta enviada"
+     }
+    ],
+    "followup_num": 0,
+    "proximo_passo_em": "",
+    "proximo_passo_tipo": "",
+    "proximo_passo_nota": "",
+    "motivo_perda": "",
+    "outreach_state": {}
+   },
+   "8": {
+    "status": "ganhou",
+    "notes": [],
+    "activity": [
+     {
+      "t": 1797856155318,
+      "type": "status",
+      "msg": "Movido de Novo para Ganhou"
+     }
+    ],
+    "followup_num": 0,
+    "proximo_passo_em": "",
+    "proximo_passo_tipo": "",
+    "proximo_passo_nota": "",
+    "motivo_perda": "",
+    "outreach_state": {}
+   },
+   "9": {
+    "status": "perdeu",
+    "notes": [],
+    "activity": [
+     {
+      "t": 1797856277351,
+      "type": "perda",
+      "msg": "Motivo da perda: Sem orçamento"
+     },
+     {
+      "t": 1797856215321,
+      "type": "status",
+      "msg": "Movido de Novo para Perdeu"
+     }
+    ],
+    "followup_num": 0,
+    "proximo_passo_em": "",
+    "proximo_passo_tipo": "",
+    "proximo_passo_nota": "",
+    "motivo_perda": "Sem orçamento",
+    "outreach_state": {}
+   }
+  },
+  "theme": "dark"
+ }
+}
